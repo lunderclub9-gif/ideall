@@ -230,10 +230,17 @@ public partial class BusinessManagementWindow : Window
         {
             var bytes=await File.ReadAllBytesAsync(picker.FileName);
             using var c=await ConnectAsync();
-            await c.CallAsync<EntityAttachmentDto>("entity.attachment.add",new JsonObject{
+            var added=await c.CallAsync<EntityAttachmentDto>("entity.attachment.add",new JsonObject{
                 ["entityType"]=type,["entityId"]=id,["name"]=Path.GetFileName(picker.FileName),
                 ["mime"]=MimeFromExtension(Path.GetExtension(picker.FileName)),["contentBase64"]=Convert.ToBase64String(bytes)});
-            await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="Fichier ajouté et chiffré.";
+            var extension=Path.GetExtension(picker.FileName).ToLowerInvariant();
+            if(type=="employee"&&added is not null&&extension is ".jpg" or ".jpeg" or ".png")
+            {
+                var photoArgs=BuildEmployeeArgs(added.BlobHash);photoArgs["id"]=id;
+                await c.CallAsync<EmployeeDto>("employee.update",photoArgs);
+                EmpPhoto.Text=added.BlobHash;
+            }
+            await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="File uploaded and encrypted.";
         }
         catch(Exception ex){BusinessFeedback.Text="Ajout impossible : "+ex.Message;}
     }
@@ -258,8 +265,18 @@ public partial class BusinessManagementWindow : Window
     {
         if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="Sélectionnez un fichier.";return;}
         if(MessageBox.Show($"Supprimer le fichier « {item.Name} » ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
-        try{using var c=await ConnectAsync();await c.CallAsync<object>("entity.attachment.delete",new JsonObject{["id"]=item.Id,["entityType"]=type,["entityId"]=id});await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="Fichier supprimé.";}
-        catch(Exception ex){BusinessFeedback.Text="Suppression impossible : "+ex.Message;}
+        try
+        {
+            using var c=await ConnectAsync();
+            if(type=="employee"&&string.Equals(EmpPhoto.Text,item.BlobHash,StringComparison.OrdinalIgnoreCase))
+            {
+                var photoArgs=BuildEmployeeArgs(null);photoArgs["id"]=id;
+                await c.CallAsync<EmployeeDto>("employee.update",photoArgs);EmpPhoto.Clear();
+            }
+            await c.CallAsync<object>("entity.attachment.delete",new JsonObject{["id"]=item.Id,["entityType"]=type,["entityId"]=id});
+            await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="File deleted.";
+        }
+        catch(Exception ex){BusinessFeedback.Text="Delete failed: "+ex.Message;}
     }
 
     private async void OnAddEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is null){BusinessFeedback.Text="Enregistrez d'abord la fiche employé.";return;}await AddAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
@@ -278,6 +295,16 @@ public partial class BusinessManagementWindow : Window
         ".doc"=>"application/msword",".docx"=>"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         ".xls"=>"application/vnd.ms-excel",".xlsx"=>"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         _=>"application/octet-stream"
+    };
+
+    private JsonObject BuildEmployeeArgs(string? photoBlobId)=>new()
+    {
+        ["firstName"]=EmpFirst.Text.Trim(),["lastName"]=EmpLast.Text.Trim(),
+        ["jobTitle"]=NullIfEmpty(EmpJob.Text),["email"]=NullIfEmpty(EmpEmail.Text),["phone"]=NullIfEmpty(EmpPhone.Text),
+        ["address"]=NullIfEmpty(EmpAddress.Text),["emergencyName"]=NullIfEmpty(EmpEmergencyName.Text),
+        ["emergencyPhone"]=NullIfEmpty(EmpEmergencyPhone.Text),["bankDetails"]=NullIfEmpty(EmpBank.Text),
+        ["insuranceDetails"]=NullIfEmpty(EmpInsurance.Text),["photoBlobId"]=photoBlobId,
+        ["status"]=SelectedTag(EmpStatus,"active"),["notes"]=NullIfEmpty(EmpNotes.Text)
     };
 
     private static string? NullIfEmpty(string? value)=>string.IsNullOrWhiteSpace(value)?null:value.Trim();
