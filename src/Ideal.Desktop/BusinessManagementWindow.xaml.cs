@@ -1,0 +1,225 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Windows;
+using Ideal.Contracts;
+using Ideal.Ipc;
+
+namespace Ideal.Desktop;
+
+public sealed class TeamMemberEditorRow
+{
+    public string EmployeeId { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public bool IsMember { get; set; }
+    public string? Role { get; set; }
+    public bool IsLeader { get; set; }
+}
+
+public partial class BusinessManagementWindow : Window
+{
+    private string? _employeeId;
+    private string? _siteId;
+    private string? _projectId;
+    private List<EmployeeDto> _employees = new();
+    private readonly ObservableCollection<TeamMemberEditorRow> _teamRows = new();
+
+    public BusinessManagementWindow()
+    {
+        InitializeComponent();
+        TeamGrid.ItemsSource = _teamRows;
+        Loaded += async (_, _) => await ReloadAllAsync();
+    }
+
+    private async Task<IpcClient> ConnectAsync()
+    {
+        var client = new IpcClient();
+        await client.ConnectAsync(2000);
+        return client;
+    }
+
+    private async Task ReloadAllAsync()
+    {
+        try
+        {
+            using var client = await ConnectAsync();
+            await LoadEmployeesAsync(client);
+            await LoadSitesAsync(client);
+            await LoadProjectsAsync(client);
+            BusinessFeedback.Text = "Données actualisées depuis la base locale.";
+        }
+        catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
+    }
+
+    private async Task LoadEmployeesAsync(IpcClient client)
+    {
+        var status = (EmployeeFilter.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString();
+        _employees = await client.CallAsync<List<EmployeeDto>>("employee.list", new JsonObject
+        {
+            ["search"] = EmployeeSearch.Text.Trim(),
+            ["status"] = status ?? ""
+        }) ?? new();
+        EmployeeGrid.ItemsSource = _employees;
+    }
+
+    private async Task LoadSitesAsync(IpcClient client)
+    {
+        SiteGrid.ItemsSource = await client.CallAsync<List<ConstructionSiteDto>>("site.list",
+            new JsonObject { ["search"] = SiteSearch.Text.Trim() }) ?? new();
+    }
+
+    private async Task LoadProjectsAsync(IpcClient client)
+    {
+        ProjectGrid.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list",
+            new JsonObject { ["search"] = ProjectSearch.Text.Trim() }) ?? new();
+    }
+
+    private async void OnRefreshEmployees(object sender, RoutedEventArgs e) => await RefreshEmployeesAsync();
+    private async void OnSearchEmployees(object sender, RoutedEventArgs e) => await RefreshEmployeesAsync();
+    private async Task RefreshEmployeesAsync()
+    {
+        try { using var c = await ConnectAsync(); await LoadEmployeesAsync(c); BusinessFeedback.Text = "Liste des employés actualisée."; }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
+    }
+
+    private void OnNewEmployee(object sender, RoutedEventArgs e)
+    {
+        _employeeId = null; EmployeeGrid.SelectedItem = null;
+        foreach (var box in new[] { EmpFirst, EmpLast, EmpJob, EmpEmail, EmpPhone, EmpAddress, EmpEmergencyName, EmpEmergencyPhone, EmpBank, EmpInsurance, EmpPhoto, EmpNotes }) box.Clear();
+        EmpStatus.SelectedIndex = 0;
+        BusinessFeedback.Text = "Nouvelle fiche employé.";
+    }
+
+    private void OnEmployeeSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (EmployeeGrid.SelectedItem is not EmployeeDto x) return;
+        _employeeId = x.Id; EmpFirst.Text=x.FirstName; EmpLast.Text=x.LastName; EmpJob.Text=x.JobTitle??"";
+        EmpEmail.Text=x.Email??""; EmpPhone.Text=x.Phone??""; EmpAddress.Text=x.Address??"";
+        EmpEmergencyName.Text=x.EmergencyName??""; EmpEmergencyPhone.Text=x.EmergencyPhone??"";
+        EmpBank.Text=x.BankDetails??""; EmpInsurance.Text=x.InsuranceDetails??""; EmpPhoto.Text=x.PhotoBlobId??""; EmpNotes.Text=x.Notes??"";
+        SelectTag(EmpStatus, x.Status);
+    }
+
+    private async void OnSaveEmployee(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(EmpFirst.Text) || string.IsNullOrWhiteSpace(EmpLast.Text))
+        { BusinessFeedback.Text = "Le prénom et le nom sont obligatoires."; return; }
+        try
+        {
+            using var c=await ConnectAsync();
+            var args=new JsonObject { ["firstName"]=EmpFirst.Text.Trim(), ["lastName"]=EmpLast.Text.Trim(),
+                ["jobTitle"]=NullIfEmpty(EmpJob.Text), ["email"]=NullIfEmpty(EmpEmail.Text), ["phone"]=NullIfEmpty(EmpPhone.Text),
+                ["address"]=NullIfEmpty(EmpAddress.Text), ["emergencyName"]=NullIfEmpty(EmpEmergencyName.Text),
+                ["emergencyPhone"]=NullIfEmpty(EmpEmergencyPhone.Text), ["bankDetails"]=NullIfEmpty(EmpBank.Text),
+                ["insuranceDetails"]=NullIfEmpty(EmpInsurance.Text), ["photoBlobId"]=NullIfEmpty(EmpPhoto.Text),
+                ["status"]=SelectedTag(EmpStatus,"active"), ["notes"]=NullIfEmpty(EmpNotes.Text) };
+            if (_employeeId is null) await c.CallAsync<EmployeeDto>("employee.create",args);
+            else { args["id"]=_employeeId; await c.CallAsync<EmployeeDto>("employee.update",args); }
+            BusinessFeedback.Text="Fiche employé enregistrée."; await LoadEmployeesAsync(c);
+        }
+        catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
+    }
+
+    private async void OnArchiveEmployee(object sender, RoutedEventArgs e)
+    {
+        if (_employeeId is null) { BusinessFeedback.Text="Sélectionnez un employé."; return; }
+        if(MessageBox.Show("Archiver cette fiche employé ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try { using var c=await ConnectAsync(); await c.CallAsync<object>("employee.archive",new JsonObject{["id"]=_employeeId}); OnNewEmployee(sender,e); await LoadEmployeesAsync(c); BusinessFeedback.Text="Employé archivé."; }
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+
+    private async void OnRefreshSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
+    private async void OnSearchSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
+    private async Task RefreshSitesAsync(){try{using var c=await ConnectAsync();await LoadSitesAsync(c);BusinessFeedback.Text="Chantiers actualisés.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private void OnNewSite(object sender,RoutedEventArgs e){_siteId=null;SiteGrid.SelectedItem=null;foreach(var b in new[]{SiteName,SiteAddress,SiteCity,SitePostal,SiteLatitude,SiteLongitude,SiteNotes})b.Clear();}
+    private void OnSiteSelected(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if(SiteGrid.SelectedItem is not ConstructionSiteDto x)return;
+        _siteId=x.Id;SiteName.Text=x.Name;SiteAddress.Text=x.Address??"";SiteCity.Text=x.City??"";SitePostal.Text=x.PostalCode??"";
+        SiteLatitude.Text=x.Latitude?.ToString(CultureInfo.InvariantCulture)??"";SiteLongitude.Text=x.Longitude?.ToString(CultureInfo.InvariantCulture)??"";SiteNotes.Text=x.Notes??"";
+    }
+    private async void OnSaveSite(object sender,RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(SiteName.Text)){BusinessFeedback.Text="Le nom du chantier est obligatoire.";return;}
+        if(!TryNullableDouble(SiteLatitude.Text,out var lat)||!TryNullableDouble(SiteLongitude.Text,out var lon)){BusinessFeedback.Text="Coordonnées GPS invalides.";return;}
+        if(lat.HasValue!=lon.HasValue){BusinessFeedback.Text="Renseignez latitude et longitude ensemble.";return;}
+        try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=SiteName.Text.Trim(),["address"]=NullIfEmpty(SiteAddress.Text),["city"]=NullIfEmpty(SiteCity.Text),["postalCode"]=NullIfEmpty(SitePostal.Text),["latitude"]=lat.HasValue?JsonValue.Create(lat.Value):null,["longitude"]=lon.HasValue?JsonValue.Create(lon.Value):null,["notes"]=NullIfEmpty(SiteNotes.Text)};
+            if(_siteId is null)await c.CallAsync<ConstructionSiteDto>("site.create",a);else{a["id"]=_siteId;await c.CallAsync<ConstructionSiteDto>("site.update",a);}
+            await LoadSitesAsync(c);BusinessFeedback.Text="Chantier enregistré.";
+        }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
+    }
+    private async void OnArchiveSite(object sender,RoutedEventArgs e)
+    {
+        if(_siteId is null){BusinessFeedback.Text="Sélectionnez un chantier.";return;}
+        if(MessageBox.Show("Archiver ce chantier ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("site.archive",new JsonObject{["id"]=_siteId});OnNewSite(sender,e);await LoadSitesAsync(c);BusinessFeedback.Text="Chantier archivé.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+
+    private async void OnRefreshProjects(object sender,RoutedEventArgs e)=>await RefreshProjectsAsync();
+    private async void OnSearchProjects(object sender,RoutedEventArgs e)=>await RefreshProjectsAsync();
+    private async Task RefreshProjectsAsync(){try{using var c=await ConnectAsync();await LoadProjectsAsync(c);BusinessFeedback.Text="Projets actualisés.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private void OnNewProject(object sender,RoutedEventArgs e)
+    {
+        _projectId=null;ProjectGrid.SelectedItem=null;
+        foreach(var b in new[]{ProjectName,ProjectClient,ProjectSite,ProjectManager,ProjectStart,ProjectEnd,ProjectBudget,ProjectNotes})b.Clear();
+        ProjectCurrency.Text="DZD";ProjectProgress.Text="0";ProjectStatus.SelectedIndex=0;_teamRows.Clear();
+        foreach(var x in _employees)_teamRows.Add(new TeamMemberEditorRow{EmployeeId=x.Id,DisplayName=$"{x.FirstName} {x.LastName}",Role=x.JobTitle});
+    }
+    private async void OnProjectSelected(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if(ProjectGrid.SelectedItem is not ProjectDto x)return;
+        _projectId=x.Id;ProjectName.Text=x.Name;ProjectClient.Text=x.ClientId??"";ProjectSite.Text=x.SiteId??"";ProjectManager.Text=x.ManagerEmployeeId??"";
+        ProjectStart.Text=FormatDate(x.StartDateUtc);ProjectEnd.Text=FormatDate(x.EndDateUtc);ProjectBudget.Text=x.Budget?.ToString(CultureInfo.InvariantCulture)??"";
+        ProjectCurrency.Text=x.Currency??"DZD";ProjectNotes.Text=x.Notes??"";ProjectProgress.Text=x.Progress.ToString(CultureInfo.InvariantCulture);SelectTag(ProjectStatus,x.Status);
+        await LoadTeamAsync(x.Id);
+    }
+    private async Task LoadTeamAsync(string projectId)
+    {
+        try{using var c=await ConnectAsync();var assigned=await c.CallAsync<List<ProjectTeamMemberDto>>("project.team",new JsonObject{["projectId"]=projectId})??new();
+            _teamRows.Clear();foreach(var emp in _employees){var m=assigned.FirstOrDefault(z=>z.EmployeeId==emp.Id);_teamRows.Add(new TeamMemberEditorRow{EmployeeId=emp.Id,DisplayName=$"{emp.FirstName} {emp.LastName}",IsMember=m is not null,Role=m?.Role??emp.JobTitle,IsLeader=m?.IsLeader??false});}}
+        catch(Exception ex){BusinessFeedback.Text="Équipe indisponible : "+ex.Message;}
+    }
+    private async void OnSaveProject(object sender,RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(ProjectName.Text)){BusinessFeedback.Text="Le nom du projet est obligatoire.";return;}
+        if(!TryNullableDouble(ProjectBudget.Text,out var budget)||!int.TryParse(ProjectProgress.Text,out var progress)||progress is <0 or >100){BusinessFeedback.Text="Budget ou progression invalide.";return;}
+        if(!TryDate(ProjectStart.Text,out var start)||!TryDate(ProjectEnd.Text,out var end)){BusinessFeedback.Text="Dates invalides. Utilisez AAAA-MM-JJ.";return;}
+        try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=ProjectName.Text.Trim(),["clientId"]=NullIfEmpty(ProjectClient.Text),["siteId"]=NullIfEmpty(ProjectSite.Text),["managerEmployeeId"]=NullIfEmpty(ProjectManager.Text),["startDateUtc"]=start.HasValue?JsonValue.Create(start.Value):null,["endDateUtc"]=end.HasValue?JsonValue.Create(end.Value):null,["budget"]=budget.HasValue?JsonValue.Create(budget.Value):null,["currency"]=NullIfEmpty(ProjectCurrency.Text),["status"]=SelectedTag(ProjectStatus,"planned"),["progress"]=progress,["notes"]=NullIfEmpty(ProjectNotes.Text)};
+            if(_projectId is null)await c.CallAsync<ProjectDto>("project.create",a);else{a["id"]=_projectId;await c.CallAsync<ProjectDto>("project.update",a);}
+            await LoadProjectsAsync(c);BusinessFeedback.Text="Projet enregistré.";
+        }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
+    }
+    private async void OnArchiveProject(object sender,RoutedEventArgs e)
+    {
+        if(_projectId is null){BusinessFeedback.Text="Sélectionnez un projet.";return;}
+        if(MessageBox.Show("Archiver ce projet ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("project.archive",new JsonObject{["id"]=_projectId});OnNewProject(sender,e);await LoadProjectsAsync(c);BusinessFeedback.Text="Projet archivé.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnSaveTeam(object sender,RoutedEventArgs e)
+    {
+        if(_projectId is null){BusinessFeedback.Text="Enregistrez ou sélectionnez d'abord un projet.";return;}
+        TeamGrid.CommitEdit();var members=new JsonArray();
+        foreach(var row in _teamRows.Where(x=>x.IsMember))members.Add(new JsonObject{["employeeId"]=row.EmployeeId,["role"]=NullIfEmpty(row.Role),["isLeader"]=row.IsLeader});
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("project.team.set",new JsonObject{["projectId"]=_projectId,["members"]=members});BusinessFeedback.Text="Équipe du projet enregistrée.";}
+        catch(Exception ex){BusinessFeedback.Text="Équipe non modifiée : "+ex.Message;}
+    }
+
+    private static string? NullIfEmpty(string? value)=>string.IsNullOrWhiteSpace(value)?null:value.Trim();
+    private static bool TryNullableDouble(string value,out double? result)
+    {
+        result=null;if(string.IsNullOrWhiteSpace(value))return true;
+        if(double.TryParse(value,CultureInfo.InvariantCulture,out var parsed)&&double.IsFinite(parsed)){result=parsed;return true;}
+        return false;
+    }
+    private static bool TryDate(string value,out long? result)
+    {
+        result=null;if(string.IsNullOrWhiteSpace(value))return true;
+        if(DateTime.TryParseExact(value.Trim(),"yyyy-MM-dd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))
+        {result=new DateTimeOffset(DateTime.SpecifyKind(date,DateTimeKind.Local)).ToUnixTimeMilliseconds();return true;}
+        return false;
+    }
+    private static string FormatDate(long? value)=>value.HasValue?DateTimeOffset.FromUnixTimeMilliseconds(value.Value).ToLocalTime().ToString("yyyy-MM-dd"): "";
+    private static string SelectedTag(System.Windows.Controls.ComboBox combo,string fallback)=>(combo.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString()??fallback;
+    private static void SelectTag(System.Windows.Controls.ComboBox combo,string value)
+    {foreach(var item in combo.Items.OfType<System.Windows.Controls.ComboBoxItem>())if(item.Tag?.ToString()==value){combo.SelectedItem=item;return;}combo.SelectedIndex=0;}
+}

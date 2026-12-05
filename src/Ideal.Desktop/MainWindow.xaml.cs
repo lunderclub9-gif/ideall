@@ -193,6 +193,12 @@ public partial class MainWindow : Window
         catch (Exception ex) { FeedbackText.Text = "Échec de la sauvegarde : " + ex.Message; }
     }
 
+    private void OnOpenBusinessManagement(object sender, RoutedEventArgs e)
+    {
+        var window = new BusinessManagementWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private static string FormatTimestamp(long unixMs) => unixMs <= 0
         ? "Jamais"
         : DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToLocalTime().ToString("dd/MM HH:mm");

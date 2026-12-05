@@ -1,0 +1,94 @@
+<Window x:Class="Ideal.Desktop.BusinessManagementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IDEAL — Gestion des ressources et chantiers" Height="850" Width="1320"
+        MinHeight="700" MinWidth="1100" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource SurfaceBrush}">
+    <Grid Margin="18">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock Text="Gestion des ressources et des opérations" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+            <TextBlock Text="Employés · Projets · Chantiers — données enregistrées dans la base locale IDEAL" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+        </StackPanel>
+        <TabControl Grid.Row="1">
+            <TabItem Header="Employés">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="EmployeeSearch" ToolTip="Rechercher un employé" Padding="7" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal"><ComboBox x:Name="EmployeeFilter" Width="160" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous les statuts" Tag=""/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Inactif" Tag="inactive"/><ComboBoxItem Content="En congé" Tag="leave"/></ComboBox><Button Content="Rechercher" Click="OnSearchEmployees" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshEmployees" Margin="6,0,0,0" Padding="12,5"/></StackPanel>
+                        </StackPanel>
+                        <DataGrid x:Name="EmployeeGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnEmployeeSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="Nom" Binding="{Binding LastName}" Width="*"/><DataGridTextColumn Header="Prénom" Binding="{Binding FirstName}" Width="*"/><DataGridTextColumn Header="Poste" Binding="{Binding JobTitle}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche employé" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Prénom *"/><TextBox x:Name="EmpFirst" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Nom *"/><TextBox x:Name="EmpLast" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Fonction / Poste"/><TextBox x:Name="EmpJob" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Statut"/><ComboBox x:Name="EmpStatus" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Inactif" Tag="inactive"/><ComboBoxItem Content="En congé" Tag="leave"/></ComboBox></StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="E-mail"/><TextBox x:Name="EmpEmail" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Téléphone"/><TextBox x:Name="EmpPhone" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,0,0,8"><TextBlock Text="Adresse"/><TextBox x:Name="EmpAddress" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Contact d'urgence"/><TextBox x:Name="EmpEmergencyName" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Téléphone d'urgence"/><TextBox x:Name="EmpEmergencyPhone" Padding="7"/></StackPanel>
+                            </Grid>
+                            <TextBlock Text="Informations administratives" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,8,0,6"/>
+                            <TextBlock Text="Banque / CCP"/><TextBox x:Name="EmpBank" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Assurance / N° sécurité sociale"/><TextBox x:Name="EmpInsurance" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Identifiant du blob photo (si déjà importé)"/><TextBox x:Name="EmpPhoto" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Notes"/><TextBox x:Name="EmpNotes" Padding="7" Height="65" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Nouveau" Click="OnNewEmployee" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveEmployee" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveEmployee" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                            <TextBlock Text="Les pièces jointes et l'import de photos nécessitent encore le branchement du service de fichiers lié aux fiches employé." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Chantiers">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8"><TextBox x:Name="SiteSearch" Width="220" Padding="7"/><Button Content="Rechercher" Click="OnSearchSites" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshSites" Margin="6,0,0,0" Padding="12,5"/></StackPanel>
+                        <DataGrid x:Name="SiteGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnSiteSelected" CanUserSortColumns="True"><DataGrid.Columns><DataGridTextColumn Header="Chantier" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Ville" Binding="{Binding City}" Width="*"/><DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/></DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Fiche chantier" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                        <TextBlock Text="Nom du chantier *"/><TextBox x:Name="SiteName" Padding="7" Margin="0,3,0,8"/>
+                        <TextBlock Text="Adresse"/><TextBox x:Name="SiteAddress" Padding="7" Margin="0,3,0,8"/>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Ville"/><TextBox x:Name="SiteCity" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Code postal"/><TextBox x:Name="SitePostal" Padding="7"/></StackPanel></Grid>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Latitude"/><TextBox x:Name="SiteLatitude" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Longitude"/><TextBox x:Name="SiteLongitude" Padding="7"/></StackPanel></Grid>
+                        <TextBlock Text="Notes"/><TextBox x:Name="SiteNotes" Padding="7" Height="80" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                        <StackPanel Orientation="Horizontal"><Button Content="Nouveau" Click="OnNewSite" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveSite" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveSite" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Projets">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8"><TextBox x:Name="ProjectSearch" Width="220" Padding="7"/><Button Content="Rechercher" Click="OnSearchProjects" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshProjects" Margin="6,0,0,0" Padding="12,5"/></StackPanel>
+                        <DataGrid x:Name="ProjectGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnProjectSelected" CanUserSortColumns="True"><DataGrid.Columns><DataGridTextColumn Header="Projet" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/><DataGridTextColumn Header="Avancement" Binding="{Binding Progress}" Width="90"/></DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche projet" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Nom du projet *"/><TextBox x:Name="ProjectName" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Client"/><TextBox x:Name="ProjectClient" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Chantier"/><TextBox x:Name="ProjectSite" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="ID Responsable de projet"/><TextBox x:Name="ProjectManager" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Début (AAAA-MM-JJ)"/><TextBox x:Name="ProjectStart" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Fin (AAAA-MM-JJ)"/><TextBox x:Name="ProjectEnd" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Budget"/><TextBox x:Name="ProjectBudget" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Devise"/><TextBox x:Name="ProjectCurrency" Text="DZD" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Statut"/><ComboBox x:Name="ProjectStatus" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Planifié" Tag="planned"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="En pause" Tag="paused"/><ComboBoxItem Content="Terminé" Tag="completed"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Avancement (%)"/><TextBox x:Name="ProjectProgress" Text="0" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Notes"/><TextBox x:Name="ProjectNotes" Padding="7" Height="55" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Nouveau" Click="OnNewProject" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveProject" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveProject" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                            <TextBlock Text="Équipe du projet" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,16,0,6"/>
+                            <DataGrid x:Name="TeamGrid" AutoGenerateColumns="False" CanUserAddRows="False" Height="180"><DataGrid.Columns><DataGridCheckBoxColumn Header="Membre" Binding="{Binding IsMember, UpdateSourceTrigger=PropertyChanged}" Width="65"/><DataGridTextColumn Header="Employé" Binding="{Binding DisplayName}" IsReadOnly="True" Width="*"/><DataGridTextColumn Header="Rôle" Binding="{Binding Role, UpdateSourceTrigger=PropertyChanged}" Width="*"/><DataGridCheckBoxColumn Header="Chef" Binding="{Binding IsLeader, UpdateSourceTrigger=PropertyChanged}" Width="55"/></DataGrid.Columns></DataGrid>
+                            <Button Content="Enregistrer l'équipe" Click="OnSaveTeam" Padding="12,7" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <TextBlock x:Name="BusinessFeedback" Grid.Row="2" Foreground="{StaticResource MutedBrush}" Margin="2,10,0,0" Text="Prêt."/>
+    </Grid>
+</Window>
