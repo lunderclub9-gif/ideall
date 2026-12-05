@@ -82,7 +82,6 @@ data class PullResultDto(
 class SyncClient(
     private val baseUrl: String,
     private val deviceId: String,
-    private val token: String,
     private val syncOpDao: SyncOpDao,
     private val documentDao: DocumentDao,
     private val http: OkHttpClient = OkHttpClient()
@@ -127,11 +126,11 @@ class SyncClient(
             .let { """{"operations":$it}""" }
         val req = Request.Builder()
             .url("$baseUrl/v1/sync/push")
-            .header("Authorization", "Bearer $token")
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
         http.newCall(req).execute().use { resp ->
             val raw = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) throw IllegalStateException("Sync push failed (" + resp.code + ").")
             val parsed = json.decodeFromString(PushResultDto.serializer(), raw)
             for (r in parsed.results) {
                 syncOpDao.updateStatus(r.opId, r.status, r.seq.takeIf { it > 0 })
@@ -140,31 +139,38 @@ class SyncClient(
         }
     }
 
-    /** Pull changes since cursor; applies to local DB. Returns new cursor. */
+    /** Pulls every available page, applying changes locally without overwriting pending local operations. */
     suspend fun pullSince(sinceSeq: Long): Long = withContext(Dispatchers.IO) {
-        val req = Request.Builder()
-            .url("$baseUrl/v1/sync/changes?since=$sinceSeq&limit=500")
-            .header("Authorization", "Bearer $token")
-            .get()
-            .build()
-        http.newCall(req).execute().use { resp ->
-            val raw = resp.body?.string().orEmpty()
-            val parsed = json.decodeFromString(PullResultDto.serializer(), raw)
-            for (c in parsed.changes) {
-                if (c.entityType == "document" && c.document != null) {
-                    val d = c.document
-                    documentDao.upsert(DocumentEntity(
-                        id = d.id,
-                        title = d.title,
-                        folder = d.folder,
-                        docType = d.docType,
-                        rev = d.rev.toLong(),
-                        deletedAt = d.deletedAtUtc,
-                        updatedAt = d.updatedAtUtc
-                    ))
+        var cursor = sinceSeq
+        var keepGoing = true
+        while (keepGoing) {
+            val req = Request.Builder()
+                .url("$baseUrl/v1/sync/changes?since=$cursor&limit=500")
+                .get()
+                .build()
+            http.newCall(req).execute().use { resp ->
+                val raw = resp.body?.string().orEmpty()
+                if (!resp.isSuccessful) throw IllegalStateException("Sync pull failed (" + resp.code + ").")
+                val parsed = json.decodeFromString(PullResultDto.serializer(), raw)
+                for (change in parsed.changes) {
+                    if (change.entityType == "document" && change.document != null) {
+                        val d = change.document
+                        documentDao.upsert(DocumentEntity(
+                            id = d.id,
+                            title = d.title,
+                            folder = d.folder,
+                            docType = d.docType,
+                            rev = d.rev.toLong(),
+                            seq = change.seq,
+                            deletedAt = d.deletedAtUtc,
+                            updatedAt = d.updatedAtUtc
+                        ))
+                    }
                 }
+                keepGoing = parsed.hasMore && parsed.nextSeq > cursor
+                cursor = parsed.nextSeq
             }
-            parsed.nextSeq
         }
+        cursor
     }
 }
