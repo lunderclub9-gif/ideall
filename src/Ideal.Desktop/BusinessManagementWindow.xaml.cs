@@ -381,7 +381,11 @@ public partial class BusinessManagementWindow : Window
         try
         {
             var args=BuildContractArgs();using var c=await ConnectAsync();
-            if(_contractId is null)await c.CallAsync<ContractDto>("contract.create",args);
+            if(_contractId is null)
+            {
+                var created=await c.CallAsync<ContractDto>("contract.create",args);
+                _contractId=created?.Id;ContractNumber.Text=created?.ContractNumber??ContractNumber.Text;
+            }
             else{args["id"]=_contractId;await c.CallAsync<ContractDto>("contract.update",args);}
             await LoadContractsAsync(c);BusinessFeedback.Text="Contrat enregistré.";
         }
