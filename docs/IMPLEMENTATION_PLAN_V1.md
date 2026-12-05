@@ -33,8 +33,10 @@
 - Implement create/read/update/archive/delete, complete/dismiss/snooze, search/filter/sort.
 - [x] Implement deterministic recurrence calculation for daily/weekly/monthly/yearly/custom intervals (RRULE subset, interval, BYDAY, COUNT/UNTIL, DST policy).
 - [x] Use occurrence uniqueness keys and transactionally materialize due occurrences.
-- [x] Add recurring-occurrence materializer scheduler with restart catch-up window.\n- [ ] Add durable native-delivery dispatch/acknowledgement state and device-level deduplication.
-- [x] Add tests for DST gaps/ambiguity, monthly end-of-month, leap years, count/until and repeated materialization.\n- [ ] Add timezone-change, late-wake-up and native-delivery crash-recovery integration tests.
+- [x] Add recurring-occurrence materializer scheduler with restart catch-up window.
+- [ ] Add durable native-delivery dispatch/acknowledgement state and device-level deduplication.
+- [x] Add tests for DST gaps/ambiguity, monthly end-of-month, leap years, count/until and repeated materialization.
+- [ ] Add timezone-change, late-wake-up and native-delivery crash-recovery integration tests.
 
 ## Phase 2 — Windows UI and native notifications
 
