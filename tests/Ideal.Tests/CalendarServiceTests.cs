@@ -114,4 +114,21 @@ public sealed class CalendarServiceLifecycleTests
         Assert.Equal(4, service.Notifications().Count);
     }
 
+    [Fact]
+    public void Dismissal_and_reminder_history_are_persisted()
+    {
+        using var db = new TempDatabase();
+        var service = new CalendarService(db.Factory);
+        var due = DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeMilliseconds();
+        var reminder = service.Create("Reminder history", due);
+        var occurrence = Assert.Single(service.ListEvents(due - 1, due + 1));
+
+        Assert.True(service.Dismiss(occurrence.OccurrenceId));
+        Assert.False(service.Dismiss(occurrence.OccurrenceId));
+        Assert.Equal("dismissed", Assert.Single(service.ListEvents(due - 1, due + 1)).Status);
+        Assert.Equal("dismissed", Assert.Single(service.Notifications()).Status);
+        Assert.Contains(service.History(reminder.Id), x => x.Action == "created");
+        Assert.Contains(service.History(reminder.Id), x => x.Action == "dismissed");
+    }
+
 }
