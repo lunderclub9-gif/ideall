@@ -2,7 +2,8 @@
 
 **Current decision:** NOT RELEASE READY  
 **Working branch:** `notification-system-v1`  
-**Last audited base:** `7faf5aad09f01d736d61108ad9909550a1eac3fb`
+**Latest incorporated development head:** `261fccfb5581ada3085a4cd66bb2d912fbbea769`  
+**V1 merge commit:** `609e2c83369b3766d7504698f3201e5c958c326b`
 
 ## Release gate
 
@@ -10,19 +11,19 @@
 |---|---|---|
 | Git isolation | PASS | Work occurs on notification-system-v1; main untouched |
 | Scope separation | PARTIAL | Legacy ERP code remains; V1 navigation must focus only on reminders/tasks/calendar/documents/devices/settings/backups |
-| CI baseline | FAIL → fix committed, pending rerun | Green GitHub Actions run after commit f219092 |
+| CI baseline | FAIL / rerun pending | Latest audit branch build passed but test step failed (77 passed, 5 failed); V1 merge commit run must complete green |
 | .NET restore/build/test | NOT VERIFIED on new head | Fresh CI build and full test run |
-| Reminder CRUD | NOT READY | CRUD/archive/delete/search/filter tests |
-| Recurrence/time zones | NOT READY | Deterministic recurrence and DST/month-end/leap-year tests |
-| Scheduler restart recovery | NOT READY | Persistent scheduler integration tests |
-| Duplicate notification prevention | NOT READY | Durable idempotency/ack tests across restarts/devices |
-| Windows native toast | NOT VERIFIED | Real toast on Windows 10 and 11, including click/actions with WPF closed |
+| Reminder CRUD | PARTIAL | One-time create/update/list/archive and snooze/complete IPC exist; delete/restore, priority/category/labels and comprehensive tests remain |
+| Recurrence/time zones | NOT READY | RRULE is stored but no recurrence calculation or timezone/DST behavior exists |
+| Scheduler restart recovery | NOT READY | No reminder background scheduler or restart recovery worker |
+| Duplicate notification prevention | PARTIAL | Unique source/event generation prevents some duplicate business deadline rows; no delivery ledger/idempotent device delivery |
+| Windows native toast | NOT READY / NOT VERIFIED | Current tray process shows only service-down balloon; native reminder toast host and activation absent |
 | Windows service/IPC security | PARTIAL / NOT VERIFIED | Windows service, ACL/SID, owner account and negative authorization tests |
 | Tasks | NOT READY | CRUD/history/attachment/reminder association tests |
-| Calendar | NOT READY | Month/week/day real DB query tests |
+| Calendar | PARTIAL | Bounded event list and WPF agenda tab exist; true month/week/day views and calendar tests absent |
 | Documents and attachments | PARTIAL | Existing document services/BlobStore; full UI, preview/export/print and reminder/task links remain |
-| Android UI | NOT READY | French functional app screens and build |
-| Android native notifications | NOT VERIFIED | Physical device permission, reboot and action tests |
+| Android UI | NOT READY | MainActivity remains a static “IDEAL Companion” label; no V1 reminder/task screens |
+| Android native notifications | NOT READY / NOT VERIFIED | No notification channel/permission/action implementation found |
 | Pairing and sync | PARTIAL | Server primitives exist; Android pairing, entity coverage, revocation and attachment transfer need proof |
 | Backup/restore | PARTIAL | Container and smoke tests exist; 30-day schedule, USB automation and clean replacement-PC restore need verification |
 | Automatic updates | NOT READY | Signed GitHub Release manifest/package, staged update and rollback tests |
@@ -33,7 +34,7 @@
 
 ## CI finding
 
-The most recent audit branch CI run failed in the Build step due to malformed C# in `tests/Ideal.Tests/IpcTests.cs`. Commit `f2190920f3ea8338258c1655fed2a20b60ab569c` corrects the malformed JSON initializer on the new branch. This is a source correction, not a verified green build. Await a new CI run.
+The malformed IPC test initializer was corrected in the audit history and is included in the V1 branch. The latest audit branch CI run compiled successfully but failed during tests: 77 passed, 5 failed. The failures include IPC contract/finance operations, contract FK/update/search behavior, and an invoice validation exception-type mismatch. The V1 merge commit CI run is pending; do not claim a green baseline until its result is available.
 
 ## Platform evidence policy
 
@@ -59,3 +60,8 @@ The most recent audit branch CI run failed in the Build step due to malformed C#
 - [ ] French localization and accessibility review.
 - [ ] 4 GB RAM performance review.
 - [ ] Existing user data and legacy migration preservation verified.
+
+
+## Newly observed partial calendar implementation
+
+The latest incorporated commits add one-time manual reminders, update/archive, occurrence complete/snooze, a persistent notification inbox, date-range event queries, business deadline generation and a WPF agenda tab. They do not implement recurrence, due-time dispatch, Windows toast delivery, tasks, or month/week/day calendar views. The inbox is not a native notification system.
