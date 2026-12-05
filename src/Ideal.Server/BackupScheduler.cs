@@ -55,6 +55,21 @@ public sealed class BackupScheduler(
         {
             var outcome = backups.Create(bootstrap.Dek, trigger);
             backups.ApplyRetention(TimeSpan.FromDays(retention));
+            var externalCopies = 0;
+            foreach (var target in BackupManager.FindExternalTargets())
+            {
+                try
+                {
+                    var copy = backups.CopyToExternal(outcome.File, target);
+                    BackupManager.ApplyRetentionInDirectory(target, TimeSpan.FromDays(retention));
+                    externalCopies++;
+                    log.LogInformation("Copie de sauvegarde externe vérifiée : {Path}", copy);
+                }
+                catch (Exception externalError)
+                {
+                    log.LogWarning(externalError, "Copie de sauvegarde externe ignorée pour {Target}", target);
+                }
+            }
 
             state.LastBackupFile = outcome.File;
             state.LastBackupAtUtc = outcome.Manifest.CreatedAtUtc;
@@ -70,7 +85,8 @@ public sealed class BackupScheduler(
                 sizeBytes = outcome.SizeBytes,
                 documentCount = outcome.Manifest.DocumentCount,
                 snapshotMethod = outcome.Manifest.SnapshotMethod,
-                verified = outcome.Verified
+                verified = outcome.Verified,
+                externalCopies
             });
         }
         catch (Exception ex)
