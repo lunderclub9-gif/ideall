@@ -62,7 +62,7 @@ public sealed class CalendarService(DatabaseFactory factory)
 
     public IReadOnlyList<CalendarEventRecord> ListEvents(long fromUtc,long toUtc,string? status=null)
     {
-        if(toUtc<fromUtc)throw new ArgumentException("La fin de période doit suivre le début.");
+        if(toUtc<fromUtc)throw new ArgumentException("La fin de p\u00E9riode doit suivre le d\u00E9but.");
         using var c=factory.Open();using var q=c.CreateCommand();
         q.CommandText="SELECT o.id,r.id,r.title,r.description,COALESCE(o.snoozed_until,o.due_at),o.status,o.snoozed_until,r.source_type,r.source_id,r.event_type,n.id,n.status FROM reminder_occurrence o JOIN reminder_rule r ON r.id=o.rule_id LEFT JOIN notification n ON n.occurrence_id=o.id WHERE r.deleted_at IS NULL AND COALESCE(o.snoozed_until,o.due_at)>=$from AND COALESCE(o.snoozed_until,o.due_at)<=$to AND ($status='' OR o.status=$status) ORDER BY COALESCE(o.snoozed_until,o.due_at),r.title;";
         q.Parameters.AddWithValue("$from",fromUtc);q.Parameters.AddWithValue("$to",toUtc);q.Parameters.AddWithValue("$status",status??"");
@@ -93,7 +93,7 @@ public sealed class CalendarService(DatabaseFactory factory)
 
     public bool Snooze(string occurrenceId,long untilUtc)
     {
-        if(untilUtc<=Now())throw new ArgumentOutOfRangeException(nameof(untilUtc),"La nouvelle échéance doit être dans le futur.");
+        if(untilUtc<=Now())throw new ArgumentOutOfRangeException(nameof(untilUtc),"La nouvelle \u00E9ch\u00E9ance doit \u00EAtre dans le futur.");
         using var c=factory.Open();using var tx=c.BeginTransaction();
         using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_occurrence SET status='snoozed',snoozed_until=$until WHERE id=$id AND status IN ('pending','snoozed');";
         q.Parameters.AddWithValue("$until",untilUtc);q.Parameters.AddWithValue("$id",occurrenceId);if(q.ExecuteNonQuery()==0)return false;
@@ -111,13 +111,13 @@ public sealed class CalendarService(DatabaseFactory factory)
         {
             using var q=c.CreateCommand();q.CommandText="SELECT id,coalesce(contract_number,''),title,end_date FROM contract WHERE deleted_at IS NULL AND status='active' AND end_date BETWEEN $from AND $to;";
             q.Parameters.AddWithValue("$from",now-TimeSpan.FromDays(30).Ticks/TimeSpan.TicksPerMillisecond);q.Parameters.AddWithValue("$to",until);
-            using var r=q.ExecuteReader();while(r.Read()){var no=r.GetString(1);var title=r.GetString(2);candidates.Add(("contract",r.GetString(0),"expiry","Échéance de contrat "+no,string.IsNullOrWhiteSpace(no)?title:no+" — "+title,r.GetInt64(3)));}
+            using var r=q.ExecuteReader();while(r.Read()){var no=r.GetString(1);var title=r.GetString(2);candidates.Add(("contract",r.GetString(0),"expiry","\u00C9ch\u00E9ance de contrat "+no,string.IsNullOrWhiteSpace(no)?title:no+" — "+title,r.GetInt64(3)));}
         }
         using(var c=factory.Open())
         {
             using var q=c.CreateCommand();q.CommandText="SELECT id,invoice_number,due_at FROM invoice WHERE deleted_at IS NULL AND invoice_type='invoice' AND status IN ('issued','partial') AND due_at BETWEEN $from AND $to;";
             q.Parameters.AddWithValue("$from",now-TimeSpan.FromDays(30).Ticks/TimeSpan.TicksPerMillisecond);q.Parameters.AddWithValue("$to",until);
-            using var r=q.ExecuteReader();while(r.Read()){var no=r.IsDBNull(1)?"":r.GetString(1);candidates.Add(("invoice",r.GetString(0),"due","Échéance de facture "+no,"Une facture arrive à échéance : "+no,r.GetInt64(2)));}
+            using var r=q.ExecuteReader();while(r.Read()){var no=r.IsDBNull(1)?"":r.GetString(1);candidates.Add(("invoice",r.GetString(0),"due","\u00C9ch\u00E9ance de facture "+no,"Une facture arrive \u00E0 \u00E9ch\u00E9ance : "+no,r.GetInt64(2)));}
         }
         using(var c=factory.Open())
         {
@@ -126,9 +126,9 @@ public sealed class CalendarService(DatabaseFactory factory)
             using var r=q.ExecuteReader();while(r.Read())
             {
                 var id=r.GetString(0);var type=r.GetString(1);var name=r.GetString(2);
-                if(!r.IsDBNull(3))candidates.Add((type,id,"maintenance","Maintenance — "+name,"Maintenance périodique à planifier",r.GetInt64(3)));
-                if(!r.IsDBNull(4))candidates.Add((type,id,"insurance","Assurance — "+name,"Renouvellement d'assurance à prévoir",r.GetInt64(4)));
-                if(!r.IsDBNull(5))candidates.Add((type,id,"inspection","Contrôle technique — "+name,"Contrôle technique à renouveler",r.GetInt64(5)));
+                if(!r.IsDBNull(3))candidates.Add((type,id,"maintenance","Maintenance — "+name,"Maintenance p\u00E9riodique \u00E0 planifier",r.GetInt64(3)));
+                if(!r.IsDBNull(4))candidates.Add((type,id,"insurance","Assurance — "+name,"Renouvellement d'assurance \u00E0 pr\u00E9voir",r.GetInt64(4)));
+                if(!r.IsDBNull(5))candidates.Add((type,id,"inspection","Contr\u00F4le technique — "+name,"Contr\u00F4le technique \u00E0 renouveler",r.GetInt64(5)));
             }
         }
         var created=0;
@@ -155,7 +155,7 @@ public sealed class CalendarService(DatabaseFactory factory)
         n.Parameters.AddWithValue("$id",Guid.NewGuid().ToString("N"));n.Parameters.AddWithValue("$occ",occurrenceId);n.Parameters.AddWithValue("$title",title);n.Parameters.AddWithValue("$body",(object?)Blank(body)??DBNull.Value);n.Parameters.AddWithValue("$due",due);n.Parameters.AddWithValue("$now",now);n.ExecuteNonQuery();
     }
 
-    private static void Validate(string title,long start,long? end){if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du rappel est obligatoire (200 caractères maximum).",nameof(title));if(end.HasValue&&end.Value<start)throw new ArgumentException("La fin du rappel doit suivre son début.");}
+    private static void Validate(string title,long start,long? end){if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du rappel est obligatoire (200 caract\u00E8res maximum).",nameof(title));if(end.HasValue&&end.Value<start)throw new ArgumentException("La fin du rappel doit suivre son d\u00E9but.");}
     private static string? Blank(string? x)=>string.IsNullOrWhiteSpace(x)?null:x.Trim();
     private static CalendarReminderRecord ReadRule(SqliteDataReader r)=>new(r.GetString(0),r.GetString(1),N(r,2),r.GetInt64(3),r.IsDBNull(4)?null:r.GetInt64(4),N(r,5),N(r,6),N(r,7),r.GetInt64(8),r.GetInt64(9),r.IsDBNull(10)?null:r.GetInt64(10));
 }

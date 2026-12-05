@@ -50,10 +50,10 @@ public sealed class FleetAssetService(DatabaseFactory factory)
 
     public AssetExpenseRecord AddExpense(string assetId,decimal amount,long expenseDateUtc,string category,string? supplier=null,string? notes=null)
     {
-        if(amount<=0||amount>999999999999m)throw new ArgumentOutOfRangeException(nameof(amount),"La dépense doit être positive.");
-        if(string.IsNullOrWhiteSpace(category)||category.Trim().Length>100)throw new ArgumentException("Catégorie obligatoire (100 caractères maximum).",nameof(category));
+        if(amount<=0||amount>999999999999m)throw new ArgumentOutOfRangeException(nameof(amount),"La d\u00E9pense doit \u00EAtre positive.");
+        if(string.IsNullOrWhiteSpace(category)||category.Trim().Length>100)throw new ArgumentException("Cat\u00E9gorie obligatoire (100 caract\u00E8res maximum).",nameof(category));
         using var c=factory.Open();using var q=c.CreateCommand();q.CommandText="SELECT count(*) FROM fleet_asset WHERE id=$id AND deleted_at IS NULL;";q.Parameters.AddWithValue("$id",assetId);
-        if(Convert.ToInt32(q.ExecuteScalar())!=1)throw new KeyNotFoundException("Véhicule ou équipement introuvable.");
+        if(Convert.ToInt32(q.ExecuteScalar())!=1)throw new KeyNotFoundException("V\u00E9hicule ou \u00E9quipement introuvable.");
         var id=Guid.NewGuid().ToString("N");var now=Now();using var add=c.CreateCommand();
         add.CommandText="INSERT INTO asset_expense(id,asset_id,amount,expense_date,category,supplier,notes,created_at) VALUES($id,$asset,$amount,$date,$category,$supplier,$notes,$now);";
         add.Parameters.AddWithValue("$id",id);add.Parameters.AddWithValue("$asset",assetId);add.Parameters.AddWithValue("$amount",Money(amount));add.Parameters.AddWithValue("$date",expenseDateUtc);
@@ -71,10 +71,10 @@ public sealed class FleetAssetService(DatabaseFactory factory)
     private static void Validate(string type,string name,string? registration,string ownership,string status,decimal? purchaseValue)
     {
         if(type is not("vehicle" or "equipment"))throw new ArgumentException("Type d'actif invalide.",nameof(type));
-        if(string.IsNullOrWhiteSpace(name)||name.Trim().Length>200)throw new ArgumentException("Nom obligatoire (200 caractères maximum).",nameof(name));
-        if(type=="vehicle"&&string.IsNullOrWhiteSpace(registration))throw new ArgumentException("L'immatriculation est obligatoire pour un véhicule.",nameof(registration));
+        if(string.IsNullOrWhiteSpace(name)||name.Trim().Length>200)throw new ArgumentException("Nom obligatoire (200 caract\u00E8res maximum).",nameof(name));
+        if(type=="vehicle"&&string.IsNullOrWhiteSpace(registration))throw new ArgumentException("L'immatriculation est obligatoire pour un v\u00E9hicule.",nameof(registration));
         if(registration?.Trim().Length>40)throw new ArgumentException("Immatriculation trop longue.",nameof(registration));
-        if(ownership is not("company" or "leased" or "personal"))throw new ArgumentException("Type de propriété invalide.",nameof(ownership));
+        if(ownership is not("company" or "leased" or "personal"))throw new ArgumentException("Type de propri\u00E9t\u00E9 invalide.",nameof(ownership));
         if(status is not("available" or "in_use" or "maintenance" or "retired"))throw new ArgumentException("Statut d'actif invalide.",nameof(status));
         if(purchaseValue is <0)throw new ArgumentOutOfRangeException(nameof(purchaseValue));
     }

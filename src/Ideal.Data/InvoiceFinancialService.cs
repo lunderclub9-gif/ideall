@@ -29,7 +29,7 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
 
     public void SetTaxRate(decimal rate)
     {
-        if(rate<0||rate>100)throw new ArgumentOutOfRangeException(nameof(rate),"Le taux de TVA doit être compris entre 0 et 100 %.");
+        if(rate<0||rate>100)throw new ArgumentOutOfRangeException(nameof(rate),"Le taux de TVA doit \u00EAtre compris entre 0 et 100 %.");
         using var c=factory.Open();using var q=c.CreateCommand();
         q.CommandText="INSERT INTO app_setting(key,value,updated_at) VALUES('finance.tva_rate',$v,$t) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at;";
         q.Parameters.AddWithValue("$v",Money(rate));q.Parameters.AddWithValue("$t",Now());q.ExecuteNonQuery();
@@ -66,7 +66,7 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
         var rate=tvaRate??GetTaxRate();ValidateAmounts(htAmount,rate);ValidateDates(issuedAtUtc,dueAtUtc);
         if(string.IsNullOrWhiteSpace(currency)||currency.Trim().Length>8)throw new ArgumentException("Devise invalide.",nameof(currency));
         var(tva,ttc)=Calculate(htAmount,rate);using var c=factory.Open();using var tx=c.BeginTransaction();
-        using(var check=c.CreateCommand()){check.Transaction=tx;check.CommandText="SELECT status FROM invoice WHERE id=$id AND deleted_at IS NULL;";check.Parameters.AddWithValue("$id",id);var status=check.ExecuteScalar() as string;if(status is null)return null;if(status is "paid" or "partial")throw new InvalidOperationException("Un document ayant reçu un paiement ne peut plus être modifié.");}
+        using(var check=c.CreateCommand()){check.Transaction=tx;check.CommandText="SELECT status FROM invoice WHERE id=$id AND deleted_at IS NULL;";check.Parameters.AddWithValue("$id",id);var status=check.ExecuteScalar() as string;if(status is null)return null;if(status is "paid" or "partial")throw new InvalidOperationException("Un document ayant re\u00E7u un paiement ne peut plus \u00EAtre modifi\u00E9.");}
         using var q=c.CreateCommand();q.Transaction=tx;
         q.CommandText="UPDATE invoice SET client_id=$client,contract_id=$contract,project_id=$project,ht_amount=$ht,tva_rate=$rate,tva_amount=$tva,ttc_amount=$ttc,amount=$amount,currency=$currency,issued_at=$issued,due_at=$due,notes=$notes,updated_at=$now WHERE id=$id AND deleted_at IS NULL;";
         q.Parameters.AddWithValue("$id",id);q.Parameters.AddWithValue("$client",clientId.Trim());q.Parameters.AddWithValue("$contract",(object?)Blank(contractId)??DBNull.Value);
@@ -99,12 +99,12 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
 
     public InvoicePaymentRecord AddPayment(string invoiceId,decimal amount,long paidAtUtc,string? method=null,string? reference=null,string? notes=null)
     {
-        if(amount<=0||amount>decimal.MaxValue/100m)throw new ArgumentOutOfRangeException(nameof(amount),"Le paiement doit être strictement positif.");
+        if(amount<=0||amount>decimal.MaxValue/100m)throw new ArgumentOutOfRangeException(nameof(amount),"Le paiement doit \u00EAtre strictement positif.");
         using var c=factory.Open();using var tx=c.BeginTransaction();
         using var read=c.CreateCommand();read.Transaction=tx;read.CommandText="SELECT ttc_amount,status FROM invoice WHERE id=$id AND deleted_at IS NULL AND invoice_type='invoice';";read.Parameters.AddWithValue("$id",invoiceId);
         using var r=read.ExecuteReader();if(!r.Read())throw new KeyNotFoundException("Facture introuvable.");var total=decimal.Parse(r.GetString(0),CultureInfo.InvariantCulture);var status=r.GetString(1);r.Close();
-        if(status is "draft" or "cancelled")throw new InvalidOperationException("La facture doit être émise avant l'enregistrement d'un paiement.");
-        var paid=PaidTotal(c,tx,invoiceId);if(decimal.Round(paid+amount,2,MidpointRounding.AwayFromZero)>total)throw new InvalidOperationException("Le paiement dépasse le solde restant.");
+        if(status is "draft" or "cancelled")throw new InvalidOperationException("La facture doit \u00EAtre \u00E9mise avant l'enregistrement d'un paiement.");
+        var paid=PaidTotal(c,tx,invoiceId);if(decimal.Round(paid+amount,2,MidpointRounding.AwayFromZero)>total)throw new InvalidOperationException("Le paiement d\u00E9passe le solde restant.");
         var id=Guid.NewGuid().ToString("N");var now=Now();using var q=c.CreateCommand();q.Transaction=tx;
         q.CommandText="INSERT INTO invoice_payment(id,invoice_id,amount,paid_at,method,reference,notes,created_at) VALUES($id,$invoice,$amount,$date,$method,$ref,$notes,$now);";
         q.Parameters.AddWithValue("$id",id);q.Parameters.AddWithValue("$invoice",invoiceId);q.Parameters.AddWithValue("$amount",Money(amount));q.Parameters.AddWithValue("$date",paidAtUtc);
@@ -124,7 +124,7 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
 
     public InvoiceLineRecord AddLine(string invoiceId,string description,decimal quantity,decimal unitPriceHt,int position=0)
     {
-        if(string.IsNullOrWhiteSpace(description)||description.Trim().Length>500)throw new ArgumentException("Description obligatoire (500 caractères maximum).",nameof(description));
+        if(string.IsNullOrWhiteSpace(description)||description.Trim().Length>500)throw new ArgumentException("Description obligatoire (500 caract\u00E8res maximum).",nameof(description));
         if(quantity<=0||quantity>1000000)throw new ArgumentOutOfRangeException(nameof(quantity));
         if(unitPriceHt<0)throw new ArgumentOutOfRangeException(nameof(unitPriceHt));
         using var c=factory.Open();using var tx=c.BeginTransaction();
@@ -147,9 +147,9 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
     {
         using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="SELECT status FROM invoice WHERE id=$id AND deleted_at IS NULL;";q.Parameters.AddWithValue("$id",id);
         var status=q.ExecuteScalar() as string;if(status is null)throw new KeyNotFoundException("Document financier introuvable.");
-        if(status is "paid" or "partial" or "cancelled")throw new InvalidOperationException("Les lignes d'un document payé ou clôturé ne peuvent plus être modifiées.");
+        if(status is "paid" or "partial" or "cancelled")throw new InvalidOperationException("Les lignes d'un document pay\u00E9 ou cl\u00F4tur\u00E9 ne peuvent plus \u00EAtre modifi\u00E9es.");
         using var p=c.CreateCommand();p.Transaction=tx;p.CommandText="SELECT count(*) FROM invoice_payment WHERE invoice_id=$id;";p.Parameters.AddWithValue("$id",id);
-        if(Convert.ToInt32(p.ExecuteScalar())>0)throw new InvalidOperationException("Les lignes ne peuvent plus être modifiées après un paiement.");
+        if(Convert.ToInt32(p.ExecuteScalar())>0)throw new InvalidOperationException("Les lignes ne peuvent plus \u00EAtre modifi\u00E9es apr\u00E8s un paiement.");
     }
     private static void RecalculateFromLines(SqliteConnection c,SqliteTransaction tx,string id)
     {
@@ -179,9 +179,9 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
         var paid=decimal.Round(Convert.ToDecimal(r.GetDouble(18)),2,MidpointRounding.AwayFromZero);
         return new FinancialInvoiceRecord(r.GetString(0),r.GetString(1),N(r,2),N(r,3),N(r,4),N(r,5),r.GetString(6),ht,rate,tva,ttc,paid,Math.Max(0m,ttc-paid),N(r,11),r.IsDBNull(12)?null:r.GetInt64(12),r.IsDBNull(13)?null:r.GetInt64(13),N(r,14),r.GetInt64(15),r.GetInt64(16),r.IsDBNull(17)?null:r.GetInt64(17));
     }
-    private static void ValidateType(string type){if(type is not("invoice" or "quotation"))throw new ArgumentException("Le type doit être invoice ou quotation.",nameof(type));}
+    private static void ValidateType(string type){if(type is not("invoice" or "quotation"))throw new ArgumentException("Le type doit \u00EAtre invoice ou quotation.",nameof(type));}
     private static void ValidateAmounts(decimal ht,decimal rate){if(ht<0||ht>999999999999m)throw new ArgumentOutOfRangeException(nameof(ht));if(rate<0||rate>100)throw new ArgumentOutOfRangeException(nameof(rate));}
-    private static void ValidateDates(long? issue,long? due){if(issue.HasValue&&due.HasValue&&due.Value<issue.Value)throw new ArgumentException("L'échéance ne peut pas précéder la date d'émission.");}
+    private static void ValidateDates(long? issue,long? due){if(issue.HasValue&&due.HasValue&&due.Value<issue.Value)throw new ArgumentException("L'\u00E9ch\u00E9ance ne peut pas pr\u00E9c\u00E9der la date d'\u00E9mission.");}
     private static string? Blank(string? s)=>string.IsNullOrWhiteSpace(s)?null:s.Trim();
     private static string? N(SqliteDataReader r,int i)=>r.IsDBNull(i)?null:r.GetString(i);
 }
