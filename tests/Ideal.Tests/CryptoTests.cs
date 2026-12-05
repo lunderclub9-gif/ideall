@@ -121,6 +121,25 @@ public sealed class CryptoTests
     }
 
     [Fact]
+    public void Signed_update_manifest_rejects_tampered_release_metadata()
+    {
+        using var signer=Ed25519Signer.Create();
+        var manifest=new UpdateManifest
+        {
+            Version="0.2.0",
+            ArtifactUrl="https://github.com/lunderclub9-gif/ideall/releases/download/v0.2.0/IDEAL-0.2.0.msi",
+            Sha256=new string('A',64),
+            SizeBytes=123456,
+            PublishedAtUtc=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            MinimumSchemaVersion=13
+        };
+        UpdateManifestVerifier.Sign(manifest,signer);
+        Assert.True(UpdateManifestVerifier.Verify(manifest,signer.ExportPublicKey(),out _));
+        manifest.SizeBytes++;
+        Assert.False(UpdateManifestVerifier.Verify(manifest,signer.ExportPublicKey(),out _));
+    }
+
+    [Fact]
     public void Ed25519_signature_detects_tampering()
     {
         using var signer = Ed25519Signer.Create();

@@ -32,8 +32,14 @@ foreach ($project in @(
     "src\Ideal.Tray\Ideal.Tray.csproj"
 )) {
     $path = Join-Path $root $project
-    dotnet publish $path -c $Configuration -r $Runtime --self-contained false -o $publish
+    dotnet publish $path -c $Configuration -r $Runtime --self-contained true -p:Version=$Version -o $publish
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish a échoué pour $project" }
+}
+
+if (-not [string]::IsNullOrWhiteSpace($env:IDEAL_UPDATE_PUBLIC_KEY)) {
+    $key = $env:IDEAL_UPDATE_PUBLIC_KEY.Trim()
+    if ([Convert]::FromBase64String($key).Length -ne 32) { throw "IDEAL_UPDATE_PUBLIC_KEY doit encoder 32 octets." }
+    Set-Content -Path (Join-Path $publish "update-public-key.txt") -Value $key -Encoding ascii -NoNewline
 }
 
 Write-Host "Compilation du MSI…" -ForegroundColor Cyan

@@ -116,3 +116,16 @@ powershell -ExecutionPolicy Bypass -File installer\\restore-backup.ps1 -BackupFi
 ```
 
 The script stops `IDEALServer`, verifies the backup, performs the restore with an explicit confirmation flag, and restarts the service in a `finally` block. A safety copy of the current database is created before replacement. Physical Windows service/restore validation remains required.
+
+
+## Signed automatic updates
+
+The tray checks the public GitHub release manifest every six hours. It verifies the Ed25519 signature using `update-public-key.txt` installed under Program Files, downloads the MSI, verifies its signed size and SHA-256, then invokes Windows Installer with elevation. If the trust key is absent, automatic updates are deliberately disabled rather than accepting unsigned packages.
+
+One-time maintainer setup:
+
+1. Run `dotnet run --project src/Ideal.Updater -- generate-key` on a trusted offline machine.
+2. Store `IDEAL_UPDATE_SIGNING_SEED` as a protected GitHub Actions secret. Store `IDEAL_UPDATE_PUBLIC_KEY` as a GitHub Actions variable. Never commit the seed.
+3. Run the **Publish signed IDEAL release** workflow with a semantic version. It builds the self-contained Windows MSI, embeds the public key, signs the manifest and publishes both assets.
+
+The release workflow cannot publish signed releases until those two repository settings are provisioned. The private key is not included in the repository.
