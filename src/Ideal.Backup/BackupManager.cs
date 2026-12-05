@@ -617,7 +617,9 @@ public sealed class BackupManager : IDisposable
                 if (!drive.IsReady || drive.DriveType is not (DriveType.Removable or DriveType.Fixed)) continue;
                 var root = drive.RootDirectory.FullName;
                 var candidate = Path.Combine(root, "IDEAL-Backups");
-                if (Directory.Exists(candidate) || File.Exists(Path.Combine(root, ".ideal-target")))
+                // Automatically use every removable USB drive. Fixed external disks require
+                // an explicit .ideal-target marker or an existing IDEAL-Backups directory.
+                if (drive.DriveType == DriveType.Removable || Directory.Exists(candidate) || File.Exists(Path.Combine(root, ".ideal-target")))
                     results.Add(candidate);
             }
             catch { }
