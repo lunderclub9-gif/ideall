@@ -85,14 +85,14 @@ internal static class Program
             var updater=new UpdateService();
             if(await updater.CheckAndInstallAsync(AppContext.BaseDirectory))
             {
-                if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL","Mise à jour installée. Redémarrage de l'application.",ToolTipIcon.Info);
+                if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL","Mise \u00E0 jour install\u00E9e. Red\u00E9marrage de l'application.",ToolTipIcon.Info);
                 Application.Restart();
                 Application.Exit();
             }
         }
         catch(Exception ex)
         {
-            if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL — Mise à jour",ex.Message.Length>220?ex.Message[..220]:ex.Message,ToolTipIcon.Warning);
+            if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL — Mise \u00E0 jour",ex.Message.Length>220?ex.Message[..220]:ex.Message,ToolTipIcon.Warning);
         }
     }
 
