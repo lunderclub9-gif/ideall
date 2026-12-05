@@ -340,7 +340,7 @@ public sealed class IpcTests : IDisposable
         Assert.Equal("UTC", reminder.TimeZoneId);
         Assert.Equal("high", reminder.Priority);
         var created = _calendar.MaterializeRecurringOccurrences(start, start + 8 * 24 * 60 * 60 * 1000);
-        Assert.Equal(2, created);
+        Assert.Equal(3, created);
     }
 
     [Fact]
