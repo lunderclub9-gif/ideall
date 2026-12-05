@@ -310,6 +310,8 @@ public sealed class CalendarReminderDto
     public long StartAtUtc { get; set; } public long? EndAtUtc { get; set; } public string? SourceType { get; set; }
     public string? SourceId { get; set; } public string? EventType { get; set; } public long CreatedAtUtc { get; set; }
     public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+    public string Rrule { get; set; } = "ONCE"; public string TimeZoneId { get; set; } = "UTC";
+    public string Priority { get; set; } = "normal"; public string? Category { get; set; } public string LabelsJson { get; set; } = "[]";
 }
 public sealed class CalendarEventDto
 {
