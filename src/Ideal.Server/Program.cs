@@ -252,6 +252,8 @@ public static class Program
         var employees = new EmployeeService(bootstrap.Factory);
         var sites = new ConstructionSiteService(bootstrap.Factory);
         var projects = new ProjectService(bootstrap.Factory);
+        var blobs = new BlobStore(bootstrap.Factory, bootstrap.DataDirectory, bootstrap.Dek);
+        var entityAttachments = new EntityAttachmentService(bootstrap.Factory, blobs);
         var state = new ServerState
         {
             ServerId = bootstrap.ServerId,
@@ -353,7 +355,8 @@ public static class Program
             suppliers,
             employees,
             sites,
-            projects);
+            projects,
+            entityAttachments);
 
         var backupScheduler = new BackupScheduler(backups, state, bootstrap, options.BackupRetention,
             app.Services.GetRequiredService<ILogger<BackupScheduler>>());

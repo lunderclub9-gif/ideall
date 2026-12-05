@@ -235,3 +235,18 @@ public sealed class PairingClaimResultDto
     public string CertificatePfxBase64 { get; set; } = "";
     public string Message { get; set; } = "";
 }
+
+
+public sealed class EntityAttachmentDto
+{
+    public string Id { get; set; } = "";
+    public string EntityType { get; set; } = "";
+    public string EntityId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string BlobHash { get; set; } = "";
+    public long SizeBytes { get; set; }
+    public string? Mime { get; set; }
+    public long CreatedAtUtc { get; set; }
+    public string? CreatedByDevice { get; set; }
+    public string? ContentBase64 { get; set; }
+}

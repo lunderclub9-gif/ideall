@@ -134,8 +134,9 @@ public sealed class BlobStore
     {
         using var c = _factory.Open();
         using var cmd = c.CreateCommand();
-        cmd.CommandText = "SELECT b.hash FROM blob b LEFT JOIN attachment a ON a.blob_hash = b.hash " +
-                          "WHERE a.id IS NULL ORDER BY b.hash;";
+        cmd.CommandText = "SELECT b.hash FROM blob b WHERE NOT EXISTS " +
+                          "(SELECT 1 FROM attachment a WHERE a.blob_hash=b.hash) AND NOT EXISTS " +
+                          "(SELECT 1 FROM entity_attachment ea WHERE ea.blob_hash=b.hash) ORDER BY b.hash;";
         var result = new List<string>();
         using var reader = cmd.ExecuteReader();
         while (reader.Read()) result.Add(reader.GetString(0));
@@ -157,7 +158,8 @@ public sealed class BlobStore
             using var cmd = c.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = "DELETE FROM blob WHERE hash=$h AND NOT EXISTS " +
-                              "(SELECT 1 FROM attachment WHERE blob_hash=$h);";
+                              "(SELECT 1 FROM attachment WHERE blob_hash=$h) AND NOT EXISTS " +
+                              "(SELECT 1 FROM entity_attachment WHERE blob_hash=$h);";
             cmd.Parameters.AddWithValue("$h", hash);
             cmd.ExecuteNonQuery();
         }

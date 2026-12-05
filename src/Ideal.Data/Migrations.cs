@@ -320,6 +320,22 @@ public static class Migrations
                 employee_id TEXT NOT NULL REFERENCES employee(id), role TEXT NULL, is_leader INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY(project_id, employee_id)
             );
+            """),
+
+        (7, "phase8-entity-attachments", """
+            CREATE TABLE IF NOT EXISTS entity_attachment (
+                id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL CHECK(entity_type IN ('employee','project','site')),
+                entity_id TEXT NOT NULL,
+                blob_hash TEXT NOT NULL REFERENCES blob(hash),
+                name TEXT NOT NULL,
+                mime TEXT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                created_by_device TEXT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type, entity_id, created_at);
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
             """)
     };
 

@@ -28,10 +28,10 @@
 
 ## Still incomplete — do not report the milestone as fully delivered
 
-1. Photo file picker and end-to-end image/blob upload are not yet connected to employee profiles. The current field only accepts an existing blob ID.
-2. Entity-scoped attachment/document add/list/open/download/export/print workflows for employees, projects and sites are not yet implemented. The existing attachment API is document-scoped.
+1. The entity-scoped attachment service and IPC endpoints now support encrypted add/list/download/delete for employees, projects and sites. WPF file pickers and user-facing open/save/delete controls still need to be connected.
+2. Employee photo upload/preview still needs its dedicated UI workflow; the profile currently exposes the blob reference field.
 3. Client/site/manager references in the project editor are currently entered as IDs, not friendly searchable selectors.
-4. End-to-end IPC tests for the new team-write operation, Windows 11 WPF runtime verification, keyboard/accessibility review, and print/export validation remain outstanding.
+4. End-to-end IPC tests for team and attachment operations, Windows 11 WPF runtime verification, keyboard/accessibility review, and print/export validation remain outstanding.
 
 ## Verification boundary
 

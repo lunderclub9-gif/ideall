@@ -30,7 +30,8 @@ public sealed class IpcServer(
     SupplierService? suppliers = null,
     EmployeeService? employees = null,
     ConstructionSiteService? sites = null,
-    ProjectService? projects = null)
+    ProjectService? projects = null,
+    EntityAttachmentService? entityAttachments = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -199,6 +200,10 @@ public sealed class IpcServer(
                 "project.archive" => JsonSerializer.SerializeToNode(new { archived = projects!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
                 "project.team.set" => JsonSerializer.SerializeToNode(SetProjectTeam(request), IpcFraming.JsonOptions),
+                "entity.attachment.list" => JsonSerializer.SerializeToNode(entityAttachments!.List(RequireArg(request,"entityType"),RequireArg(request,"entityId")), IpcFraming.JsonOptions),
+                "entity.attachment.add" => JsonSerializer.SerializeToNode(AddEntityAttachment(request), IpcFraming.JsonOptions),
+                "entity.attachment.download" => JsonSerializer.SerializeToNode(DownloadEntityAttachment(request), IpcFraming.JsonOptions),
+                "entity.attachment.delete" => JsonSerializer.SerializeToNode(new { deleted = entityAttachments!.Delete(RequireArg(request,"id"),RequireArg(request,"entityType"),RequireArg(request,"entityId")) }, IpcFraming.JsonOptions),
                 "document.count" => JsonSerializer.SerializeToNode(new { count = documents!.Count() }, IpcFraming.JsonOptions),
                 "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents!.CountConflicts() }, IpcFraming.JsonOptions),
                 "backup.create" => JsonSerializer.SerializeToNode(await backupCommand("create"), IpcFraming.JsonOptions),
@@ -336,6 +341,22 @@ public sealed class IpcServer(
     private static ClientDto ToDto(ClientRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static SupplierDto ToDto(SupplierRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static EmployeeDto ToDto(EmployeeRecord r) => new() { Id=r.Id, FirstName=r.FirstName, LastName=r.LastName, JobTitle=r.JobTitle, Email=r.Email, Phone=r.Phone, Address=r.Address, EmergencyName=r.EmergencyName, EmergencyPhone=r.EmergencyPhone, BankDetails=r.BankDetails, InsuranceDetails=r.InsuranceDetails, PhotoBlobId=r.PhotoBlobId, Status=r.Status, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private object AddEntityAttachment(IpcEnvelope request)
+    {
+        var encoded=RequireArg(request,"contentBase64");
+        byte[] content;
+        try{content=Convert.FromBase64String(encoded);}catch(FormatException){throw new ArgumentException("Attachment content is not valid base64.");}
+        if(content.Length>5*1024*1024)throw new ArgumentOutOfRangeException(nameof(content),"Attachment limit is 5 MB.");
+        return entityAttachments!.Add(RequireArg(request,"entityType"),RequireArg(request,"entityId"),RequireArg(request,"name"),content,ArgString(request,"mime"),"local");
+    }
+
+    private object DownloadEntityAttachment(IpcEnvelope request)
+    {
+        var result=entityAttachments!.Download(RequireArg(request,"id"),RequireArg(request,"entityType"),RequireArg(request,"entityId"))
+            ?? throw new KeyNotFoundException("Attachment introuvable.");
+        return new { attachment=result.Attachment, contentBase64=Convert.ToBase64String(result.Content) };
+    }
+
     private object SetProjectTeam(IpcEnvelope request)
     {
         var projectId = RequireArg(request, "projectId");
