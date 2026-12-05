@@ -15,6 +15,8 @@ internal static class Program
     private static NotifyIcon? _icon;
     private static System.Windows.Forms.Timer? _timer;
     private static bool _reportedDown;
+    private static readonly HashSet<string> ShownNotifications = new(StringComparer.Ordinal);
+    private static string? CurrentNotificationId;
 
     [STAThread]
     private static void Main()
@@ -26,6 +28,7 @@ internal static class Program
         var menu = new ContextMenuStrip();
         menu.Items.Add("Ouvrir IDEAL", null, (_, _) => LaunchDesktop());
         menu.Items.Add(Strings.tat_du_serveur_53, null, async (_, _) => await ShowStatusAsync());
+        menu.Items.Add("Notifications", null, async (_, _) => await ShowNotificationsAsync());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quitter", null, (_, _) => Application.Exit());
 
@@ -37,6 +40,7 @@ internal static class Program
             ContextMenuStrip = menu
         };
         _icon.DoubleClick += (_, _) => LaunchDesktop();
+        _icon.BalloonTipClicked += async (_, _) => await MarkCurrentNotificationReadAsync();
 
         _timer = new System.Windows.Forms.Timer { Interval = 15_000 };
         _timer.Tick += async (_, _) => await ProbeAsync();
@@ -65,7 +69,47 @@ internal static class Program
         else if (running)
         {
             _reportedDown = false;
+            await ShowNextNotificationAsync();
         }
+    }
+
+    private static async Task ShowNextNotificationAsync()
+    {
+        if (_icon is null || CurrentNotificationId is not null) return;
+        try
+        {
+            using var client=new IpcClient();await client.ConnectAsync(1000);
+            var notifications=await client.CallAsync<List<NotificationDto>>("calendar.notifications",new System.Text.Json.Nodes.JsonObject{["unreadOnly"]=true});
+            var next=notifications?.FirstOrDefault(n=>!ShownNotifications.Contains(n.Id));
+            if(next is null)return;
+            CurrentNotificationId=next.Id;ShownNotifications.Add(next.Id);
+            var body=string.IsNullOrWhiteSpace(next.Body)?next.Title:next.Title+" — "+next.Body;
+            _icon.ShowBalloonTip(10000,"IDEAL — rappel",body.Length>240?body[..240]:body,ToolTipIcon.Info);
+        }
+        catch { }
+    }
+
+    private static async Task MarkCurrentNotificationReadAsync()
+    {
+        var id=CurrentNotificationId;CurrentNotificationId=null;
+        if(string.IsNullOrWhiteSpace(id))return;
+        try{using var client=new IpcClient();await client.ConnectAsync(1000);await client.CallAsync<object>("calendar.notification.read",new System.Text.Json.Nodes.JsonObject{["id"]=id});}
+        catch { }
+    }
+
+    private static async Task ShowNotificationsAsync()
+    {
+        try
+        {
+            using var client=new IpcClient();await client.ConnectAsync(1500);
+            var notifications=await client.CallAsync<List<NotificationDto>>("calendar.notifications",new System.Text.Json.Nodes.JsonObject{["unreadOnly"]=true});
+            if(notifications is null||notifications.Count==0){MessageBox.Show("Aucune notification non lue.","IDEAL",MessageBoxButtons.OK,MessageBoxIcon.Information);return;}
+            var message=string.Join(Environment.NewLine,notifications.Take(20).Select(n=>$"• {n.Title} — {n.Body}"));
+            MessageBox.Show(message,"IDEAL — Notifications",MessageBoxButtons.OK,MessageBoxIcon.Information);
+            foreach(var item in notifications)await client.CallAsync<object>("calendar.notification.read",new System.Text.Json.Nodes.JsonObject{["id"]=item.Id});
+            CurrentNotificationId=null;ShownNotifications.Clear();
+        }
+        catch(Exception ex){MessageBox.Show("Impossible de charger les notifications : "+ex.Message,"IDEAL",MessageBoxButtons.OK,MessageBoxIcon.Warning);}
     }
 
     private static async Task ShowStatusAsync()
