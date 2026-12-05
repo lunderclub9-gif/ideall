@@ -22,6 +22,88 @@ public sealed class CalendarService(DatabaseFactory factory)
         q.Parameters.AddWithValue("$start",startAtUtc);q.Parameters.AddWithValue("$end",(object?)endAtUtc??DBNull.Value);q.Parameters.AddWithValue("$now",now);q.ExecuteNonQuery();
         AddOccurrenceAndNotification(c,tx,id,title,description,startAtUtc,now);tx.Commit();return Get(id)!;
     }
+ 
+    public CalendarReminderRecord CreateRecurring(
+        string title,
+        long startAtUtc,
+        string recurrenceRule,
+        string timeZoneId,
+        string? description = null,
+        long? endAtUtc = null,
+        string priority = "normal",
+        string? category = null,
+        IReadOnlyList<string>? labels = null)
+    {
+        Validate(title, startAtUtc, endAtUtc);
+        _ = RecurrenceRule.Parse(recurrenceRule);
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+            throw new ArgumentException("Le fuseau horaire est obligatoire.", nameof(timeZoneId));
+        _ = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+        if (priority is not ("low" or "normal" or "high" or "urgent"))
+            throw new ArgumentException("Priorité invalide.", nameof(priority));
+        var id = Guid.NewGuid().ToString("N");
+        var now = Now();
+        var labelsJson = System.Text.Json.JsonSerializer.Serialize((labels ?? Array.Empty<string>())
+            .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
+        using var c = factory.Open();
+        using var q = c.CreateCommand();
+        q.CommandText = "INSERT INTO reminder_rule(id,title,description,rrule,start_at,end_at,time_zone_id,priority,category,labels_json,created_at,updated_at) VALUES($id,$title,$description,$rule,$start,$end,$zone,$priority,$category,$labels,$now,$now);";
+        q.Parameters.AddWithValue("$id", id);
+        q.Parameters.AddWithValue("$title", title.Trim());
+        q.Parameters.AddWithValue("$description", (object?)Blank(description) ?? DBNull.Value);
+        q.Parameters.AddWithValue("$rule", recurrenceRule.Trim());
+        q.Parameters.AddWithValue("$start", startAtUtc);
+        q.Parameters.AddWithValue("$end", (object?)endAtUtc ?? DBNull.Value);
+        q.Parameters.AddWithValue("$zone", timeZoneId);
+        q.Parameters.AddWithValue("$priority", priority);
+        q.Parameters.AddWithValue("$category", (object?)Blank(category) ?? DBNull.Value);
+        q.Parameters.AddWithValue("$labels", labelsJson);
+        q.Parameters.AddWithValue("$now", now);
+        q.ExecuteNonQuery();
+        return Get(id)!;
+    }
+
+    /// <summary>Materializes recurring occurrences idempotently; safe to call after every service restart.</summary>
+    public int MaterializeRecurringOccurrences(long fromUtc, long toUtc, int maxPerRule = 1000)
+    {
+        if (toUtc < fromUtc) throw new ArgumentException("La fin de période doit suivre le début.");
+        if (maxPerRule is < 1 or > 10000) throw new ArgumentOutOfRangeException(nameof(maxPerRule));
+        var rules = new List<(string Id, string Title, string? Description, string Rule, long Start, long? End, string Zone)>();
+        using (var c = factory.Open())
+        using (var q = c.CreateCommand())
+        {
+            q.CommandText = "SELECT id,title,description,rrule,start_at,end_at,time_zone_id FROM reminder_rule WHERE deleted_at IS NULL AND source_type IS NULL AND rrule<>'ONCE' ORDER BY start_at;";
+            using var r = q.ExecuteReader();
+            while (r.Read())
+                rules.Add((r.GetString(0), r.GetString(1), N(r, 2), r.GetString(3), r.GetInt64(4),
+                    r.IsDBNull(5) ? null : r.GetInt64(5), r.GetString(6)));
+        }
+
+        var created = 0;
+        foreach (var rule in rules)
+        {
+            var effectiveTo = rule.End.HasValue ? Math.Min(toUtc, rule.End.Value) : toUtc;
+            if (effectiveTo < fromUtc || effectiveTo < rule.Start) continue;
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(rule.Zone);
+            var occurrences = RecurrenceCalculator.Between(
+                DateTimeOffset.FromUnixTimeMilliseconds(rule.Start),
+                DateTimeOffset.FromUnixTimeMilliseconds(fromUtc),
+                DateTimeOffset.FromUnixTimeMilliseconds(effectiveTo),
+                rule.Rule, zone, maxPerRule);
+            if (occurrences.Count == 0) continue;
+
+            using var c = factory.Open();
+            using var tx = c.BeginTransaction();
+            foreach (var due in occurrences)
+            {
+                if (AddOccurrenceAndNotification(c, tx, rule.Id, rule.Title, rule.Description,
+                        due.ToUnixTimeMilliseconds(), Now()))
+                    created++;
+            }
+            tx.Commit();
+        }
+        return created;
+    }
 
     public CalendarReminderRecord? Update(string id,string title,long startAtUtc,string? description=null,long? endAtUtc=null)
     {
@@ -146,13 +228,16 @@ public sealed class CalendarService(DatabaseFactory factory)
         AddOccurrenceAndNotification(c,tx,id,title,body,due,now);tx.Commit();return true;
     }
 
-    private static void AddOccurrenceAndNotification(SqliteConnection c,SqliteTransaction tx,string ruleId,string title,string? body,long due,long now)
+    private static bool AddOccurrenceAndNotification(SqliteConnection c,SqliteTransaction tx,string ruleId,string title,string? body,long due,long now)
     {
         var occurrenceId=Guid.NewGuid().ToString("N");using var q=c.CreateCommand();q.Transaction=tx;
-        q.CommandText="INSERT INTO reminder_occurrence(id,rule_id,due_at,created_at) VALUES($id,$rule,$due,$now);";
-        q.Parameters.AddWithValue("$id",occurrenceId);q.Parameters.AddWithValue("$rule",ruleId);q.Parameters.AddWithValue("$due",due);q.Parameters.AddWithValue("$now",now);q.ExecuteNonQuery();
+        q.CommandText="INSERT OR IGNORE INTO reminder_occurrence(id,rule_id,due_at,created_at,occurrence_key) VALUES($id,$rule,$due,$now,$key);";
+        q.Parameters.AddWithValue("$id",occurrenceId);q.Parameters.AddWithValue("$rule",ruleId);q.Parameters.AddWithValue("$due",due);q.Parameters.AddWithValue("$now",now);
+        q.Parameters.AddWithValue("$key",ruleId+":"+due.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if(q.ExecuteNonQuery()==0)return false;
         using var n=c.CreateCommand();n.Transaction=tx;n.CommandText="INSERT INTO notification(id,occurrence_id,title,body,due_at,status,created_at) VALUES($id,$occ,$title,$body,$due,'unread',$now);";
         n.Parameters.AddWithValue("$id",Guid.NewGuid().ToString("N"));n.Parameters.AddWithValue("$occ",occurrenceId);n.Parameters.AddWithValue("$title",title);n.Parameters.AddWithValue("$body",(object?)Blank(body)??DBNull.Value);n.Parameters.AddWithValue("$due",due);n.Parameters.AddWithValue("$now",now);n.ExecuteNonQuery();
+        return true;
     }
 
     private static void Validate(string title,long start,long? end){if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du rappel est obligatoire (200 caractères maximum).",nameof(title));if(end.HasValue&&end.Value<start)throw new ArgumentException("La fin du rappel doit suivre son début.");}
