@@ -13,6 +13,7 @@ namespace Ideal.Tray;
 internal static class Program
 {
     private static NotifyIcon? _icon;
+    private static System.Windows.Forms.Timer? _updateTimer;
     private static System.Windows.Forms.Timer? _timer;
     private static bool _reportedDown;
     private static readonly HashSet<string> ShownNotifications = new(StringComparer.Ordinal);
@@ -45,6 +46,10 @@ internal static class Program
         _timer = new System.Windows.Forms.Timer { Interval = 15_000 };
         _timer.Tick += async (_, _) => await ProbeAsync();
         _timer.Start();
+        _updateTimer=new System.Windows.Forms.Timer{Interval=6*60*60*1000};
+        _updateTimer.Tick+=async (_,_)=>await CheckUpdatesAsync();
+        _updateTimer.Start();
+        _=Task.Run(async()=>{await Task.Delay(TimeSpan.FromSeconds(45));await CheckUpdatesAsync();});
 
         _ = ProbeAsync();
         Application.Run();
@@ -70,6 +75,24 @@ internal static class Program
         {
             _reportedDown = false;
             await ShowNextNotificationAsync();
+        }
+    }
+
+    private static async Task CheckUpdatesAsync()
+    {
+        try
+        {
+            var updater=new UpdateService();
+            if(await updater.CheckAndInstallAsync(AppContext.BaseDirectory))
+            {
+                if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL","Mise à jour installée. Redémarrage de l'application.",ToolTipIcon.Info);
+                Application.Restart();
+                Application.Exit();
+            }
+        }
+        catch(Exception ex)
+        {
+            if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL — Mise à jour",ex.Message.Length>220?ex.Message[..220]:ex.Message,ToolTipIcon.Warning);
         }
     }
 
