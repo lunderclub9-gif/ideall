@@ -89,7 +89,7 @@ public sealed class EntityAttachmentService(DatabaseFactory factory,BlobStore bl
 
     private void EnsureOwnerExists(string type,string id)
     {
-        var table=type switch{"employee"=>"employee","project"=>"project","site"=>"construction_site",_=>throw new ArgumentOutOfRangeException(nameof(type))};
+        var table=type switch{"employee"=>"employee","project"=>"project","site"=>"construction_site","contract"=>"contract",_=>throw new ArgumentOutOfRangeException(nameof(type))};
         using var c=factory.Open();using var q=c.CreateCommand();
         q.CommandText=$"SELECT count(*) FROM {table} WHERE id=$id AND deleted_at IS NULL;";
         q.Parameters.AddWithValue("$id",id);

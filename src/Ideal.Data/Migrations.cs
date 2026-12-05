@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -347,6 +347,32 @@ public static class Migrations
         (9, "phase10-site-status-normalization", """
             UPDATE construction_site SET status='active' WHERE status IS NULL OR trim(status)='';
             UPDATE construction_site SET progress=0 WHERE progress IS NULL OR progress < 0 OR progress > 100;
+            """),
+
+        (10, "phase11-contracts", """
+            ALTER TABLE contract ADD COLUMN contract_number TEXT NULL;
+            ALTER TABLE contract ADD COLUMN project_id TEXT NULL REFERENCES project(id);
+            ALTER TABLE contract ADD COLUMN site_id TEXT NULL REFERENCES construction_site(id);
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_contract_number ON contract(contract_number COLLATE NOCASE) WHERE contract_number IS NOT NULL AND trim(contract_number) <> '';
+            CREATE INDEX IF NOT EXISTS ix_contract_project ON contract(project_id);
+            CREATE INDEX IF NOT EXISTS ix_contract_site ON contract(site_id);
+            ALTER TABLE entity_attachment RENAME TO entity_attachment_legacy;
+            CREATE TABLE entity_attachment (
+                id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL CHECK(entity_type IN ('employee','project','site','contract')),
+                entity_id TEXT NOT NULL,
+                blob_hash TEXT NOT NULL REFERENCES blob(hash),
+                name TEXT NOT NULL,
+                mime TEXT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                created_by_device TEXT NULL
+            );
+            INSERT INTO entity_attachment(id,entity_type,entity_id,blob_hash,name,mime,size_bytes,created_at,created_by_device)
+                SELECT id,entity_type,entity_id,blob_hash,name,mime,size_bytes,created_at,created_by_device FROM entity_attachment_legacy;
+            DROP TABLE entity_attachment_legacy;
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type, entity_id, created_at);
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
             """)
     };
 

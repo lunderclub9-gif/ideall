@@ -31,7 +31,7 @@ public sealed class IpcServer(
     EmployeeService? employees = null,
     ConstructionSiteService? sites = null,
     ProjectService? projects = null,
-    EntityAttachmentService? entityAttachments = null)
+    EntityAttachmentService? entityAttachments = null,\n    ContractService? contracts = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -200,6 +200,10 @@ public sealed class IpcServer(
                 "project.archive" => JsonSerializer.SerializeToNode(new { archived = projects!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
                 "project.team.set" => JsonSerializer.SerializeToNode(SetProjectTeam(request), IpcFraming.JsonOptions),
+                "contract.list" => JsonSerializer.SerializeToNode(contracts!.List(ArgString(request,"search"),ArgString(request,"status"),sortBy:ArgString(request,"sortBy")??"created",descending:ArgBool(request,"descending")??true).Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "contract.create" => JsonSerializer.SerializeToNode(ToDto(contracts!.Create(RequireArg(request,"title"),ArgString(request,"clientId"),ArgString(request,"projectId"),ArgString(request,"siteId"),ArgString(request,"contractNumber"),ArgString(request,"status")??"draft",ArgDouble(request,"amount"),ArgString(request,"currency")??"DZD",ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "contract.update" => JsonSerializer.SerializeToNode(ToDto(contracts!.Update(RequireArg(request,"id"),RequireArg(request,"title"),ArgString(request,"clientId"),ArgString(request,"projectId"),ArgString(request,"siteId"),ArgString(request,"contractNumber"),ArgString(request,"status")??"draft",ArgDouble(request,"amount"),ArgString(request,"currency")??"DZD",ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgString(request,"notes")) ?? throw new KeyNotFoundException("Contrat introuvable.")), IpcFraming.JsonOptions),
+                "contract.archive" => JsonSerializer.SerializeToNode(new { archived = contracts!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "entity.attachment.list" => JsonSerializer.SerializeToNode(entityAttachments!.List(RequireArg(request,"entityType"),RequireArg(request,"entityId")), IpcFraming.JsonOptions),
                 "entity.attachment.add" => JsonSerializer.SerializeToNode(AddEntityAttachment(request), IpcFraming.JsonOptions),
                 "entity.attachment.download" => JsonSerializer.SerializeToNode(DownloadEntityAttachment(request), IpcFraming.JsonOptions),
@@ -376,12 +380,17 @@ public sealed class IpcServer(
         return new { projectId, memberCount = members.Count, updated = true };
     }
 
+    private static ContractDto ToDto(ContractRecord r) => new() { Id=r.Id, ContractNumber=r.ContractNumber, ClientId=r.ClientId, ProjectId=r.ProjectId, SiteId=r.SiteId, Title=r.Title, Status=r.Status, Amount=r.Amount, Currency=r.Currency, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static ConstructionSiteDto ToDto(ConstructionSiteRecord r) => new() { Id=r.Id, Name=r.Name, Address=r.Address, City=r.City, PostalCode=r.PostalCode, Latitude=r.Latitude, Longitude=r.Longitude, Notes=r.Notes, Status=r.Status, Progress=r.Progress, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static ProjectDto ToDto(ProjectRecord r) => new() { Id=r.Id, Name=r.Name, ClientId=r.ClientId, SiteId=r.SiteId, ManagerEmployeeId=r.ManagerEmployeeId, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Budget=r.Budget, Currency=r.Currency, Status=r.Status, Progress=r.Progress, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static string RequireArg(IpcEnvelope request, string name) =>
         ArgString(request, name) is { Length: > 0 } value
             ? value
             : throw new ArgumentException($"Argument requis : {name}");
+
+    private static bool? ArgBool(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<bool>();
+    private static long? ArgLong(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<long>();
+    private static double? ArgDouble(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<double>();
 
     private static int ArgInt(IpcEnvelope request, string name) =>
         request.Args?[name]?.GetValue<int>() ?? throw new ArgumentException($"Argument requis : {name}");

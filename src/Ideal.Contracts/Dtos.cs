@@ -251,3 +251,13 @@ public sealed class EntityAttachmentDto
     public string? CreatedByDevice { get; set; }
     public string? ContentBase64 { get; set; }
 }
+
+
+public sealed class ContractDto
+{
+    public string Id { get; set; } = ""; public string? ContractNumber { get; set; } public string? ClientId { get; set; }
+    public string? ProjectId { get; set; } public string? SiteId { get; set; } public string Title { get; set; } = "";
+    public string Status { get; set; } = "draft"; public double? Amount { get; set; } public string? Currency { get; set; }
+    public long? StartDateUtc { get; set; } public long? EndDateUtc { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
