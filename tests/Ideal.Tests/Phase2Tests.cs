@@ -46,12 +46,15 @@ public sealed class Phase2Tests
     public void Blob_store_round_trips_and_dedupes()
     {
         using var db = new TempDatabase();
-        var blobs = new BlobStore(db.Factory, db.Directory);
+        var blobs = new BlobStore(db.Factory, db.Directory, db.Key);
         var content = new byte[] { 1, 2, 3, 4 };
         var h1 = blobs.Store(content);
         var h2 = blobs.Store(content);
         Assert.Equal(h1, h2);
         Assert.Equal(content, blobs.Read(h1));
+        var path = Path.Combine(db.Directory, "blobs", h1[..2], h1);
+        Assert.NotEqual(content, File.ReadAllBytes(path));
+        Assert.Equal("IDL1", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(path)[..4]));
     }
 
     [Fact]
@@ -59,7 +62,7 @@ public sealed class Phase2Tests
     {
         using var db = new TempDatabase();
         db.Documents.Create("d1", "Doc", null, null, "dev");
-        var blobs = new BlobStore(db.Factory, db.Directory);
+        var blobs = new BlobStore(db.Factory, db.Directory, db.Key);
         var att = new AttachmentService(db.Factory, blobs);
         var id = att.Add("d1", "file.txt", new byte[] { 5, 6 }, "text/plain");
         Assert.Single(att.List("d1"));

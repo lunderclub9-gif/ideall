@@ -15,7 +15,7 @@ public sealed class Phase6SmokeTests
         var backupsDir = Path.Combine(db.Directory, "backups");
         var blobsDir = Path.Combine(db.Directory, "blobs");
         Directory.CreateDirectory(blobsDir);
-        var blobs = new BlobStore(db.Factory, db.Directory);
+        var blobs = new BlobStore(db.Factory, db.Directory, db.Key);
         var manager = new BackupManager(db.Factory, backupsDir, "srv", signer, blobsDir);
 
         // Store a 1 MB blob.

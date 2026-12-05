@@ -67,3 +67,8 @@ machine-bound state.
 ## Repository hygiene
 
 The repository is public. Never commit: `keys/`, `*.pfx`, `*.token`, `*.idealbackup`, signing keys, recovery codes, real customer data. `.gitignore` covers these; GitHub secret scanning and push protection are enabled.
+
+
+## Audit 2026-12-05 — pièces jointes
+
+`BlobStore` utilise désormais la DEK de 32 octets et `AesGcmStreamCipher` pour chaque fichier de pièce jointe. Les écritures sont atomiques, les anciens fichiers plaintext sont lus uniquement pour migration après vérification de leur hash, et chaque lecture vérifie l’identité SHA-256 du contenu déchiffré. Cette garantie est couverte par les tests Linux ; elle n’est pas encore validée par un test Windows de crash/interruption ou par un scénario de restauration complet sur machine de remplacement.

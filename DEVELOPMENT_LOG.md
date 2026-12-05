@@ -40,3 +40,10 @@ External facts verified: .NET 8/9 EOL 2026-11-10, .NET 10 LTS to 2028-11-14; SQL
 **Not verified:** everything Windows-specific, and the WPF/tray at runtime. Host is Linux.
 
 **Next action:** owner answers D-01, D-02, D-04, D-10 → Phase 1 (MSI + service registration, first-run key setup with DPAPI wrap, pairing with SAS, `.resx`, CI with end-to-end restore).
+
+
+## 2026-12-05 — Audit initial et chiffrement des pièces jointes
+
+Le dépôt a été inspecté sur la branche `audit-and-foundation`. Une découverte critique a été confirmée : `BlobStore` écrivait les pièces jointes en clair, contrairement à `SECURITY.md`. La correction utilise désormais AES-256-GCM chunké via `AesGcmStreamCipher`, des écritures atomiques, la vérification du hash, une migration paresseuse des blobs legacy et une compensation des références si l’insertion SQL échoue. `Ideal.Data` référence explicitement `Ideal.Security`, et les tests fournissent la DEK et vérifient le conteneur `IDL1`.
+
+Vérifications réellement exécutées : `dotnet restore Ideal.slnx` PASS ; `dotnet build Ideal.slnx --no-restore` PASS, 0 warning/0 erreur ; `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` PASS, 52/52. Windows, MSI, DPAPI réel, Android sur appareil, notifications natives et synchronisation distante restent non vérifiés.

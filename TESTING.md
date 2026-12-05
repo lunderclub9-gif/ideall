@@ -56,3 +56,8 @@ every release.
 ## Planned for later phases
 
 FsCheck properties over merge/convergence; a sync simulator with 2–5 virtual devices and randomised disconnects; chaos tests (kill service mid-write, disk full, corrupt DB header); upgrade tests N-1 → N and N-2 → N; French string audit in CI; restore-verify on a scheduled basis (Phase 6).
+
+
+## Audit 2026-12-05
+
+La suite exécutée dans cette branche compte 52 tests : 52 réussis, 0 échec, 0 ignoré sous Linux/.NET 10. Elle inclut maintenant l’assertion que les blobs de pièces jointes sont des conteneurs AES-GCM `IDL1` et non le contenu plaintext. La migration automatique d’un ancien blob plaintext, la corruption en cours d’écriture, le manque d’espace disque, le runtime Windows/DPAPI, l’appareil Android et les notifications natives restent à couvrir.

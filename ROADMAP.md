@@ -31,3 +31,8 @@ D-01, D-02, D-04 and D-10 are answered with the recommended options and are refl
 Done: versioned keyvault (passphrase / recovery / DPAPI slots), setup-mode IPC, recovery-code confirmation, Phase 0 key adoption, WiX MSI sources (service, ACLs, firewall, shortcut), desktop setup window, pairing flow over IPC (begin/claim/cancel, SAS, device cert, registration), 10+4 new tests, `scripts/phase1-verify.sh`.
 
 Remaining: owner-SID-scoped IPC token (standard users), `.resx`, CI pipeline, and all Windows-side verification.
+
+
+## Audit 2026-12-05 — priorités immédiates
+
+Le stockage des blobs a été corrigé dans la branche `audit-and-foundation`. Les prochaines sorties de phase doivent maintenant ajouter les tests de migration et de corruption des blobs, compléter la navigation WPF et ses modules documentaires, finaliser le transfert de blobs et l’interface de conflits, puis valider pairing/Keystore/WorkManager/notifications sur Android réel. La validation MSI, SCM, ACL Named Pipe, SID, DPAPI et l’installation sur Windows 11 propre reste obligatoire avant toute release.
