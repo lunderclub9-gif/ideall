@@ -198,6 +198,7 @@ public sealed class IpcServer(
                 "project.update" => JsonSerializer.SerializeToNode(ToDto(projects!.Update(RequireArg(request,"id"),RequireArg(request,"name"),ArgString(request,"clientId"),ArgString(request,"siteId"),ArgString(request,"managerEmployeeId"),ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgDouble(request,"budget"),ArgString(request,"currency"),ArgString(request,"status") ?? "planned",ArgIntOptional(request,"progress") ?? 0,ArgString(request,"notes")) ?? throw new KeyNotFoundException("Projet introuvable.")), IpcFraming.JsonOptions),
                 "project.archive" => JsonSerializer.SerializeToNode(new { archived = projects!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
+                "project.team.set" => JsonSerializer.SerializeToNode(SetProjectTeam(request), IpcFraming.JsonOptions),
                 "document.count" => JsonSerializer.SerializeToNode(new { count = documents!.Count() }, IpcFraming.JsonOptions),
                 "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents!.CountConflicts() }, IpcFraming.JsonOptions),
                 "backup.create" => JsonSerializer.SerializeToNode(await backupCommand("create"), IpcFraming.JsonOptions),
@@ -335,6 +336,25 @@ public sealed class IpcServer(
     private static ClientDto ToDto(ClientRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static SupplierDto ToDto(SupplierRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static EmployeeDto ToDto(EmployeeRecord r) => new() { Id=r.Id, FirstName=r.FirstName, LastName=r.LastName, JobTitle=r.JobTitle, Email=r.Email, Phone=r.Phone, Address=r.Address, EmergencyName=r.EmergencyName, EmergencyPhone=r.EmergencyPhone, BankDetails=r.BankDetails, InsuranceDetails=r.InsuranceDetails, PhotoBlobId=r.PhotoBlobId, Status=r.Status, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private object SetProjectTeam(IpcEnvelope request)
+    {
+        var projectId = RequireArg(request, "projectId");
+        if (request.Args?["members"] is not JsonArray nodes)
+            throw new ArgumentException("La liste des membres de l'équipe est obligatoire.");
+        var members = new List<(string EmployeeId, string? Role, bool IsLeader)>();
+        foreach (var node in nodes)
+        {
+            if (node is not JsonObject member)
+                throw new ArgumentException("Format de membre d'équipe invalide.");
+            var employeeId = member["employeeId"]?.GetValue<string>() ?? "";
+            var role = member["role"]?.GetValue<string>();
+            var isLeader = member["isLeader"]?.GetValue<bool>() ?? false;
+            members.Add((employeeId, role, isLeader));
+        }
+        projects!.SetTeam(projectId, members);
+        return new { projectId, memberCount = members.Count, updated = true };
+    }
+
     private static ConstructionSiteDto ToDto(ConstructionSiteRecord r) => new() { Id=r.Id, Name=r.Name, Address=r.Address, City=r.City, PostalCode=r.PostalCode, Latitude=r.Latitude, Longitude=r.Longitude, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static ProjectDto ToDto(ProjectRecord r) => new() { Id=r.Id, Name=r.Name, ClientId=r.ClientId, SiteId=r.SiteId, ManagerEmployeeId=r.ManagerEmployeeId, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Budget=r.Budget, Currency=r.Currency, Status=r.Status, Progress=r.Progress, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static string RequireArg(IpcEnvelope request, string name) =>
