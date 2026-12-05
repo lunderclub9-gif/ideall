@@ -188,6 +188,7 @@ fun IdealScreen(app: IdealApp) {
                         try {
                             val claim = PairingApiClient().claim(host.trim(), port.toInt(), fingerprint, pairingId.trim(), code.trim(), sas.trim(), "IDEAL Companion")
                             require(claim.ok && claim.deviceId.isNotBlank()) { "Le serveur n'a pas confirmé l'appairage." }
+                            require(claim.serverFingerprint.equals(fingerprint.replace(":", "").replace(" ", ""), ignoreCase = true)) { "L'empreinte retournée ne correspond pas à celle vérifiée." }
                             val cfg = PairingCredentials(
                                 serverUrl = "https://" + claim.serverHost + ":" + claim.serverPort,
                                 serverHost = claim.serverHost,

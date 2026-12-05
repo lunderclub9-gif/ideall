@@ -1,26 +1,42 @@
 # IDEAL Companion (Android)
 
-Kotlin + Jetpack Compose + Room + SQLCipher. Sync client implements opId
-idempotency, server-assigned seq, per-record rev, and conflict rows.
+The companion is an offline-first Android application. Local documents and the outgoing sync queue are stored in a SQLCipher-encrypted Room database. The database passphrase and paired device credentials are protected with a non-exportable AES-GCM key in Android Keystore.
 
-## Validation (once an Android SDK is available)
+## Build
 
-1. Install Android Studio / SDK 34, JDK 17.
-2. `cd android && ./gradlew assembleDebug` (add the Gradle wrapper first:
-   `gradle wrapper --gradle-version 8.7`).
-3. Run on an emulator/device. Point `baseUrl` at a running IDEAL server
-   (use the probe device certificate issued with `IDEAL_SYNC_PROBE=1`).
-4. Create a document on Android → enqueue → `pushPending()` → verify the
-   server assigns a `seq` and the local `sync_op` row becomes `applied`.
-5. Re-run `pushPending()` with the same opId → expect `duplicate` (idempotency).
-6. Edit the same document on the server, then `pullSince(lastSeq)` → expect
-   the local row to update to the server's rev.
-7. Concurrent edits (baseRev stale) → expect `conflict` status and a
-   conflict payload; the row is NOT silently overwritten.
-8. SQLCipher: open `ideal.db` with the wrong passphrase → expect failure.
+The CI workflow builds the debug APK with Gradle 8.7, JDK 17 and Android SDK 34:
 
-Server endpoints used: `POST /v1/sync/push`, `GET /v1/sync/changes?since=`,
-`POST /v1/sync/handshake`. Device auth is the mTLS client certificate.
+```bash
+cd android
+gradle :app:assembleDebug
+```
 
-**Not built/verified in this repo's CI** — Android SDK is not available on the
-Linux build host.
+The APK is produced at `app/build/outputs/apk/debug/app-debug.apk`. The CI job uploads it as the `ideal-companion-debug-apk` artifact.
+
+## Pairing
+
+1. Install and start IDEAL on the Windows PC.
+2. Open **Appairer Android** in the desktop application.
+3. Copy the session ID, one-time pairing code, SAS, server host/port and TLS SHA-256 fingerprint.
+4. In IDEAL Companion, open **Appairer** and enter those values.
+5. The Android client pins the server leaf certificate to the fingerprint before sending the one-time code/SAS. The server returns a device PFX and its local CA certificate.
+6. The PFX and CA certificate are encrypted in app-private preferences using Android Keystore. All later sync calls use mutual TLS and the server CA trust anchor.
+
+The pairing endpoint is a one-time, code/SAS protected HTTPS endpoint. The ordinary sync endpoints continue to require the device certificate.
+
+## Current functionality
+
+- Offline-first local document list and creation.
+- Durable Room outbox for document create operations.
+- SQLCipher database encryption with a Keystore-protected passphrase.
+- TLS-pinned initial pairing and mutual-TLS sync after pairing.
+- Paginated pull, push idempotency via operation IDs, periodic WorkManager sync (15-minute minimum interval).
+- Local unresolved operations are not overwritten by remote pull; server-reported conflicts are counted separately.
+
+## Known gaps
+
+- The Android MVP currently manages the companion document catalogue only; it is not yet a full mobile version of every ERP module.
+- Conflict resolution UI (choose local/server/merge) is not implemented yet; unresolved local edits are preserved and surfaced as a count.
+- The current Android app has no document/photo attachment capture workflow.
+- Background sync is best-effort and depends on Android battery/network scheduling.
+- Physical Android 16 device validation, local Wi-Fi/mDNS discovery, certificate rotation, process-death and offline/online transition testing remain required.
