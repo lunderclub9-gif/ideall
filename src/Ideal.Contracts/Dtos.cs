@@ -235,6 +235,11 @@ public sealed class PairingClaimResultDto
     public string ShortAuthenticationString { get; set; } = "";
     public string CertificatePfxBase64 { get; set; } = "";
     public string Message { get; set; } = "";
+    public string CaCertificateBase64 { get; set; } = "";
+    public string ServerFingerprint { get; set; } = "";
+    public string ServerHost { get; set; } = "";
+    public int ServerPort { get; set; }
+    public string ServerId { get; set; } = "";
 }
 
 

@@ -144,6 +144,7 @@ public sealed class PairingService(
                     DeviceId = deviceId,
                     ShortAuthenticationString = pending.Sas,
                     CertificatePfxBase64 = Convert.ToBase64String(pfxBytes),
+                    CaCertificateBase64 = Convert.ToBase64String(pki.Ca.Export(X509ContentType.Cert)),
                     Message = Strings.Appairage_termin_19
                 };
             }

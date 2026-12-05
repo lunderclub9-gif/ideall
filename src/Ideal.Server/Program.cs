@@ -305,11 +305,13 @@ public static class Program
         builder.Services.AddSingleton(syncService);
 
         var app = builder.Build();
+        var pairing = new PairingService(bootstrap.Pki, documents,
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<PairingService>());
 
         app.Use(async (ctx, next) =>
         {
             var path = ctx.Request.Path.Value ?? "";
-            if (path.StartsWith("/v1/health", StringComparison.Ordinal) || path == "/")
+            if (path.StartsWith("/v1/health", StringComparison.Ordinal) || path == "/" || path == "/v1/pair/claim")
             {
                 await next();
                 return;
@@ -331,6 +333,17 @@ public static class Program
         });
 
         app.MapGet("/", () => Results.Ok(new { name = "IDEAL Server", version = "0.1.0", protocol = Protocol.Version }));
+        app.MapPost("/v1/pair/claim", (PairClaimRequest request) =>
+        {
+            var result = pairing.Claim(request.PairingId, request.Code, request.Sas, request.DeviceName, out var error);
+            if (result is null) return Results.Unauthorized();
+            result.CaCertificateBase64 = Convert.ToBase64String(bootstrap.Pki.Ca.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Cert));
+            result.ServerFingerprint = LocalPki.Fingerprint(bootstrap.Pki.Server);
+            result.ServerHost = $"ideal-{bootstrap.ServerId}.local";
+            result.ServerPort = options.Port;
+            result.ServerId = bootstrap.ServerId;
+            return Results.Ok(result);
+        });
         app.MapSyncEndpoints(syncService, bootstrap.Pki, info, ts =>
         {
             state.LastSyncAtUtc = ts;
@@ -347,8 +360,6 @@ public static class Program
         }
 
         var ipcToken = paths.EnsureIpcToken();
-        var pairing = new PairingService(bootstrap.Pki, documents,
-            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<PairingService>());
         var ipc = new IpcServer(state, documents,
             () => Encoding.UTF8.GetBytes(ipcToken),
             method => method == "create" ? Task.FromResult<object?>(RunBackup(backups, state, bootstrap)) : Task.FromResult<object?>(null),
@@ -415,3 +426,6 @@ public static class Program
         };
     }
 }
+
+
+public sealed record PairClaimRequest(string PairingId,string Code,string Sas,string? DeviceName);
