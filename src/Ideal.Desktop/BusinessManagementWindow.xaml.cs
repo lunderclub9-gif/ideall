@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
 using Ideal.Contracts;
 using Ideal.Ipc;
 
@@ -90,7 +92,7 @@ public partial class BusinessManagementWindow : Window
         BusinessFeedback.Text = "Nouvelle fiche employ\u00E9.";
     }
 
-    private void OnEmployeeSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    private async void OnEmployeeSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (EmployeeGrid.SelectedItem is not EmployeeDto x) return;
         _employeeId = x.Id; EmpFirst.Text=x.FirstName; EmpLast.Text=x.LastName; EmpJob.Text=x.JobTitle??"";
@@ -98,6 +100,7 @@ public partial class BusinessManagementWindow : Window
         EmpEmergencyName.Text=x.EmergencyName??""; EmpEmergencyPhone.Text=x.EmergencyPhone??"";
         EmpBank.Text=x.BankDetails??""; EmpInsurance.Text=x.InsuranceDetails??""; EmpPhoto.Text=x.PhotoBlobId??""; EmpNotes.Text=x.Notes??"";
         SelectTag(EmpStatus, x.Status);
+        await LoadAttachmentsAsync("employee", x.Id, EmployeeAttachments);
     }
 
     private async void OnSaveEmployee(object sender, RoutedEventArgs e)
@@ -132,11 +135,12 @@ public partial class BusinessManagementWindow : Window
     private async void OnSearchSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
     private async Task RefreshSitesAsync(){try{using var c=await ConnectAsync();await LoadSitesAsync(c);BusinessFeedback.Text="Chantiers actualis\u00E9s.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
     private void OnNewSite(object sender,RoutedEventArgs e){_siteId=null;SiteGrid.SelectedItem=null;foreach(var b in new[]{SiteName,SiteAddress,SiteCity,SitePostal,SiteLatitude,SiteLongitude,SiteNotes})b.Clear();}
-    private void OnSiteSelected(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
+    private async void OnSiteSelected(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if(SiteGrid.SelectedItem is not ConstructionSiteDto x)return;
         _siteId=x.Id;SiteName.Text=x.Name;SiteAddress.Text=x.Address??"";SiteCity.Text=x.City??"";SitePostal.Text=x.PostalCode??"";
         SiteLatitude.Text=x.Latitude?.ToString(CultureInfo.InvariantCulture)??"";SiteLongitude.Text=x.Longitude?.ToString(CultureInfo.InvariantCulture)??"";SiteNotes.Text=x.Notes??"";
+        await LoadAttachmentsAsync("site", x.Id, SiteAttachments);
     }
     private async void OnSaveSite(object sender,RoutedEventArgs e)
     {
@@ -172,6 +176,7 @@ public partial class BusinessManagementWindow : Window
         ProjectStart.Text=FormatDate(x.StartDateUtc);ProjectEnd.Text=FormatDate(x.EndDateUtc);ProjectBudget.Text=x.Budget?.ToString(CultureInfo.InvariantCulture)??"";
         ProjectCurrency.Text=x.Currency??"DZD";ProjectNotes.Text=x.Notes??"";ProjectProgress.Text=x.Progress.ToString(CultureInfo.InvariantCulture);SelectTag(ProjectStatus,x.Status);
         await LoadTeamAsync(x.Id);
+        await LoadAttachmentsAsync("project", x.Id, ProjectAttachments);
     }
     private async Task LoadTeamAsync(string projectId)
     {
@@ -203,6 +208,76 @@ public partial class BusinessManagementWindow : Window
         try{using var c=await ConnectAsync();await c.CallAsync<object>("project.team.set",new JsonObject{["projectId"]=_projectId,["members"]=members});BusinessFeedback.Text="\u00C9quipe du projet enregistr\u00E9e.";}
         catch(Exception ex){BusinessFeedback.Text="\u00C9quipe non modifi\u00E9e : "+ex.Message;}
     }
+
+    private async Task LoadAttachmentsAsync(string type,string id,ListBox target)
+    {
+        try
+        {
+            using var c=await ConnectAsync();
+            target.ItemsSource=await c.CallAsync<List<EntityAttachmentDto>>("entity.attachment.list",new JsonObject{["entityType"]=type,["entityId"]=id})??new();
+        }
+        catch(Exception ex){BusinessFeedback.Text="Documents indisponibles : "+ex.Message;}
+    }
+
+    private async Task AddAttachmentAsync(string type,string id,ListBox target)
+    {
+        var picker=new OpenFileDialog{Title="Choisir un document",CheckFileExists=true,Multiselect=false};
+        if(picker.ShowDialog(this)!=true)return;
+        var info=new FileInfo(picker.FileName);
+        if(info.Length<=0||info.Length>5*1024*1024){BusinessFeedback.Text="Le fichier doit peser au maximum 5 Mo.";return;}
+        try
+        {
+            var bytes=await File.ReadAllBytesAsync(picker.FileName);
+            using var c=await ConnectAsync();
+            await c.CallAsync<EntityAttachmentDto>("entity.attachment.add",new JsonObject{
+                ["entityType"]=type,["entityId"]=id,["name"]=Path.GetFileName(picker.FileName),
+                ["mime"]=MimeFromExtension(Path.GetExtension(picker.FileName)),["contentBase64"]=Convert.ToBase64String(bytes)});
+            await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="Fichier ajouté et chiffré.";
+        }
+        catch(Exception ex){BusinessFeedback.Text="Ajout impossible : "+ex.Message;}
+    }
+
+    private async Task DownloadAttachmentAsync(string type,string id,ListBox target)
+    {
+        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="Sélectionnez un fichier.";return;}
+        var picker=new SaveFileDialog{FileName=item.Name,Title="Enregistrer le fichier"};
+        if(picker.ShowDialog(this)!=true)return;
+        try
+        {
+            using var c=await ConnectAsync();
+            var result=await c.CallAsync<JsonObject>("entity.attachment.download",new JsonObject{["id"]=item.Id,["entityType"]=type,["entityId"]=id});
+            var encoded=result?["contentBase64"]?.GetValue<string>()??throw new InvalidOperationException("Contenu de fichier absent.");
+            await File.WriteAllBytesAsync(picker.FileName,Convert.FromBase64String(encoded));
+            BusinessFeedback.Text="Fichier téléchargé.";
+        }
+        catch(Exception ex){BusinessFeedback.Text="Téléchargement impossible : "+ex.Message;}
+    }
+
+    private async Task DeleteAttachmentAsync(string type,string id,ListBox target)
+    {
+        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="Sélectionnez un fichier.";return;}
+        if(MessageBox.Show($"Supprimer le fichier « {item.Name} » ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("entity.attachment.delete",new JsonObject{["id"]=item.Id,["entityType"]=type,["entityId"]=id});await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="Fichier supprimé.";}
+        catch(Exception ex){BusinessFeedback.Text="Suppression impossible : "+ex.Message;}
+    }
+
+    private async void OnAddEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is null){BusinessFeedback.Text="Enregistrez d'abord la fiche employé.";return;}await AddAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
+    private async void OnDownloadEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await DownloadAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
+    private async void OnDeleteEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await DeleteAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
+    private async void OnAddSiteAttachment(object s,RoutedEventArgs e){if(_siteId is null){BusinessFeedback.Text="Enregistrez d'abord le chantier.";return;}await AddAttachmentAsync("site",_siteId,SiteAttachments);}
+    private async void OnDownloadSiteAttachment(object s,RoutedEventArgs e){if(_siteId is not null)await DownloadAttachmentAsync("site",_siteId,SiteAttachments);}
+    private async void OnDeleteSiteAttachment(object s,RoutedEventArgs e){if(_siteId is not null)await DeleteAttachmentAsync("site",_siteId,SiteAttachments);}
+    private async void OnAddProjectAttachment(object s,RoutedEventArgs e){if(_projectId is null){BusinessFeedback.Text="Enregistrez d'abord le projet.";return;}await AddAttachmentAsync("project",_projectId,ProjectAttachments);}
+    private async void OnDownloadProjectAttachment(object s,RoutedEventArgs e){if(_projectId is not null)await DownloadAttachmentAsync("project",_projectId,ProjectAttachments);}
+    private async void OnDeleteProjectAttachment(object s,RoutedEventArgs e){if(_projectId is not null)await DeleteAttachmentAsync("project",_projectId,ProjectAttachments);}
+
+    private static string MimeFromExtension(string extension)=>extension.ToLowerInvariant() switch
+    {
+        ".pdf"=>"application/pdf",".jpg" or ".jpeg"=>"image/jpeg",".png"=>"image/png",".txt"=>"text/plain",
+        ".doc"=>"application/msword",".docx"=>"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".xls"=>"application/vnd.ms-excel",".xlsx"=>"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        _=>"application/octet-stream"
+    };
 
     private static string? NullIfEmpty(string? value)=>string.IsNullOrWhiteSpace(value)?null:value.Trim();
     private static bool TryNullableDouble(string value,out double? result)

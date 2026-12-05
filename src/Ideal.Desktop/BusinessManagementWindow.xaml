@@ -41,7 +41,10 @@
                             <TextBlock Text="Assurance / N° sécurité sociale"/><TextBox x:Name="EmpInsurance" Padding="7" Margin="0,3,0,8"/>
                             <TextBlock Text="Identifiant du blob photo (si déjà importé)"/><TextBox x:Name="EmpPhoto" Padding="7" Margin="0,3,0,8"/>
                             <TextBlock Text="Notes"/><TextBox x:Name="EmpNotes" Padding="7" Height="65" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
-                            <StackPanel Orientation="Horizontal"><Button Content="Nouveau" Click="OnNewEmployee" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveEmployee" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveEmployee" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                            <TextBlock Text="Pièces jointes et documents" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                            <ListBox x:Name="EmployeeAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddEmployeeAttachment" Padding="10,5"/><Button Content="Télécharger" Click="OnDownloadEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Content="Nouveau" Click="OnNewEmployee" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveEmployee" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveEmployee" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
                             <TextBlock Text="Les pièces jointes et l'import de photos nécessitent encore le branchement du service de fichiers lié aux fiches employé." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
                         </StackPanel>
                     </ScrollViewer>
@@ -60,7 +63,10 @@
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Ville"/><TextBox x:Name="SiteCity" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Code postal"/><TextBox x:Name="SitePostal" Padding="7"/></StackPanel></Grid>
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Latitude"/><TextBox x:Name="SiteLatitude" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Longitude"/><TextBox x:Name="SiteLongitude" Padding="7"/></StackPanel></Grid>
                         <TextBlock Text="Notes"/><TextBox x:Name="SiteNotes" Padding="7" Height="80" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
-                        <StackPanel Orientation="Horizontal"><Button Content="Nouveau" Click="OnNewSite" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveSite" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveSite" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                        <TextBlock Text="Documents du chantier" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,10,0,0"/>
+                        <ListBox x:Name="SiteAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
+                        <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddSiteAttachment" Padding="10,5"/><Button Content="Télécharger" Click="OnDownloadSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteSiteAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Content="Nouveau" Click="OnNewSite" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveSite" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveSite" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
                     </StackPanel>
                 </Grid>
             </TabItem>
@@ -84,6 +90,9 @@
                             <TextBlock Text="Équipe du projet" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,16,0,6"/>
                             <DataGrid x:Name="TeamGrid" AutoGenerateColumns="False" CanUserAddRows="False" Height="180"><DataGrid.Columns><DataGridCheckBoxColumn Header="Membre" Binding="{Binding IsMember, UpdateSourceTrigger=PropertyChanged}" Width="65"/><DataGridTextColumn Header="Employé" Binding="{Binding DisplayName}" IsReadOnly="True" Width="*"/><DataGridTextColumn Header="Rôle" Binding="{Binding Role, UpdateSourceTrigger=PropertyChanged}" Width="*"/><DataGridCheckBoxColumn Header="Chef" Binding="{Binding IsLeader, UpdateSourceTrigger=PropertyChanged}" Width="55"/></DataGrid.Columns></DataGrid>
                             <Button Content="Enregistrer l'équipe" Click="OnSaveTeam" Padding="12,7" Margin="0,8,0,0"/>
+                            <TextBlock Text="Documents du projet" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,0"/>
+                            <ListBox x:Name="ProjectAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddProjectAttachment" Padding="10,5"/><Button Content="Télécharger" Click="OnDownloadProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteProjectAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
