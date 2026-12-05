@@ -7,6 +7,7 @@
     <Project Path="src/Ideal.Desktop/Ideal.Desktop.csproj" />
     <Project Path="src/Ideal.IpcClient/Ideal.IpcClient.csproj" />
     <Project Path="src/Ideal.Security/Ideal.Security.csproj" />
+  <Project Path="src/Ideal.Updater/Ideal.Updater.csproj" />
     <Project Path="src/Ideal.Server/Ideal.Server.csproj" />
     <Project Path="src/Ideal.Sync/Ideal.Sync.csproj" />
     <Project Path="src/Ideal.Tray/Ideal.Tray.csproj" />
