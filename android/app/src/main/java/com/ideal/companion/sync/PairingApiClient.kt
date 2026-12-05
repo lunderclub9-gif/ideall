@@ -2,6 +2,8 @@ package com.ideal.companion.sync
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -45,7 +47,7 @@ class PairingApiClient {
         code: String,
         sas: String,
         deviceName: String
-    ): PairClaimResponse {
+    ): PairClaimResponse = withContext(Dispatchers.IO) {
         val expected = expectedFingerprint.replace(":", "").replace(" ", "").uppercase()
         require(expected.matches(Regex("[0-9A-F]{64}"))) { "Server fingerprint must be 64 hexadecimal characters." }
         val pinManager = object : X509TrustManager {
