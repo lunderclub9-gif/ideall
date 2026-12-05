@@ -148,6 +148,12 @@ public partial class BusinessManagementWindow : Window
         try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.occurrence.snooze",new JsonObject{["id"]=_calendarOccurrenceId,["untilUtc"]=DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds()});await LoadCalendarAsync(c);BusinessFeedback.Text="Échéance reportée de 24 heures.";}
         catch(Exception ex){BusinessFeedback.Text=ex.Message;}
     }
+    private async void OnDismissCalendar(object s,RoutedEventArgs e)
+    {
+        if(_calendarOccurrenceId is null){BusinessFeedback.Text="Sélectionnez une échéance.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.occurrence.dismiss",new JsonObject{["id"]=_calendarOccurrenceId});await LoadCalendarAsync(c);BusinessFeedback.Text="Échéance ignorée.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
     private async void OnMarkNotificationRead(object s,RoutedEventArgs e)
     {
         if(_calendarNotificationId is null){BusinessFeedback.Text="Sélectionnez une notification.";return;}
