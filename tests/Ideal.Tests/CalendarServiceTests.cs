@@ -96,4 +96,22 @@ public sealed class CalendarServiceLifecycleTests
         var occurrence = Assert.Single(service.ListEvents(due - 1, due + 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => service.Snooze(occurrence.OccurrenceId, due - 1));
     }
+    [Fact]
+    public void Recurring_reminder_materializes_timezone_aware_occurrences_without_duplicates()
+    {
+        using var db = new TempDatabase();
+        var service = new CalendarService(db.Factory);
+        var start = new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        var reminder = service.CreateRecurring("Rappel quotidien", start, "FREQ=DAILY;INTERVAL=2",
+            "UTC", "Suivi", priority: "high", category: "Personnel", labels: new[] { "appel", "important" });
+
+        var end = DateTimeOffset.FromUnixTimeMilliseconds(start).AddDays(7).ToUnixTimeMilliseconds();
+        Assert.Equal(4, service.MaterializeRecurringOccurrences(start, end));
+        Assert.Equal(0, service.MaterializeRecurringOccurrences(start, end));
+        var events = service.ListEvents(start - 1, end + 1);
+        Assert.Equal(4, events.Count);
+        Assert.All(events, item => Assert.Equal(reminder.Id, item.RuleId));
+        Assert.Equal(4, service.Notifications().Count);
+    }
+
 }
