@@ -58,6 +58,8 @@ public sealed class EmployeeProjectHardeningTests
         Assert.Throws<ArgumentException>(() => sites.Update(site.Id, "Site rénové", status: "unknown"));
         Assert.Throws<ArgumentOutOfRangeException>(() => sites.Update(site.Id, "Site rénové", progress: 101));
         Assert.Single(sites.List(status: "paused"));
+        var reopened = new ConstructionSiteService(new DatabaseFactory(db.DatabasePath, db.Key));
+        Assert.Equal(40, reopened.Get(site.Id)!.Progress);
         Assert.True(sites.Archive(site.Id));
         Assert.Empty(sites.List());
         Assert.Single(sites.List(includeDeleted: true));

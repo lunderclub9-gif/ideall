@@ -96,6 +96,20 @@ public sealed class IpcTests : IDisposable
         Assert.NotNull(leader);
         Assert.NotNull(worker);
 
+        var site = await client.CallAsync<ConstructionSiteDto>("site.create", new JsonObject
+        {
+            ["name"]="Chantier IPC",["city"]="Bejaia",["status"]="active",["progress"]=15
+        });
+        Assert.NotNull(site);
+        var updatedSite = await client.CallAsync<ConstructionSiteDto>("site.update", new JsonObject
+        {
+            ["id"]=site!.Id,["name"]="Chantier IPC",["city"]="Bejaia",["status"]="paused",["progress"]=65
+        });
+        Assert.Equal("paused", updatedSite!.Status);
+        Assert.Equal(65, updatedSite.Progress);
+        var filteredSites = await client.CallAsync<List<ConstructionSiteDto>>("site.list", new JsonObject { ["status"]="paused" });
+        Assert.Single(filteredSites!);
+
         var project = await client.CallAsync<ProjectDto>("project.create", new JsonObject
         {
             ["name"]="Projet IPC",["budget"]=125000,["currency"]="DZD",["status"]="active",["progress"]=20
