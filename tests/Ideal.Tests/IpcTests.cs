@@ -139,7 +139,7 @@ public sealed class IpcTests : IDisposable
         Assert.NotNull(asset);Assert.Equal(employee.Id,asset!.AssignedEmployeeId);
         var expense=await client.CallAsync<AssetExpenseDto>("fleet.expense.add",new JsonObject
         {
-            ["assetId"]=asset.Id,["amount"]=2500m,["category"]="maintenance","expenseDateUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+            ["assetId"]=asset.Id,["amount"]=2500m,["category"]="maintenance",["expenseDateUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
         });
         Assert.Equal(2500m,expense!.Amount);
         var equipment=await client.CallAsync<FleetAssetDto>("fleet.create",new JsonObject
