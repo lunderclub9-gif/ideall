@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 10;
+    public const int CurrentVersion = 11;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -373,6 +373,43 @@ public static class Migrations
             DROP TABLE entity_attachment_legacy;
             CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type, entity_id, created_at);
             CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
+            """),
+
+        (11, "phase12-invoicing-finance", """
+            ALTER TABLE invoice ADD COLUMN invoice_type TEXT NOT NULL DEFAULT 'invoice';
+            ALTER TABLE invoice ADD COLUMN invoice_number TEXT NULL;
+            ALTER TABLE invoice ADD COLUMN contract_id TEXT NULL REFERENCES contract(id);
+            ALTER TABLE invoice ADD COLUMN project_id TEXT NULL REFERENCES project(id);
+            ALTER TABLE invoice ADD COLUMN ht_amount TEXT NOT NULL DEFAULT '0.00';
+            ALTER TABLE invoice ADD COLUMN tva_rate TEXT NOT NULL DEFAULT '19.00';
+            ALTER TABLE invoice ADD COLUMN tva_amount TEXT NOT NULL DEFAULT '0.00';
+            ALTER TABLE invoice ADD COLUMN ttc_amount TEXT NOT NULL DEFAULT '0.00';
+            UPDATE invoice SET ht_amount=printf('%.2f',amount),ttc_amount=printf('%.2f',amount),tva_amount='0.00';
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_invoice_number ON invoice(invoice_number COLLATE NOCASE) WHERE invoice_number IS NOT NULL AND trim(invoice_number) <> '';
+            CREATE INDEX IF NOT EXISTS ix_invoice_type_status ON invoice(invoice_type,status);
+            CREATE INDEX IF NOT EXISTS ix_invoice_client ON invoice(client_id);
+            CREATE INDEX IF NOT EXISTS ix_invoice_project ON invoice(project_id);
+            CREATE TABLE IF NOT EXISTS invoice_payment (
+                id TEXT PRIMARY KEY,
+                invoice_id TEXT NOT NULL REFERENCES invoice(id) ON DELETE CASCADE,
+                amount TEXT NOT NULL,
+                paid_at INTEGER NOT NULL,
+                method TEXT NULL,
+                reference TEXT NULL,
+                notes TEXT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_invoice_payment_invoice ON invoice_payment(invoice_id,paid_at);
+            CREATE TABLE IF NOT EXISTS invoice_line (
+                id TEXT PRIMARY KEY,
+                invoice_id TEXT NOT NULL REFERENCES invoice(id) ON DELETE CASCADE,
+                description TEXT NOT NULL,
+                quantity TEXT NOT NULL,
+                unit_price_ht TEXT NOT NULL,
+                line_total_ht TEXT NOT NULL,
+                position INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS ix_invoice_line_invoice ON invoice_line(invoice_id,position);
             """)
     };
 
