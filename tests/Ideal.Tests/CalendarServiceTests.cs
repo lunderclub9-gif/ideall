@@ -94,7 +94,7 @@ public sealed class CalendarServiceLifecycleTests
         Assert.Throws<ArgumentException>(() => service.Create("Invalid interval", due, endAtUtc: due - 1));
         var reminder = service.Create("Valid", due);
         var occurrence = Assert.Single(service.ListEvents(due - 1, due + 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => service.Snooze(occurrence.OccurrenceId, due - 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => service.Snooze(occurrence.OccurrenceId, DateTimeOffset.UtcNow.AddMinutes(-1).ToUnixTimeMilliseconds()));
     }
     [Fact]
     public void Recurring_reminder_materializes_timezone_aware_occurrences_without_duplicates()
