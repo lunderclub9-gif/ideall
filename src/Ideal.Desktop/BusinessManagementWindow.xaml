@@ -99,6 +99,40 @@
                     </ScrollViewer>
                 </Grid>
             </TabItem>
+            <TabItem Header="Contrats">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="ContractSearch" Padding="7" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="ContractFilter" Width="150" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous les statuts" Tag=""/><ComboBoxItem Content="Brouillon" Tag="draft"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Terminé" Tag="completed"/><ComboBoxItem Content="Suspendu" Tag="suspended"/><ComboBoxItem Content="Résilié" Tag="cancelled"/><ComboBoxItem Content="Expiré" Tag="expired"/></ComboBox>
+                                <Button Content="Rechercher" Click="OnSearchContracts" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshContracts" Margin="6,0,0,0" Padding="12,5"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <DataGrid x:Name="ContractGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnContractSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="N° contrat" Binding="{Binding ContractNumber}" Width="125"/><DataGridTextColumn Header="Intitulé" Binding="{Binding Title}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/><DataGridTextColumn Header="Montant" Binding="{Binding Amount}" Width="100"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche contrat" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Numéro (généré automatiquement si vide)"/><TextBox x:Name="ContractNumber" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Intitulé du contrat *"/><TextBox x:Name="ContractTitle" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Client"/><TextBox x:Name="ContractClient" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Projet"/><TextBox x:Name="ContractProject" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="ID Chantier (facultatif)"/><TextBox x:Name="ContractSite" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Date de début (AAAA-MM-JJ)"/><TextBox x:Name="ContractStart" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Date de fin (AAAA-MM-JJ)"/><TextBox x:Name="ContractEnd" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Montant"/><TextBox x:Name="ContractAmount" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Devise"/><TextBox x:Name="ContractCurrency" Text="DZD" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Statut"/><ComboBox x:Name="ContractStatus" SelectedIndex="0" Padding="5" Margin="0,3,0,8"><ComboBoxItem Content="Brouillon" Tag="draft"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Terminé" Tag="completed"/><ComboBoxItem Content="Suspendu" Tag="suspended"/><ComboBoxItem Content="Résilié" Tag="cancelled"/><ComboBoxItem Content="Expiré" Tag="expired"/></ComboBox>
+                            <TextBlock Text="Notes"/><TextBox x:Name="ContractNotes" Padding="7" Height="65" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewContract" Padding="12,7"/><Button Content="Enregistrer" Click="OnSaveContract" Padding="12,7" Margin="6,0,0,0"/><Button Content="Archiver" Click="OnArchiveContract" Padding="12,7" Margin="6,0,0,0"/><Button Content="Aperçu / Imprimer / PDF" Click="OnPreviewContract" Padding="12,7" Margin="6,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Pièces jointes sécurisées" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,0"/>
+                            <ListBox x:Name="ContractAttachments" DisplayMemberPath="Name" Height="90" Margin="0,4,0,6"/>
+                            <WrapPanel><Button Content="Ajouter" Click="OnAddContractAttachment" Padding="10,5"/><Button Content="Ouvrir" Click="OnOpenContractAttachment" Padding="10,5" Margin="5,0,0,0"/><Button Content="Télécharger" Click="OnDownloadContractAttachment" Padding="10,5" Margin="5,0,0,0"/><Button Content="Supprimer" Click="OnDeleteContractAttachment" Padding="10,5" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Pour exporter en PDF, choisissez « Microsoft Print to PDF » dans la fenêtre d’impression Windows." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
         </TabControl>
         <TextBlock x:Name="BusinessFeedback" Grid.Row="2" Foreground="{StaticResource MutedBrush}" Margin="2,10,0,0" Text="Prêt."/>
     </Grid>

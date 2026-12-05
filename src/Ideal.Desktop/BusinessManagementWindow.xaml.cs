@@ -5,6 +5,8 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
+using System.Windows.Documents;
+using System.Windows.Media;
 using System.Diagnostics;
 using Microsoft.Win32;
 using Ideal.Contracts;
@@ -26,6 +28,7 @@ public partial class BusinessManagementWindow : Window
     private string? _employeeId;
     private string? _siteId;
     private string? _projectId;
+    private string? _contractId;
     private List<EmployeeDto> _employees = new();
     private readonly ObservableCollection<TeamMemberEditorRow> _teamRows = new();
 
@@ -51,6 +54,7 @@ public partial class BusinessManagementWindow : Window
             await LoadEmployeesAsync(client);
             await LoadSitesAsync(client);
             await LoadProjectsAsync(client);
+            await LoadContractsAsync(client);
             BusinessFeedback.Text = "Donn\u00E9es actualis\u00E9es depuis la base locale.";
         }
         catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
@@ -78,6 +82,111 @@ public partial class BusinessManagementWindow : Window
         ProjectGrid.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list",
             new JsonObject { ["search"] = ProjectSearch.Text.Trim(), ["status"] = SelectedTag(ProjectFilter, "") }) ?? new();
     }
+
+    private async Task LoadContractsAsync(IpcClient client)
+    {
+        ContractGrid.ItemsSource = await client.CallAsync<List<ContractDto>>("contract.list", new JsonObject
+        {
+            ["search"]=ContractSearch.Text.Trim(), ["status"]=SelectedTag(ContractFilter,""),
+            ["sortBy"]="created", ["descending"]=true
+        }) ?? new();
+    }
+    private async Task RefreshContractsAsync()
+    {
+        try { using var c=await ConnectAsync(); await LoadContractsAsync(c); BusinessFeedback.Text="Liste des contrats actualisée."; }
+        catch(Exception ex){BusinessFeedback.Text="Chargement des contrats impossible : "+ex.Message;}
+    }
+    private async void OnRefreshContracts(object s,RoutedEventArgs e)=>await RefreshContractsAsync();
+    private async void OnSearchContracts(object s,RoutedEventArgs e)=>await RefreshContractsAsync();
+    private void OnNewContract(object s,RoutedEventArgs e)
+    {
+        _contractId=null;ContractGrid.SelectedItem=null;
+        foreach(var box in new[]{ContractNumber,ContractTitle,ContractClient,ContractProject,ContractSite,ContractStart,ContractEnd,ContractAmount,ContractCurrency,ContractNotes})box.Clear();
+        ContractCurrency.Text="DZD";ContractStatus.SelectedIndex=0;ContractAttachments.ItemsSource=null;
+        BusinessFeedback.Text="Nouveau contrat.";
+    }
+    private async void OnContractSelected(object s,SelectionChangedEventArgs e)
+    {
+        if(ContractGrid.SelectedItem is not ContractDto item)return;
+        _contractId=item.Id;ContractNumber.Text=item.ContractNumber??"";ContractTitle.Text=item.Title;
+        ContractClient.Text=item.ClientId??"";ContractProject.Text=item.ProjectId??"";ContractSite.Text=item.SiteId??"";
+        ContractStart.Text=FormatDate(item.StartDateUtc);ContractEnd.Text=FormatDate(item.EndDateUtc);
+        ContractAmount.Text=item.Amount?.ToString(CultureInfo.InvariantCulture)??"";ContractCurrency.Text=item.Currency??"DZD";
+        SelectTag(ContractStatus,item.Status);ContractNotes.Text=item.Notes??"";
+        await LoadAttachmentsAsync("contract",item.Id,ContractAttachments);
+    }
+    private JsonObject BuildContractArgs()
+    {
+        if(!TryDate(ContractStart.Text,out var start)||!TryDate(ContractEnd.Text,out var end))throw new ArgumentException("Dates invalides. Utilisez AAAA-MM-JJ.");
+        if(!TryNullableDouble(ContractAmount.Text,out var amount))throw new ArgumentException("Montant invalide.");
+        return new JsonObject
+        {
+            ["contractNumber"]=NullIfEmpty(ContractNumber.Text),["title"]=ContractTitle.Text.Trim(),
+            ["clientId"]=NullIfEmpty(ContractClient.Text),["projectId"]=NullIfEmpty(ContractProject.Text),["siteId"]=NullIfEmpty(ContractSite.Text),
+            ["status"]=SelectedTag(ContractStatus,"draft"),["amount"]=amount.HasValue?JsonValue.Create(amount.Value):null,
+            ["currency"]=NullIfEmpty(ContractCurrency.Text)??"DZD",
+            ["startDateUtc"]=start.HasValue?JsonValue.Create(start.Value):null,["endDateUtc"]=end.HasValue?JsonValue.Create(end.Value):null,
+            ["notes"]=NullIfEmpty(ContractNotes.Text)
+        };
+    }
+    private async void OnSaveContract(object s,RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(ContractTitle.Text)){BusinessFeedback.Text="L'intitulé du contrat est obligatoire.";return;}
+        try
+        {
+            var args=BuildContractArgs();using var c=await ConnectAsync();
+            if(_contractId is null)await c.CallAsync<ContractDto>("contract.create",args);
+            else{args["id"]=_contractId;await c.CallAsync<ContractDto>("contract.update",args);}
+            await LoadContractsAsync(c);BusinessFeedback.Text="Contrat enregistré.";
+        }
+        catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
+    }
+    private async void OnArchiveContract(object s,RoutedEventArgs e)
+    {
+        if(_contractId is null){BusinessFeedback.Text="Sélectionnez un contrat.";return;}
+        if(MessageBox.Show("Archiver ce contrat ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("contract.archive",new JsonObject{["id"]=_contractId});OnNewContract(s,e);await LoadContractsAsync(c);BusinessFeedback.Text="Contrat archivé.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private FlowDocument BuildContractDocument(ContractDto item)
+    {
+        var doc=new FlowDocument{PagePadding=new Thickness(55),FontFamily=new FontFamily("Arial"),FontSize=12};
+        doc.Blocks.Add(new Paragraph(new Run("IDEAL — CONTRAT")){FontSize=22,FontWeight=FontWeights.Bold,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,0,0,24)});
+        void Add(string label,string? value){doc.Blocks.Add(new Paragraph(new Run(label+" : "+(string.IsNullOrWhiteSpace(value)?"—":value))){Margin=new Thickness(0,3,0,3)});}
+        Add("Numéro",item.ContractNumber);Add("Objet",item.Title);Add("Client (ID)",item.ClientId);Add("Projet (ID)",item.ProjectId);Add("Chantier (ID)",item.SiteId);
+        Add("Date de début",FormatDate(item.StartDateUtc));Add("Date de fin",FormatDate(item.EndDateUtc));Add("Statut",item.Status);
+        Add("Montant",item.Amount?.ToString("N2",CultureInfo.GetCultureInfo("fr-FR"))+" "+(item.Currency??"DZD"));
+        doc.Blocks.Add(new Paragraph(new Run("Notes")){FontWeight=FontWeights.Bold,Margin=new Thickness(0,18,0,4)});
+        doc.Blocks.Add(new Paragraph(new Run(item.Notes??"Aucune note.")){TextAlignment=TextAlignment.Justify});
+        doc.Blocks.Add(new Paragraph(new Run("Document généré par IDEAL. Les informations contractuelles doivent être vérifiées et complétées par les parties avant signature.")){FontSize=9,Foreground=Brushes.Gray,Margin=new Thickness(0,24,0,0)});
+        return doc;
+    }
+    private async void OnPreviewContract(object s,RoutedEventArgs e)
+    {
+        ContractDto? item=ContractGrid.SelectedItem as ContractDto;
+        if(item is null)
+        {
+            if(_contractId is null){BusinessFeedback.Text="Enregistrez ou sélectionnez un contrat.";return;}
+            try{using var c=await ConnectAsync();item=await c.CallAsync<ContractDto>("contract.update",BuildContractArgsWithId(_contractId));}
+            catch(Exception ex){BusinessFeedback.Text=ex.Message;return;}
+        }
+        if(item is null)return;
+        var document=BuildContractDocument(item);
+        var viewer=new FlowDocumentScrollViewer{Document=document,IsToolBarVisible=true,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var preview=new Window{Title="Aperçu du contrat — "+item.ContractNumber,Width=850,Height=900,Owner=this,Content=viewer,Background=Brushes.White};
+        preview.ShowDialog();
+        var answer=MessageBox.Show("Ouvrir la fenêtre d'impression ? Choisissez « Microsoft Print to PDF » pour enregistrer un PDF.","Impression / PDF",MessageBoxButton.YesNo,MessageBoxImage.Question);
+        if(answer==MessageBoxResult.Yes)
+        {
+            var dialog=new PrintDialog();
+            if(dialog.ShowDialog()==true)dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator,"Contrat "+item.ContractNumber);
+        }
+    }
+    private JsonObject BuildContractArgsWithId(string id){var a=BuildContractArgs();a["id"]=id;return a;}
+    private async void OnAddContractAttachment(object s,RoutedEventArgs e){if(_contractId is null){BusinessFeedback.Text="Enregistrez d'abord le contrat.";return;}await AddAttachmentAsync("contract",_contractId,ContractAttachments);}
+    private async void OnOpenContractAttachment(object s,RoutedEventArgs e){if(_contractId is not null)await OpenAttachmentAsync("contract",_contractId,ContractAttachments);}
+    private async void OnDownloadContractAttachment(object s,RoutedEventArgs e){if(_contractId is not null)await DownloadAttachmentAsync("contract",_contractId,ContractAttachments);}
+    private async void OnDeleteContractAttachment(object s,RoutedEventArgs e){if(_contractId is not null)await DeleteAttachmentAsync("contract",_contractId,ContractAttachments);}
 
     private async void OnRefreshEmployees(object sender, RoutedEventArgs e) => await RefreshEmployeesAsync();
     private async void OnSearchEmployees(object sender, RoutedEventArgs e) => await RefreshEmployeesAsync();
