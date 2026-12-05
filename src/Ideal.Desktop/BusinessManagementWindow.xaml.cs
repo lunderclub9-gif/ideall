@@ -46,7 +46,7 @@ public partial class BusinessManagementWindow : Window
             await LoadEmployeesAsync(client);
             await LoadSitesAsync(client);
             await LoadProjectsAsync(client);
-            BusinessFeedback.Text = "Données actualisées depuis la base locale.";
+            BusinessFeedback.Text = "Donn\u00E9es actualis\u00E9es depuis la base locale.";
         }
         catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
     }
@@ -78,7 +78,7 @@ public partial class BusinessManagementWindow : Window
     private async void OnSearchEmployees(object sender, RoutedEventArgs e) => await RefreshEmployeesAsync();
     private async Task RefreshEmployeesAsync()
     {
-        try { using var c = await ConnectAsync(); await LoadEmployeesAsync(c); BusinessFeedback.Text = "Liste des employés actualisée."; }
+        try { using var c = await ConnectAsync(); await LoadEmployeesAsync(c); BusinessFeedback.Text = "Liste des employ\u00E9s actualis\u00E9e."; }
         catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
     }
 
@@ -87,7 +87,7 @@ public partial class BusinessManagementWindow : Window
         _employeeId = null; EmployeeGrid.SelectedItem = null;
         foreach (var box in new[] { EmpFirst, EmpLast, EmpJob, EmpEmail, EmpPhone, EmpAddress, EmpEmergencyName, EmpEmergencyPhone, EmpBank, EmpInsurance, EmpPhoto, EmpNotes }) box.Clear();
         EmpStatus.SelectedIndex = 0;
-        BusinessFeedback.Text = "Nouvelle fiche employé.";
+        BusinessFeedback.Text = "Nouvelle fiche employ\u00E9.";
     }
 
     private void OnEmployeeSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -103,7 +103,7 @@ public partial class BusinessManagementWindow : Window
     private async void OnSaveEmployee(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrWhiteSpace(EmpFirst.Text) || string.IsNullOrWhiteSpace(EmpLast.Text))
-        { BusinessFeedback.Text = "Le prénom et le nom sont obligatoires."; return; }
+        { BusinessFeedback.Text = "Le pr\u00E9nom et le nom sont obligatoires."; return; }
         try
         {
             using var c=await ConnectAsync();
@@ -115,22 +115,22 @@ public partial class BusinessManagementWindow : Window
                 ["status"]=SelectedTag(EmpStatus,"active"), ["notes"]=NullIfEmpty(EmpNotes.Text) };
             if (_employeeId is null) await c.CallAsync<EmployeeDto>("employee.create",args);
             else { args["id"]=_employeeId; await c.CallAsync<EmployeeDto>("employee.update",args); }
-            BusinessFeedback.Text="Fiche employé enregistrée."; await LoadEmployeesAsync(c);
+            BusinessFeedback.Text="Fiche employ\u00E9 enregistr\u00E9e."; await LoadEmployeesAsync(c);
         }
         catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
     }
 
     private async void OnArchiveEmployee(object sender, RoutedEventArgs e)
     {
-        if (_employeeId is null) { BusinessFeedback.Text="Sélectionnez un employé."; return; }
-        if(MessageBox.Show("Archiver cette fiche employé ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
-        try { using var c=await ConnectAsync(); await c.CallAsync<object>("employee.archive",new JsonObject{["id"]=_employeeId}); OnNewEmployee(sender,e); await LoadEmployeesAsync(c); BusinessFeedback.Text="Employé archivé."; }
+        if (_employeeId is null) { BusinessFeedback.Text="S\u00E9lectionnez un employ\u00E9."; return; }
+        if(MessageBox.Show("Archiver cette fiche employ\u00E9 ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try { using var c=await ConnectAsync(); await c.CallAsync<object>("employee.archive",new JsonObject{["id"]=_employeeId}); OnNewEmployee(sender,e); await LoadEmployeesAsync(c); BusinessFeedback.Text="Employ\u00E9 archiv\u00E9."; }
         catch(Exception ex){BusinessFeedback.Text=ex.Message;}
     }
 
     private async void OnRefreshSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
     private async void OnSearchSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
-    private async Task RefreshSitesAsync(){try{using var c=await ConnectAsync();await LoadSitesAsync(c);BusinessFeedback.Text="Chantiers actualisés.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private async Task RefreshSitesAsync(){try{using var c=await ConnectAsync();await LoadSitesAsync(c);BusinessFeedback.Text="Chantiers actualis\u00E9s.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
     private void OnNewSite(object sender,RoutedEventArgs e){_siteId=null;SiteGrid.SelectedItem=null;foreach(var b in new[]{SiteName,SiteAddress,SiteCity,SitePostal,SiteLatitude,SiteLongitude,SiteNotes})b.Clear();}
     private void OnSiteSelected(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
@@ -141,23 +141,23 @@ public partial class BusinessManagementWindow : Window
     private async void OnSaveSite(object sender,RoutedEventArgs e)
     {
         if(string.IsNullOrWhiteSpace(SiteName.Text)){BusinessFeedback.Text="Le nom du chantier est obligatoire.";return;}
-        if(!TryNullableDouble(SiteLatitude.Text,out var lat)||!TryNullableDouble(SiteLongitude.Text,out var lon)){BusinessFeedback.Text="Coordonnées GPS invalides.";return;}
+        if(!TryNullableDouble(SiteLatitude.Text,out var lat)||!TryNullableDouble(SiteLongitude.Text,out var lon)){BusinessFeedback.Text="Coordonn\u00E9es GPS invalides.";return;}
         if(lat.HasValue!=lon.HasValue){BusinessFeedback.Text="Renseignez latitude et longitude ensemble.";return;}
         try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=SiteName.Text.Trim(),["address"]=NullIfEmpty(SiteAddress.Text),["city"]=NullIfEmpty(SiteCity.Text),["postalCode"]=NullIfEmpty(SitePostal.Text),["latitude"]=lat.HasValue?JsonValue.Create(lat.Value):null,["longitude"]=lon.HasValue?JsonValue.Create(lon.Value):null,["notes"]=NullIfEmpty(SiteNotes.Text)};
             if(_siteId is null)await c.CallAsync<ConstructionSiteDto>("site.create",a);else{a["id"]=_siteId;await c.CallAsync<ConstructionSiteDto>("site.update",a);}
-            await LoadSitesAsync(c);BusinessFeedback.Text="Chantier enregistré.";
+            await LoadSitesAsync(c);BusinessFeedback.Text="Chantier enregistr\u00E9.";
         }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
     }
     private async void OnArchiveSite(object sender,RoutedEventArgs e)
     {
-        if(_siteId is null){BusinessFeedback.Text="Sélectionnez un chantier.";return;}
+        if(_siteId is null){BusinessFeedback.Text="S\u00E9lectionnez un chantier.";return;}
         if(MessageBox.Show("Archiver ce chantier ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
-        try{using var c=await ConnectAsync();await c.CallAsync<object>("site.archive",new JsonObject{["id"]=_siteId});OnNewSite(sender,e);await LoadSitesAsync(c);BusinessFeedback.Text="Chantier archivé.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("site.archive",new JsonObject{["id"]=_siteId});OnNewSite(sender,e);await LoadSitesAsync(c);BusinessFeedback.Text="Chantier archiv\u00E9.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
     }
 
     private async void OnRefreshProjects(object sender,RoutedEventArgs e)=>await RefreshProjectsAsync();
     private async void OnSearchProjects(object sender,RoutedEventArgs e)=>await RefreshProjectsAsync();
-    private async Task RefreshProjectsAsync(){try{using var c=await ConnectAsync();await LoadProjectsAsync(c);BusinessFeedback.Text="Projets actualisés.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private async Task RefreshProjectsAsync(){try{using var c=await ConnectAsync();await LoadProjectsAsync(c);BusinessFeedback.Text="Projets actualis\u00E9s.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
     private void OnNewProject(object sender,RoutedEventArgs e)
     {
         _projectId=null;ProjectGrid.SelectedItem=null;
@@ -177,7 +177,7 @@ public partial class BusinessManagementWindow : Window
     {
         try{using var c=await ConnectAsync();var assigned=await c.CallAsync<List<ProjectTeamMemberDto>>("project.team",new JsonObject{["projectId"]=projectId})??new();
             _teamRows.Clear();foreach(var emp in _employees){var m=assigned.FirstOrDefault(z=>z.EmployeeId==emp.Id);_teamRows.Add(new TeamMemberEditorRow{EmployeeId=emp.Id,DisplayName=$"{emp.FirstName} {emp.LastName}",IsMember=m is not null,Role=m?.Role??emp.JobTitle,IsLeader=m?.IsLeader??false});}}
-        catch(Exception ex){BusinessFeedback.Text="Équipe indisponible : "+ex.Message;}
+        catch(Exception ex){BusinessFeedback.Text="\u00C9quipe indisponible : "+ex.Message;}
     }
     private async void OnSaveProject(object sender,RoutedEventArgs e)
     {
@@ -186,22 +186,22 @@ public partial class BusinessManagementWindow : Window
         if(!TryDate(ProjectStart.Text,out var start)||!TryDate(ProjectEnd.Text,out var end)){BusinessFeedback.Text="Dates invalides. Utilisez AAAA-MM-JJ.";return;}
         try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=ProjectName.Text.Trim(),["clientId"]=NullIfEmpty(ProjectClient.Text),["siteId"]=NullIfEmpty(ProjectSite.Text),["managerEmployeeId"]=NullIfEmpty(ProjectManager.Text),["startDateUtc"]=start.HasValue?JsonValue.Create(start.Value):null,["endDateUtc"]=end.HasValue?JsonValue.Create(end.Value):null,["budget"]=budget.HasValue?JsonValue.Create(budget.Value):null,["currency"]=NullIfEmpty(ProjectCurrency.Text),["status"]=SelectedTag(ProjectStatus,"planned"),["progress"]=progress,["notes"]=NullIfEmpty(ProjectNotes.Text)};
             if(_projectId is null)await c.CallAsync<ProjectDto>("project.create",a);else{a["id"]=_projectId;await c.CallAsync<ProjectDto>("project.update",a);}
-            await LoadProjectsAsync(c);BusinessFeedback.Text="Projet enregistré.";
+            await LoadProjectsAsync(c);BusinessFeedback.Text="Projet enregistr\u00E9.";
         }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
     }
     private async void OnArchiveProject(object sender,RoutedEventArgs e)
     {
-        if(_projectId is null){BusinessFeedback.Text="Sélectionnez un projet.";return;}
+        if(_projectId is null){BusinessFeedback.Text="S\u00E9lectionnez un projet.";return;}
         if(MessageBox.Show("Archiver ce projet ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
-        try{using var c=await ConnectAsync();await c.CallAsync<object>("project.archive",new JsonObject{["id"]=_projectId});OnNewProject(sender,e);await LoadProjectsAsync(c);BusinessFeedback.Text="Projet archivé.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("project.archive",new JsonObject{["id"]=_projectId});OnNewProject(sender,e);await LoadProjectsAsync(c);BusinessFeedback.Text="Projet archiv\u00E9.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
     }
     private async void OnSaveTeam(object sender,RoutedEventArgs e)
     {
-        if(_projectId is null){BusinessFeedback.Text="Enregistrez ou sélectionnez d'abord un projet.";return;}
+        if(_projectId is null){BusinessFeedback.Text="Enregistrez ou s\u00E9lectionnez d'abord un projet.";return;}
         TeamGrid.CommitEdit();var members=new JsonArray();
         foreach(var row in _teamRows.Where(x=>x.IsMember))members.Add(new JsonObject{["employeeId"]=row.EmployeeId,["role"]=NullIfEmpty(row.Role),["isLeader"]=row.IsLeader});
-        try{using var c=await ConnectAsync();await c.CallAsync<object>("project.team.set",new JsonObject{["projectId"]=_projectId,["members"]=members});BusinessFeedback.Text="Équipe du projet enregistrée.";}
-        catch(Exception ex){BusinessFeedback.Text="Équipe non modifiée : "+ex.Message;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("project.team.set",new JsonObject{["projectId"]=_projectId,["members"]=members});BusinessFeedback.Text="\u00C9quipe du projet enregistr\u00E9e.";}
+        catch(Exception ex){BusinessFeedback.Text="\u00C9quipe non modifi\u00E9e : "+ex.Message;}
     }
 
     private static string? NullIfEmpty(string? value)=>string.IsNullOrWhiteSpace(value)?null:value.Trim();

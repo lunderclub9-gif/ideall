@@ -19,9 +19,9 @@ public sealed class EmployeeService(DatabaseFactory factory)
     private static void ValidatePerson(string f,string l)
     {
         if (string.IsNullOrWhiteSpace(f) || string.IsNullOrWhiteSpace(l))
-            throw new ArgumentException("Le prénom et le nom de l'employé sont obligatoires.");
+            throw new ArgumentException("Le pr\u00E9nom et le nom de l'employ\u00E9 sont obligatoires.");
         if (f.Trim().Length > 100 || l.Trim().Length > 100)
-            throw new ArgumentException("Le prénom et le nom ne peuvent pas dépasser 100 caractères.");
+            throw new ArgumentException("Le pr\u00E9nom et le nom ne peuvent pas d\u00E9passer 100 caract\u00E8res.");
     }
     private static void ValidateEmail(string? email)
     {
@@ -30,7 +30,7 @@ public sealed class EmployeeService(DatabaseFactory factory)
             !string.Equals(parsed.Address, email.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Adresse e-mail invalide.");
     }
-    private static void ValidateStatus(string s){if(s is not("active" or "inactive" or "leave" or "archived"))throw new ArgumentException("Statut d'employé invalide.");}
+    private static void ValidateStatus(string s){if(s is not("active" or "inactive" or "leave" or "archived"))throw new ArgumentException("Statut d'employ\u00E9 invalide.");}
     private static void Add(Microsoft.Data.Sqlite.SqliteCommand c,string id,string f,string l,string? jt,string? e,string? p,string? a,string? en,string? ep,string? b,string? i,string? pb,string s,string? n,long now){c.Parameters.AddWithValue("$id",id);c.Parameters.AddWithValue("$fn",f.Trim());c.Parameters.AddWithValue("$ln",l.Trim());c.Parameters.AddWithValue("$jt",(object?)jt??DBNull.Value);c.Parameters.AddWithValue("$e",(object?)e??DBNull.Value);c.Parameters.AddWithValue("$p",(object?)p??DBNull.Value);c.Parameters.AddWithValue("$a",(object?)a??DBNull.Value);c.Parameters.AddWithValue("$en",(object?)en??DBNull.Value);c.Parameters.AddWithValue("$ep",(object?)ep??DBNull.Value);c.Parameters.AddWithValue("$b",(object?)b??DBNull.Value);c.Parameters.AddWithValue("$i",(object?)i??DBNull.Value);c.Parameters.AddWithValue("$pb",(object?)pb??DBNull.Value);c.Parameters.AddWithValue("$s",s);c.Parameters.AddWithValue("$n",(object?)n??DBNull.Value);c.Parameters.AddWithValue("$now",now);}
 }
 
@@ -45,8 +45,8 @@ public sealed class ConstructionSiteService(DatabaseFactory factory)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Le nom du chantier est obligatoire.");
         if (name.Trim().Length > 180) throw new ArgumentException("Le nom du chantier est trop long.");
-        if (latitude.HasValue != longitude.HasValue) throw new ArgumentException("La latitude et la longitude doivent être renseignées ensemble.");
-        if (latitude is < -90 or > 90 || longitude is < -180 or > 180) throw new ArgumentOutOfRangeException(nameof(latitude), "Coordonnées géographiques invalides.");
+        if (latitude.HasValue != longitude.HasValue) throw new ArgumentException("La latitude et la longitude doivent \u00EAtre renseign\u00E9es ensemble.");
+        if (latitude is < -90 or > 90 || longitude is < -180 or > 180) throw new ArgumentOutOfRangeException(nameof(latitude), "Coordonn\u00E9es g\u00E9ographiques invalides.");
     }
     private static ConstructionSiteRecord Read(Microsoft.Data.Sqlite.SqliteDataReader r)=>new(r.GetString(0),r.GetString(1),N(r,2),N(r,3),N(r,4),r.IsDBNull(5)?null:r.GetDouble(5),r.IsDBNull(6)?null:r.GetDouble(6),N(r,7),r.GetInt64(8),r.GetInt64(9),r.IsDBNull(10)?null:r.GetInt64(10));private static string? N(Microsoft.Data.Sqlite.SqliteDataReader r,int i)=>r.IsDBNull(i)?null:r.GetString(i);private static long Now()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();private static void Add(Microsoft.Data.Sqlite.SqliteCommand q,string id,string n,string? a,string? c,string? p,double? la,double? lo,string? no,long t){q.Parameters.AddWithValue("$id",id);q.Parameters.AddWithValue("$n",n.Trim());q.Parameters.AddWithValue("$a",(object?)a??DBNull.Value);q.Parameters.AddWithValue("$c",(object?)c??DBNull.Value);q.Parameters.AddWithValue("$p",(object?)p??DBNull.Value);q.Parameters.AddWithValue("$la",(object?)la??DBNull.Value);q.Parameters.AddWithValue("$lo",(object?)lo??DBNull.Value);q.Parameters.AddWithValue("$no",(object?)no??DBNull.Value);q.Parameters.AddWithValue("$t",t);}
 }
@@ -64,11 +64,11 @@ public sealed class ProjectService(DatabaseFactory factory)
         ArgumentNullException.ThrowIfNull(members);
         var rows = members.ToArray();
         if (rows.Select(x => x.EmployeeId).Distinct(StringComparer.Ordinal).Count() != rows.Length)
-            throw new ArgumentException("Un employé ne peut apparaître qu'une seule fois dans l'équipe.", nameof(members));
+            throw new ArgumentException("Un employ\u00E9 ne peut appara\u00EEtre qu'une seule fois dans l'\u00E9quipe.", nameof(members));
         if (rows.Length > 0 && rows.Count(x => x.IsLeader) != 1)
-            throw new ArgumentException("Une équipe doit avoir exactement un chef d'équipe.", nameof(members));
+            throw new ArgumentException("Une \u00E9quipe doit avoir exactement un chef d'\u00E9quipe.", nameof(members));
         if (rows.Any(x => string.IsNullOrWhiteSpace(x.EmployeeId)))
-            throw new ArgumentException("Chaque membre doit être un employé valide.", nameof(members));
+            throw new ArgumentException("Chaque membre doit \u00EAtre un employ\u00E9 valide.", nameof(members));
 
         using var c = factory.Open();
         using var tx = c.BeginTransaction();
@@ -78,7 +78,7 @@ public sealed class ProjectService(DatabaseFactory factory)
             project.CommandText = "SELECT count(*) FROM project WHERE id=$p AND deleted_at IS NULL;";
             project.Parameters.AddWithValue("$p", projectId);
             if (Convert.ToInt64(project.ExecuteScalar()) != 1)
-                throw new KeyNotFoundException("Projet introuvable ou archivé.");
+                throw new KeyNotFoundException("Projet introuvable ou archiv\u00E9.");
         }
         foreach (var member in rows)
         {
@@ -87,7 +87,7 @@ public sealed class ProjectService(DatabaseFactory factory)
             employee.CommandText = "SELECT count(*) FROM employee WHERE id=$e AND deleted_at IS NULL AND status='active';";
             employee.Parameters.AddWithValue("$e", member.EmployeeId);
             if (Convert.ToInt64(employee.ExecuteScalar()) != 1)
-                throw new ArgumentException("Chaque membre de l'équipe doit être un employé actif.");
+                throw new ArgumentException("Chaque membre de l'\u00E9quipe doit \u00EAtre un employ\u00E9 actif.");
         }
         using (var delete = c.CreateCommand())
         {
@@ -115,11 +115,11 @@ public sealed class ProjectService(DatabaseFactory factory)
     {
         if (string.IsNullOrWhiteSpace(n)) throw new ArgumentException("Le nom du projet est obligatoire.");
         if (n.Trim().Length > 180) throw new ArgumentException("Le nom du projet est trop long.");
-        if (p < 0 || p > 100) throw new ArgumentOutOfRangeException(nameof(p), "La progression doit être comprise entre 0 et 100.");
-        if (start.HasValue && end.HasValue && end < start) throw new ArgumentException("La date de fin doit être postérieure au début.");
-        if (budget is < 0 || (budget.HasValue && !double.IsFinite(budget.Value))) throw new ArgumentOutOfRangeException(nameof(budget), "Le budget doit être un montant positif ou nul.");
+        if (p < 0 || p > 100) throw new ArgumentOutOfRangeException(nameof(p), "La progression doit \u00EAtre comprise entre 0 et 100.");
+        if (start.HasValue && end.HasValue && end < start) throw new ArgumentException("La date de fin doit \u00EAtre post\u00E9rieure au d\u00E9but.");
+        if (budget is < 0 || (budget.HasValue && !double.IsFinite(budget.Value))) throw new ArgumentOutOfRangeException(nameof(budget), "Le budget doit \u00EAtre un montant positif ou nul.");
         if (!string.IsNullOrWhiteSpace(currency) && (currency.Trim().Length != 3 || !currency.Trim().All(char.IsLetter)))
-            throw new ArgumentException("La devise doit être un code de trois lettres (ex. DZD).");
+            throw new ArgumentException("La devise doit \u00EAtre un code de trois lettres (ex. DZD).");
         if (s is not ("planned" or "active" or "paused" or "completed" or "archived")) throw new ArgumentException("Statut de projet invalide.");
     }
     private static void Add(Microsoft.Data.Sqlite.SqliteCommand q,string id,string n,string? cl,string? si,string? m,long? sd,long? ed,double? b,string? cu,string s,int p,string? no,long t){q.Parameters.AddWithValue("$id",id);q.Parameters.AddWithValue("$n",n.Trim());q.Parameters.AddWithValue("$cl",(object?)cl??DBNull.Value);q.Parameters.AddWithValue("$si",(object?)si??DBNull.Value);q.Parameters.AddWithValue("$m",(object?)m??DBNull.Value);q.Parameters.AddWithValue("$sd",(object?)sd??DBNull.Value);q.Parameters.AddWithValue("$ed",(object?)ed??DBNull.Value);q.Parameters.AddWithValue("$b",(object?)b??DBNull.Value);q.Parameters.AddWithValue("$cu",(object?)cu??DBNull.Value);q.Parameters.AddWithValue("$s",s);q.Parameters.AddWithValue("$pr",p);q.Parameters.AddWithValue("$no",(object?)no??DBNull.Value);q.Parameters.AddWithValue("$t",t);}

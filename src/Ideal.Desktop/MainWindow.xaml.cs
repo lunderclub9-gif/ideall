@@ -32,7 +32,7 @@ public partial class MainWindow : Window
             var status = await client.StatusAsync();
             if (status is null)
             {
-                ShowOffline("Serveur indisponible", "Le service IDEAL ne répond pas.");
+                ShowOffline("Serveur indisponible", "Le service IDEAL ne r\u00E9pond pas.");
                 return;
             }
 
@@ -47,7 +47,7 @@ public partial class MainWindow : Window
             await RefreshPartiesAsync(client);
             EmployeesList.ItemsSource = await client.CallAsync<List<EmployeeDto>>("employee.list") ?? new List<EmployeeDto>();
             ProjectsList.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list") ?? new List<ProjectDto>();
-            FeedbackText.Text = $"Dernière actualisation : {DateTime.Now:HH:mm:ss}";
+            FeedbackText.Text = $"Derni\u00E8re actualisation : {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
         {
@@ -89,17 +89,17 @@ public partial class MainWindow : Window
             });
             TitleInput.Clear();
             FolderInput.Clear();
-            FeedbackText.Text = "Document créé avec succès.";
+            FeedbackText.Text = "Document cr\u00E9\u00E9 avec succ\u00E8s.";
             await RefreshAsync();
         }
-        catch (Exception ex) { FeedbackText.Text = "Création impossible : " + ex.Message; }
+        catch (Exception ex) { FeedbackText.Text = "Cr\u00E9ation impossible : " + ex.Message; }
     }
 
     private async void OnDeleteDocumentClick(object sender, RoutedEventArgs e)
     {
         if (DocumentsList.SelectedItem is not DocumentDto document)
         {
-            FeedbackText.Text = "Sélectionnez un document à supprimer.";
+            FeedbackText.Text = "S\u00E9lectionnez un document \u00E0 supprimer.";
             return;
         }
         if (MessageBox.Show($"Supprimer « {document.Title} » ?", "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
@@ -114,7 +114,7 @@ public partial class MainWindow : Window
                 ["id"] = document.Id,
                 ["baseRev"] = document.Rev
             });
-            FeedbackText.Text = "Document supprimé.";
+            FeedbackText.Text = "Document supprim\u00E9.";
             await RefreshAsync();
         }
         catch (Exception ex) { FeedbackText.Text = "Suppression impossible : " + ex.Message; }
@@ -130,7 +130,7 @@ public partial class MainWindow : Window
 
     private async void OnRefreshPartiesClick(object sender, RoutedEventArgs e)
     {
-        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await RefreshPartiesAsync(client); FeedbackText.Text = "Clients et fournisseurs actualisés."; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await RefreshPartiesAsync(client); FeedbackText.Text = "Clients et fournisseurs actualis\u00E9s."; }
         catch (Exception ex) { FeedbackText.Text = "Actualisation impossible : " + ex.Message; }
     }
 
@@ -145,36 +145,36 @@ public partial class MainWindow : Window
         {
             using var client = new IpcClient(); await client.ConnectAsync(1500);
             await client.CallAsync<object>(method, new JsonObject { ["name"] = name });
-            PartyNameInput.Clear(); FeedbackText.Text = $"{label} créé avec succès."; await RefreshPartiesAsync(client);
+            PartyNameInput.Clear(); FeedbackText.Text = $"{label} cr\u00E9\u00E9 avec succ\u00E8s."; await RefreshPartiesAsync(client);
         }
-        catch (Exception ex) { FeedbackText.Text = $"Création du {label.ToLowerInvariant()} impossible : " + ex.Message; }
+        catch (Exception ex) { FeedbackText.Text = $"Cr\u00E9ation du {label.ToLowerInvariant()} impossible : " + ex.Message; }
     }
 
     private async void OnRefreshEmployeesClick(object sender, RoutedEventArgs e)
     {
-        try { using var client = new IpcClient(); await client.ConnectAsync(1500); EmployeesList.ItemsSource = await client.CallAsync<List<EmployeeDto>>("employee.list") ?? new List<EmployeeDto>(); FeedbackText.Text = "Employés actualisés."; }
-        catch (Exception ex) { FeedbackText.Text = "Actualisation des employés impossible : " + ex.Message; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); EmployeesList.ItemsSource = await client.CallAsync<List<EmployeeDto>>("employee.list") ?? new List<EmployeeDto>(); FeedbackText.Text = "Employ\u00E9s actualis\u00E9s."; }
+        catch (Exception ex) { FeedbackText.Text = "Actualisation des employ\u00E9s impossible : " + ex.Message; }
     }
 
     private async void OnCreateEmployeeClick(object sender, RoutedEventArgs e)
     {
         var first = EmployeeFirstNameInput.Text.Trim(); var last = EmployeeLastNameInput.Text.Trim();
-        if (first.Length == 0 || last.Length == 0) { FeedbackText.Text = "Le prénom et le nom sont obligatoires."; return; }
-        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await client.CallAsync<EmployeeDto>("employee.create", new JsonObject { ["firstName"] = first, ["lastName"] = last }); EmployeeFirstNameInput.Clear(); EmployeeLastNameInput.Clear(); FeedbackText.Text = "Employé créé avec succès."; await RefreshAsync(); }
-        catch (Exception ex) { FeedbackText.Text = "Création de l’employé impossible : " + ex.Message; }
+        if (first.Length == 0 || last.Length == 0) { FeedbackText.Text = "Le pr\u00E9nom et le nom sont obligatoires."; return; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await client.CallAsync<EmployeeDto>("employee.create", new JsonObject { ["firstName"] = first, ["lastName"] = last }); EmployeeFirstNameInput.Clear(); EmployeeLastNameInput.Clear(); FeedbackText.Text = "Employ\u00E9 cr\u00E9\u00E9 avec succ\u00E8s."; await RefreshAsync(); }
+        catch (Exception ex) { FeedbackText.Text = "Cr\u00E9ation de l’employ\u00E9 impossible : " + ex.Message; }
     }
 
     private async void OnRefreshProjectsClick(object sender, RoutedEventArgs e)
     {
-        try { using var client = new IpcClient(); await client.ConnectAsync(1500); ProjectsList.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list") ?? new List<ProjectDto>(); FeedbackText.Text = "Projets actualisés."; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); ProjectsList.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list") ?? new List<ProjectDto>(); FeedbackText.Text = "Projets actualis\u00E9s."; }
         catch (Exception ex) { FeedbackText.Text = "Actualisation des projets impossible : " + ex.Message; }
     }
 
     private async void OnCreateProjectClick(object sender, RoutedEventArgs e)
     {
         var name = ProjectNameInput.Text.Trim(); if (name.Length == 0) { FeedbackText.Text = "Le nom du projet est obligatoire."; return; }
-        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await client.CallAsync<ProjectDto>("project.create", new JsonObject { ["name"] = name }); ProjectNameInput.Clear(); FeedbackText.Text = "Projet créé avec succès."; await RefreshAsync(); }
-        catch (Exception ex) { FeedbackText.Text = "Création du projet impossible : " + ex.Message; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await client.CallAsync<ProjectDto>("project.create", new JsonObject { ["name"] = name }); ProjectNameInput.Clear(); FeedbackText.Text = "Projet cr\u00E9\u00E9 avec succ\u00E8s."; await RefreshAsync(); }
+        catch (Exception ex) { FeedbackText.Text = "Cr\u00E9ation du projet impossible : " + ex.Message; }
     }
 
     private async void OnBackupClick(object sender, RoutedEventArgs e)
@@ -186,11 +186,11 @@ public partial class MainWindow : Window
             await client.ConnectAsync(1500);
             var result = await client.CallAsync<BackupResultDto>("backup.create");
             FeedbackText.Text = result is null || !result.Verified
-                ? "La sauvegarde n’a pas pu être vérifiée."
-                : $"Sauvegarde vérifiée — {result.DocumentCount} document(s), {result.SizeBytes / 1024} Ko.";
+                ? "La sauvegarde n’a pas pu \u00EAtre v\u00E9rifi\u00E9e."
+                : $"Sauvegarde v\u00E9rifi\u00E9e — {result.DocumentCount} document(s), {result.SizeBytes / 1024} Ko.";
             await RefreshAsync();
         }
-        catch (Exception ex) { FeedbackText.Text = "Échec de la sauvegarde : " + ex.Message; }
+        catch (Exception ex) { FeedbackText.Text = "\u00C9chec de la sauvegarde : " + ex.Message; }
     }
 
     private void OnOpenBusinessManagement(object sender, RoutedEventArgs e)

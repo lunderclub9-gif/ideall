@@ -187,7 +187,7 @@ public sealed class IpcServer(
                 "supplier.delete" => JsonSerializer.SerializeToNode(new { deleted = suppliers!.SoftDelete(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "employee.list" => JsonSerializer.SerializeToNode(employees!.List(ArgString(request,"search"), ArgString(request,"status")), IpcFraming.JsonOptions),
                 "employee.create" => JsonSerializer.SerializeToNode(ToDto(employees!.Create(RequireArg(request,"firstName"),RequireArg(request,"lastName"),ArgString(request,"jobTitle"),ArgString(request,"email"),ArgString(request,"phone"),ArgString(request,"address"),ArgString(request,"emergencyName"),ArgString(request,"emergencyPhone"),ArgString(request,"bankDetails"),ArgString(request,"insuranceDetails"),ArgString(request,"photoBlobId"),ArgString(request,"status") ?? "active",ArgString(request,"notes"))), IpcFraming.JsonOptions),
-                "employee.update" => JsonSerializer.SerializeToNode(ToDto(employees!.Update(RequireArg(request,"id"),RequireArg(request,"firstName"),RequireArg(request,"lastName"),ArgString(request,"jobTitle"),ArgString(request,"email"),ArgString(request,"phone"),ArgString(request,"address"),ArgString(request,"emergencyName"),ArgString(request,"emergencyPhone"),ArgString(request,"bankDetails"),ArgString(request,"insuranceDetails"),ArgString(request,"photoBlobId"),ArgString(request,"status") ?? "active",ArgString(request,"notes")) ?? throw new KeyNotFoundException("Employé introuvable.")), IpcFraming.JsonOptions),
+                "employee.update" => JsonSerializer.SerializeToNode(ToDto(employees!.Update(RequireArg(request,"id"),RequireArg(request,"firstName"),RequireArg(request,"lastName"),ArgString(request,"jobTitle"),ArgString(request,"email"),ArgString(request,"phone"),ArgString(request,"address"),ArgString(request,"emergencyName"),ArgString(request,"emergencyPhone"),ArgString(request,"bankDetails"),ArgString(request,"insuranceDetails"),ArgString(request,"photoBlobId"),ArgString(request,"status") ?? "active",ArgString(request,"notes")) ?? throw new KeyNotFoundException("Employ\u00E9 introuvable.")), IpcFraming.JsonOptions),
                 "employee.archive" => JsonSerializer.SerializeToNode(new { archived = employees!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "site.list" => JsonSerializer.SerializeToNode(sites!.List(ArgString(request,"search")), IpcFraming.JsonOptions),
                 "site.create" => JsonSerializer.SerializeToNode(ToDto(sites!.Create(RequireArg(request,"name"),ArgString(request,"address"),ArgString(request,"city"),ArgString(request,"postalCode"),ArgDouble(request,"latitude"),ArgDouble(request,"longitude"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
@@ -340,12 +340,12 @@ public sealed class IpcServer(
     {
         var projectId = RequireArg(request, "projectId");
         if (request.Args?["members"] is not JsonArray nodes)
-            throw new ArgumentException("La liste des membres de l'équipe est obligatoire.");
+            throw new ArgumentException("La liste des membres de l'\u00E9quipe est obligatoire.");
         var members = new List<(string EmployeeId, string? Role, bool IsLeader)>();
         foreach (var node in nodes)
         {
             if (node is not JsonObject member)
-                throw new ArgumentException("Format de membre d'équipe invalide.");
+                throw new ArgumentException("Format de membre d'\u00E9quipe invalide.");
             var employeeId = member["employeeId"]?.GetValue<string>() ?? "";
             var role = member["role"]?.GetValue<string>();
             var isLeader = member["isLeader"]?.GetValue<bool>() ?? false;
