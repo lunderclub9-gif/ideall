@@ -139,3 +139,30 @@ public sealed class InvoiceFinancialServiceTests
         Assert.Throws<ArgumentException>(()=>service.Create("unknown",client.Id));
     }
 }
+
+
+public sealed class FleetAssetServiceTests
+{
+    [Fact]
+    public void Vehicle_and_equipment_crud_assignment_expenses_and_persistence()
+    {
+        using var db=new TempDatabase();
+        var employee=new EmployeeService(db.Factory).Create("Amine","Chauffeur");
+        var project=new ProjectService(db.Factory).Create("Projet flotte");
+        var fleet=new FleetAssetService(db.Factory);
+        var vehicle=fleet.Create("vehicle","Camion",registration:"123-456-16",assignedEmployeeId:employee.Id,projectId:project.Id,insuranceExpiryUtc:100,inspectionExpiryUtc:200);
+        Assert.Equal(employee.Id,vehicle.AssignedEmployeeId);
+        Assert.Equal(project.Id,vehicle.ProjectId);
+        fleet.AddExpense(vehicle.Id,2500m,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),"maintenance","Garage local");
+        Assert.Single(fleet.Expenses(vehicle.Id));
+        var updated=fleet.Update(vehicle.Id,"vehicle","Camion atelier",registration:"123-456-16",status:"maintenance");
+        Assert.Equal("maintenance",updated!.Status);
+        var equipment=fleet.Create("equipment","Ponceuse",serialNumber:"SN-2026-01",purchaseValue:12500m);
+        Assert.Single(fleet.List("equipment",search:"Ponceuse"));
+        var reopened=new FleetAssetService(new DatabaseFactory(db.DatabasePath,db.Key));
+        Assert.Equal(12500m,reopened.Get(equipment.Id)!.PurchaseValue);
+        Assert.Throws<ArgumentException>(()=>fleet.Create("vehicle","Sans immatriculation"));
+        Assert.Throws<ArgumentOutOfRangeException>(()=>fleet.AddExpense(vehicle.Id,-1m,0,"fuel"));
+        Assert.True(fleet.Archive(vehicle.Id));
+    }
+}

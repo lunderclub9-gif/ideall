@@ -284,3 +284,21 @@ public sealed class InvoiceLineDto
     public string Id { get; set; } = ""; public string InvoiceId { get; set; } = ""; public string Description { get; set; } = "";
     public decimal Quantity { get; set; } public decimal UnitPriceHt { get; set; } public decimal LineTotalHt { get; set; } public int Position { get; set; }
 }
+
+
+public sealed class FleetAssetDto
+{
+    public string Id { get; set; } = ""; public string AssetType { get; set; } = ""; public string Name { get; set; } = "";
+    public string? Registration { get; set; } public string? Make { get; set; } public string? Model { get; set; } public string? SerialNumber { get; set; }
+    public string OwnershipType { get; set; } = "company"; public string? OwnerName { get; set; } public string? AssignedEmployeeId { get; set; }
+    public string? ProjectId { get; set; } public string Status { get; set; } = "available"; public long? MaintenanceDueUtc { get; set; }
+    public long? InsuranceExpiryUtc { get; set; } public long? InspectionExpiryUtc { get; set; } public long? PurchaseDateUtc { get; set; }
+    public decimal? PurchaseValue { get; set; } public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
+    public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class AssetExpenseDto
+{
+    public string Id { get; set; } = ""; public string AssetId { get; set; } = ""; public decimal Amount { get; set; }
+    public long ExpenseDateUtc { get; set; } public string Category { get; set; } = ""; public string? Supplier { get; set; }
+    public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
+}

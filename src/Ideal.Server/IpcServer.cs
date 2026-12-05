@@ -33,7 +33,8 @@ public sealed class IpcServer(
     ProjectService? projects = null,
     EntityAttachmentService? entityAttachments = null,
     ContractService? contracts = null,
-    InvoiceFinancialService? finance = null)
+    InvoiceFinancialService? finance = null,
+    FleetAssetService? fleet = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -202,6 +203,12 @@ public sealed class IpcServer(
                 "project.archive" => JsonSerializer.SerializeToNode(new { archived = projects!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
                 "project.team.set" => JsonSerializer.SerializeToNode(SetProjectTeam(request), IpcFraming.JsonOptions),
+                "fleet.list" => JsonSerializer.SerializeToNode(fleet!.List(ArgString(request,"type"),ArgString(request,"search"),ArgString(request,"status")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "fleet.create" => JsonSerializer.SerializeToNode(ToDto(fleet!.Create(RequireArg(request,"type"),RequireArg(request,"name"),ArgString(request,"registration"),ArgString(request,"make"),ArgString(request,"model"),ArgString(request,"serialNumber"),ArgString(request,"ownershipType")??"company",ArgString(request,"ownerName"),ArgString(request,"assignedEmployeeId"),ArgString(request,"projectId"),ArgString(request,"status")??"available",ArgLong(request,"maintenanceDueUtc"),ArgLong(request,"insuranceExpiryUtc"),ArgLong(request,"inspectionExpiryUtc"),ArgLong(request,"purchaseDateUtc"),ArgDecimal(request,"purchaseValue"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "fleet.update" => JsonSerializer.SerializeToNode(ToDto(fleet!.Update(RequireArg(request,"id"),RequireArg(request,"type"),RequireArg(request,"name"),ArgString(request,"registration"),ArgString(request,"make"),ArgString(request,"model"),ArgString(request,"serialNumber"),ArgString(request,"ownershipType")??"company",ArgString(request,"ownerName"),ArgString(request,"assignedEmployeeId"),ArgString(request,"projectId"),ArgString(request,"status")??"available",ArgLong(request,"maintenanceDueUtc"),ArgLong(request,"insuranceExpiryUtc"),ArgLong(request,"inspectionExpiryUtc"),ArgLong(request,"purchaseDateUtc"),ArgDecimal(request,"purchaseValue"),ArgString(request,"notes")) ?? throw new KeyNotFoundException("Véhicule ou équipement introuvable.")), IpcFraming.JsonOptions),
+                "fleet.archive" => JsonSerializer.SerializeToNode(new { archived=fleet!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "fleet.expense.add" => JsonSerializer.SerializeToNode(ToDto(fleet!.AddExpense(RequireArg(request,"assetId"),ArgDecimal(request,"amount")??0m,ArgLong(request,"expenseDateUtc")??DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),RequireArg(request,"category"),ArgString(request,"supplier"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "fleet.expense.list" => JsonSerializer.SerializeToNode(fleet!.Expenses(RequireArg(request,"assetId")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
                 "finance.tax.get" => JsonSerializer.SerializeToNode(new { rate=finance!.GetTaxRate() }, IpcFraming.JsonOptions),
                 "finance.tax.set" => JsonSerializer.SerializeToNode(new { rate=SetFinanceTax(request) }, IpcFraming.JsonOptions),
                 "finance.list" => JsonSerializer.SerializeToNode(finance!.List(ArgString(request,"search"),ArgString(request,"type"),ArgString(request,"status")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
@@ -394,6 +401,8 @@ public sealed class IpcServer(
     }
 
     private decimal SetFinanceTax(IpcEnvelope request){finance!.SetTaxRate(ArgDecimal(request,"rate")??throw new ArgumentException("Taux TVA requis."));return finance.GetTaxRate();}
+    private static FleetAssetDto ToDto(FleetAssetRecord r)=>new(){Id=r.Id,AssetType=r.AssetType,Name=r.Name,Registration=r.Registration,Make=r.Make,Model=r.Model,SerialNumber=r.SerialNumber,OwnershipType=r.OwnershipType,OwnerName=r.OwnerName,AssignedEmployeeId=r.AssignedEmployeeId,ProjectId=r.ProjectId,Status=r.Status,MaintenanceDueUtc=r.MaintenanceDueUtc,InsuranceExpiryUtc=r.InsuranceExpiryUtc,InspectionExpiryUtc=r.InspectionExpiryUtc,PurchaseDateUtc=r.PurchaseDateUtc,PurchaseValue=r.PurchaseValue,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc,UpdatedAtUtc=r.UpdatedAtUtc,DeletedAtUtc=r.DeletedAtUtc};
+    private static AssetExpenseDto ToDto(AssetExpenseRecord r)=>new(){Id=r.Id,AssetId=r.AssetId,Amount=r.Amount,ExpenseDateUtc=r.ExpenseDateUtc,Category=r.Category,Supplier=r.Supplier,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc};
     private static FinancialInvoiceDto ToDto(FinancialInvoiceRecord r)=>new(){Id=r.Id,InvoiceType=r.InvoiceType,InvoiceNumber=r.InvoiceNumber,ClientId=r.ClientId,ContractId=r.ContractId,ProjectId=r.ProjectId,Status=r.Status,HtAmount=r.HtAmount,TvaRate=r.TvaRate,TvaAmount=r.TvaAmount,TtcAmount=r.TtcAmount,PaidAmount=r.PaidAmount,OutstandingAmount=r.OutstandingAmount,Currency=r.Currency,IssuedAtUtc=r.IssuedAtUtc,DueAtUtc=r.DueAtUtc,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc,UpdatedAtUtc=r.UpdatedAtUtc,DeletedAtUtc=r.DeletedAtUtc};
     private static InvoicePaymentDto ToDto(InvoicePaymentRecord r)=>new(){Id=r.Id,InvoiceId=r.InvoiceId,Amount=r.Amount,PaidAtUtc=r.PaidAtUtc,Method=r.Method,Reference=r.Reference,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc};
     private static InvoiceLineDto ToDto(InvoiceLineRecord r)=>new(){Id=r.Id,InvoiceId=r.InvoiceId,Description=r.Description,Quantity=r.Quantity,UnitPriceHt=r.UnitPriceHt,LineTotalHt=r.LineTotalHt,Position=r.Position};

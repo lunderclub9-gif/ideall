@@ -26,6 +26,7 @@ public sealed class IpcTests : IDisposable
     private readonly EntityAttachmentService _attachments;
     private readonly ContractService _contracts;
     private readonly InvoiceFinancialService _finance;
+    private readonly FleetAssetService _fleet;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -43,6 +44,7 @@ public sealed class IpcTests : IDisposable
         _attachments = new EntityAttachmentService(_db.Factory, blobs);
         _contracts = new ContractService(_db.Factory);
         _finance = new InvoiceFinancialService(_db.Factory);
+        _fleet = new FleetAssetService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
@@ -54,7 +56,8 @@ public sealed class IpcTests : IDisposable
             projects: _projects,
             entityAttachments: _attachments,
             contracts: _contracts,
-            finance: _finance);
+            finance: _finance,
+            fleet: _fleet);
 
         _serverTask = server.RunAsync(_cts.Token);
     }
@@ -121,6 +124,32 @@ public sealed class IpcTests : IDisposable
         Assert.Single(payments!);
         var rate=await client.CallAsync<JsonObject>("finance.tax.set",new JsonObject{["rate"]=9m});
         Assert.Equal(9m,rate!["rate"]!.GetValue<decimal>());
+    }
+
+    [Fact]
+    public async Task Fleet_assets_and_expenses_work_through_authenticated_ipc()
+    {
+        using var client=new IpcClient();await client.ConnectAsync(4000);
+        var employee=await client.CallAsync<EmployeeDto>("employee.create",new JsonObject{["firstName"]="Nora",["lastName"]="Chauffeur"});
+        var asset=await client.CallAsync<FleetAssetDto>("fleet.create",new JsonObject
+        {
+            ["type"]="vehicle",["name"]="Camion chantier",["registration"]="123-456-16",["ownershipType"]="company",
+            ["assignedEmployeeId"]=employee!.Id,["status"]="available"
+        });
+        Assert.NotNull(asset);Assert.Equal(employee.Id,asset!.AssignedEmployeeId);
+        var expense=await client.CallAsync<AssetExpenseDto>("fleet.expense.add",new JsonObject
+        {
+            ["assetId"]=asset.Id,["amount"]=2500m,["category"]="maintenance","expenseDateUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
+        });
+        Assert.Equal(2500m,expense!.Amount);
+        var equipment=await client.CallAsync<FleetAssetDto>("fleet.create",new JsonObject
+        {
+            ["type"]="equipment",["name"]="Ponceuse orbitale",["serialNumber"]="SN-1001",["ownershipType"]="company"
+        });
+        Assert.NotNull(equipment);
+        var list=await client.CallAsync<List<FleetAssetDto>>("fleet.list",new JsonObject{["type"]="equipment"});
+        Assert.Single(list!);
+        await client.CallAsync<object>("fleet.archive",new JsonObject{["id"]=asset.Id});
     }
 
     [Fact]
