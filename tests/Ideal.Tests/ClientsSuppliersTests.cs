@@ -204,3 +204,28 @@ public sealed class CalendarServiceTests
         Assert.Contains(service.ListRules(),x=>x.SourceType=="contract"&&x.SourceId==contract.Id);
     }
 }
+
+
+public sealed class CalendarBusinessDeadlineTests
+{
+    [Fact]
+    public void Invoice_and_fleet_deadlines_are_materialized_as_calendar_events()
+    {
+        using var db=new TempDatabase();
+        var now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var client=new ClientService(db.Factory).Create("Client calendrier");
+        var finance=new InvoiceFinancialService(db.Factory);
+        var invoice=finance.Create("invoice",client.Id,htAmount:1000m,issuedAtUtc:now,dueAtUtc:now+2*86400000);
+        finance.Issue(invoice.Id);
+        var fleet=new FleetAssetService(db.Factory);
+        var asset=fleet.Create("vehicle","Camion calendrier",registration:"CAL-001",
+            maintenanceDueUtc:now+3*86400000,insuranceExpiryUtc:now+4*86400000,inspectionExpiryUtc:now+5*86400000);
+        var calendar=new CalendarService(db.Factory);
+        Assert.True(calendar.RefreshBusinessReminders(45)>=4);
+        var events=calendar.ListEvents(now,now+10*86400000);
+        Assert.Contains(events,x=>x.SourceType=="invoice"&&x.SourceId==invoice.Id&&x.EventType=="due");
+        Assert.Contains(events,x=>x.SourceId==asset.Id&&x.EventType=="maintenance");
+        Assert.Contains(events,x=>x.SourceId==asset.Id&&x.EventType=="insurance");
+        Assert.Contains(events,x=>x.SourceId==asset.Id&&x.EventType=="inspection");
+    }
+}

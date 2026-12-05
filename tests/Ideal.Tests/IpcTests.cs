@@ -149,6 +149,12 @@ public sealed class IpcTests : IDisposable
             ["assetId"]=asset.Id,["amount"]=2500m,["category"]="maintenance",["expenseDateUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
         });
         Assert.Equal(2500m,expense!.Amount);
+        var attached=await client.CallAsync<EntityAttachmentDto>("entity.attachment.add",new JsonObject
+        {
+            ["entityType"]="vehicle",["entityId"]=asset.Id,["name"]="assurance.txt",["mime"]="text/plain",
+            ["contentBase64"]=Convert.ToBase64String(Encoding.UTF8.GetBytes("assurance véhicule"))
+        });
+        Assert.NotNull(attached);
         var equipment=await client.CallAsync<FleetAssetDto>("fleet.create",new JsonObject
         {
             ["type"]="equipment",["name"]="Ponceuse orbitale",["serialNumber"]="SN-1001",["ownershipType"]="company"
