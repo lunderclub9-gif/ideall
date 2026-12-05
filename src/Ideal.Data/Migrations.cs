@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 14;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -485,6 +485,28 @@ public static class Migrations
                 created_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS ix_notification_status_due ON notification(status,due_at);
+            """)
+        ,
+        (14, "phase15-reminder-recurrence-and-delivery", """
+            ALTER TABLE reminder_rule ADD COLUMN time_zone_id TEXT NOT NULL DEFAULT 'UTC';
+            ALTER TABLE reminder_rule ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal';
+            ALTER TABLE reminder_rule ADD COLUMN category TEXT NULL;
+            ALTER TABLE reminder_rule ADD COLUMN labels_json TEXT NOT NULL DEFAULT '[]';
+            ALTER TABLE reminder_rule ADD COLUMN archived_at INTEGER NULL;
+            ALTER TABLE reminder_occurrence ADD COLUMN occurrence_key TEXT NULL;
+            UPDATE reminder_occurrence SET occurrence_key = rule_id || ':' || due_at WHERE occurrence_key IS NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_reminder_occurrence_key ON reminder_occurrence(occurrence_key) WHERE occurrence_key IS NOT NULL;
+            ALTER TABLE notification ADD COLUMN delivery_state TEXT NOT NULL DEFAULT 'pending';
+            ALTER TABLE notification ADD COLUMN delivered_at INTEGER NULL;
+            CREATE TABLE IF NOT EXISTS reminder_history (
+                id TEXT PRIMARY KEY,
+                rule_id TEXT NOT NULL REFERENCES reminder_rule(id) ON DELETE CASCADE,
+                occurrence_id TEXT NULL REFERENCES reminder_occurrence(id) ON DELETE SET NULL,
+                action TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_reminder_history_rule ON reminder_history(rule_id,created_at);
             """)
     };
 
