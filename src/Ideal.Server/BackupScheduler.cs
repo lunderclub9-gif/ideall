@@ -63,11 +63,11 @@ public sealed class BackupScheduler(
                     var copy = backups.CopyToExternal(outcome.File, target);
                     BackupManager.ApplyRetentionInDirectory(target, TimeSpan.FromDays(retention));
                     externalCopies++;
-                    log.LogInformation("Copie de sauvegarde externe vérifiée : {Path}", copy);
+                    log.LogInformation("Copie de sauvegarde externe v\u00E9rifi\u00E9e : {Path}", copy);
                 }
                 catch (Exception externalError)
                 {
-                    log.LogWarning(externalError, "Copie de sauvegarde externe ignorée pour {Target}", target);
+                    log.LogWarning(externalError, "Copie de sauvegarde externe ignor\u00E9e pour {Target}", target);
                 }
             }
 
