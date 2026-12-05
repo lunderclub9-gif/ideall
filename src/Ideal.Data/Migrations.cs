@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -467,6 +467,24 @@ public static class Migrations
             DROP TABLE entity_attachment_previous;
             CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type, entity_id, created_at);
             CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
+            """),
+
+        (13, "phase14-calendar-notifications", """
+            ALTER TABLE reminder_rule ADD COLUMN source_type TEXT NULL;
+            ALTER TABLE reminder_rule ADD COLUMN source_id TEXT NULL;
+            ALTER TABLE reminder_rule ADD COLUMN event_type TEXT NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_reminder_source_event ON reminder_rule(source_type,source_id,event_type) WHERE source_type IS NOT NULL AND source_id IS NOT NULL AND event_type IS NOT NULL;
+            CREATE TABLE IF NOT EXISTS notification (
+                id TEXT PRIMARY KEY,
+                occurrence_id TEXT NOT NULL UNIQUE REFERENCES reminder_occurrence(id) ON DELETE CASCADE,
+                title TEXT NOT NULL,
+                body TEXT NULL,
+                due_at INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'unread',
+                read_at INTEGER NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_notification_status_due ON notification(status,due_at);
             """)
     };
 
