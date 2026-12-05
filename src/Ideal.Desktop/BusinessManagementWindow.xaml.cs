@@ -4,6 +4,8 @@ using System.IO;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using System.Diagnostics;
 using Microsoft.Win32;
 using Ideal.Contracts;
 using Ideal.Ipc;
@@ -216,6 +218,7 @@ public partial class BusinessManagementWindow : Window
         {
             using var c=await ConnectAsync();
             target.ItemsSource=await c.CallAsync<List<EntityAttachmentDto>>("entity.attachment.list",new JsonObject{["entityType"]=type,["entityId"]=id})??new();
+            if(type=="employee")await LoadEmployeePhotoPreviewAsync(id);
         }
         catch(Exception ex){BusinessFeedback.Text="Documents indisponibles : "+ex.Message;}
     }
@@ -243,6 +246,39 @@ public partial class BusinessManagementWindow : Window
             await LoadAttachmentsAsync(type,id,target);BusinessFeedback.Text="File uploaded and encrypted.";
         }
         catch(Exception ex){BusinessFeedback.Text="Ajout impossible : "+ex.Message;}
+    }
+
+    private async Task LoadEmployeePhotoPreviewAsync(string employeeId)
+    {
+        EmployeePhotoPreview.Source=null;
+        if(string.IsNullOrWhiteSpace(EmpPhoto.Text))return;
+        var attachment=(EmployeeAttachments.ItemsSource as IEnumerable<EntityAttachmentDto>)?.FirstOrDefault(x=>string.Equals(x.BlobHash,EmpPhoto.Text,StringComparison.OrdinalIgnoreCase));
+        if(attachment is null)return;
+        using var c=await ConnectAsync();
+        var result=await c.CallAsync<JsonObject>("entity.attachment.download",new JsonObject{["id"]=attachment.Id,["entityType"]="employee",["entityId"]=employeeId});
+        var encoded=result?["contentBase64"]?.GetValue<string>();
+        if(string.IsNullOrWhiteSpace(encoded))return;
+        var bytes=Convert.FromBase64String(encoded);
+        using var stream=new MemoryStream(bytes);
+        var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();
+        EmployeePhotoPreview.Source=bitmap;
+    }
+
+    private async Task OpenAttachmentAsync(string type,string id,ListBox target)
+    {
+        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="Select a file first.";return;}
+        try
+        {
+            using var c=await ConnectAsync();
+            var result=await c.CallAsync<JsonObject>("entity.attachment.download",new JsonObject{["id"]=item.Id,["entityType"]=type,["entityId"]=id});
+            var encoded=result?["contentBase64"]?.GetValue<string>()??throw new InvalidOperationException("File content is missing.");
+            var directory=Path.Combine(Path.GetTempPath(),"IDEAL","Attachments");Directory.CreateDirectory(directory);
+            var path=Path.Combine(directory,Guid.NewGuid().ToString("N")+Path.GetExtension(item.Name));
+            await File.WriteAllBytesAsync(path,Convert.FromBase64String(encoded));
+            Process.Start(new ProcessStartInfo(path){UseShellExecute=true});
+            BusinessFeedback.Text="File opened in the default application. Printing is available there.";
+        }
+        catch(Exception ex){BusinessFeedback.Text="Open failed: "+ex.Message;}
     }
 
     private async Task DownloadAttachmentAsync(string type,string id,ListBox target)
@@ -279,6 +315,9 @@ public partial class BusinessManagementWindow : Window
         catch(Exception ex){BusinessFeedback.Text="Delete failed: "+ex.Message;}
     }
 
+    private async void OnOpenEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await OpenAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
+    private async void OnOpenSiteAttachment(object s,RoutedEventArgs e){if(_siteId is not null)await OpenAttachmentAsync("site",_siteId,SiteAttachments);}
+    private async void OnOpenProjectAttachment(object s,RoutedEventArgs e){if(_projectId is not null)await OpenAttachmentAsync("project",_projectId,ProjectAttachments);}
     private async void OnAddEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is null){BusinessFeedback.Text="Enregistrez d'abord la fiche employ\u00E9.";return;}await AddAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
     private async void OnDownloadEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await DownloadAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
     private async void OnDeleteEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await DeleteAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
