@@ -25,7 +25,7 @@
 | Sync | PARTIAL | Core push/pull/idempotence/conflict refusal exist; attachment transfer and complete conflict UX remain. |
 | Windows desktop | PARTIAL | Current WPF shell is primarily server status/backup, not the required full document app. |
 | Android | PARTIAL | Scaffold and data/sync dependencies exist; device runtime workflow not verified. |
-| Business modules | PARTIAL | Data services/schema exist; complete UI workflows remain. |
+| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites now have dedicated WPF CRUD editors and team assignment, while photo/blob upload and entity-scoped attachments remain open. |
 | Reminders | PARTIAL | Data model/service exist; native notification lifecycle remains unverified. |
 | Installer/updates | PARTIAL/MISSING | WiX sources exist; MSI build/install, signing and complete updater are not verified. |
 
@@ -66,3 +66,10 @@ La migration v6 ajoute les profils employés (coordonnées, contact d’urgence,
 - Audit explicite des limites restantes : les onglets WPF employés/projets sont encore des listes et créations rapides ; le CRUD visuel complet, l'éditeur de chantier, les pièces jointes liées aux entités et les tests IPC de bout en bout restent à réaliser. Ne pas annoncer le jalon complet avant ces travaux.
 
 Validation automatisée ajoutée dans `EmployeeProjectHardeningTests.cs`; exécution réelle à confirmer par CI/Windows avant approbation du jalon.
+
+
+## 2026-12-06 — Gestion WPF des employés, projets et chantiers
+
+Une fenêtre WPF française dédiée est reliée au dashboard. Elle fournit des formulaires de création/modification/archivage pour les employés, chantiers et projets, avec recherche, filtres de statut là où ils existent, tri des colonnes, validation côté interface et rafraîchissement via IPC. L'éditeur d'équipe permet de choisir les membres, leur rôle et le chef ; le serveur applique les contrôles métier de façon transactionnelle. Les champs projet acceptent actuellement les identifiants client/chantier/responsable ; les sélecteurs recherchables restent à faire. Le champ photo accepte seulement un identifiant blob existant : import réel et pièces jointes liées aux entités restent non implémentés.
+
+Build WPF compilé sous CI Linux ; la vérification runtime WPF réelle reste à faire sous Windows 11. Le dernier cycle CI avec le nouveau code UI est en cours.

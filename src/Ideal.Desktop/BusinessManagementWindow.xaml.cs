@@ -71,7 +71,7 @@ public partial class BusinessManagementWindow : Window
     private async Task LoadProjectsAsync(IpcClient client)
     {
         ProjectGrid.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list",
-            new JsonObject { ["search"] = ProjectSearch.Text.Trim() }) ?? new();
+            new JsonObject { ["search"] = ProjectSearch.Text.Trim(), ["status"] = SelectedTag(ProjectFilter, "") }) ?? new();
     }
 
     private async void OnRefreshEmployees(object sender, RoutedEventArgs e) => await RefreshEmployeesAsync();

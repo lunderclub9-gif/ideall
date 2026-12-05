@@ -18,15 +18,20 @@
 - Team assignment validates that the project is active, all assigned employees are active, member IDs are unique, and a non-empty team has exactly one leader.
 - Team replacement remains transactional: validation occurs before existing membership is removed.
 
-## Explicitly incomplete — do not report these modules as fully delivered
+## Implemented in the current branch
 
-The current WPF screens remain quick-create/list surfaces, not complete profile editors. The following must still be implemented and verified before milestone sign-off:
+- A dedicated French WPF management window is now linked from the main dashboard.
+- Employee profile editor covers identity, job, contact, emergency contact, bank/CCP, insurance, status, photo-blob reference and notes, with create/update/archive, search, status filter and sortable grid columns.
+- Construction-site editor covers name, address, city, postal code, coordinates and notes, with create/update/archive, search and sortable grid columns.
+- Project editor covers client/site/manager IDs, dates, budget/currency, status, progress and notes, with create/update/archive, search, status filter and sortable grid columns.
+- Project team editor supports active employee selection, role editing and leader selection. IPC writes are validated transactionally.
 
-1. Employee editor with all contact, emergency, bank/CCP, insurance, status and notes fields; profile photo selection, secure attachment/document add/open/export/print; update and archive actions; search, status filter and sortable columns.
-2. Project editor with client/site/manager selectors, dates, DZD budget, status, progress and notes; update/archive; team assignment editor with leader selection.
-3. Construction-site management screen with create/update/archive, address/city/postal code/map coordinates, search and sorting.
-4. Typed IPC attachment operations scoped to employee/project/site records, with authorization and encrypted BlobStore persistence. The existing document attachment API is document-scoped and must not be misrepresented as entity-scoped attachment support.
-5. End-to-end IPC tests for every new operation, WPF runtime verification on Windows 11, keyboard/accessibility review, and print/export validation.
+## Still incomplete — do not report the milestone as fully delivered
+
+1. Photo file picker and end-to-end image/blob upload are not yet connected to employee profiles. The current field only accepts an existing blob ID.
+2. Entity-scoped attachment/document add/list/open/download/export/print workflows for employees, projects and sites are not yet implemented. The existing attachment API is document-scoped.
+3. Client/site/manager references in the project editor are currently entered as IDs, not friendly searchable selectors.
+4. End-to-end IPC tests for the new team-write operation, Windows 11 WPF runtime verification, keyboard/accessibility review, and print/export validation remain outstanding.
 
 ## Verification boundary
 
