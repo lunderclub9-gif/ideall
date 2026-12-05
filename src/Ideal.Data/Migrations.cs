@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 11;
+    public const int CurrentVersion = 12;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -410,6 +410,63 @@ public static class Migrations
                 position INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS ix_invoice_line_invoice ON invoice_line(invoice_id,position);
+            """),
+
+        (12, "phase13-fleet-assets", """
+            CREATE TABLE IF NOT EXISTS fleet_asset (
+                id TEXT PRIMARY KEY,
+                asset_type TEXT NOT NULL CHECK(asset_type IN ('vehicle','equipment')),
+                name TEXT NOT NULL,
+                registration TEXT NULL,
+                make TEXT NULL,
+                model TEXT NULL,
+                serial_number TEXT NULL,
+                ownership_type TEXT NOT NULL DEFAULT 'company',
+                owner_name TEXT NULL,
+                assigned_employee_id TEXT NULL REFERENCES employee(id),
+                project_id TEXT NULL REFERENCES project(id),
+                status TEXT NOT NULL DEFAULT 'available',
+                maintenance_due INTEGER NULL,
+                insurance_expiry INTEGER NULL,
+                inspection_expiry INTEGER NULL,
+                purchase_date INTEGER NULL,
+                purchase_value TEXT NULL,
+                notes TEXT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                deleted_at INTEGER NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_fleet_registration ON fleet_asset(registration COLLATE NOCASE) WHERE registration IS NOT NULL AND trim(registration)<>'';
+            CREATE INDEX IF NOT EXISTS ix_fleet_type_status ON fleet_asset(asset_type,status);
+            CREATE INDEX IF NOT EXISTS ix_fleet_assignment ON fleet_asset(assigned_employee_id,project_id);
+            CREATE TABLE IF NOT EXISTS asset_expense (
+                id TEXT PRIMARY KEY,
+                asset_id TEXT NOT NULL REFERENCES fleet_asset(id) ON DELETE CASCADE,
+                amount TEXT NOT NULL,
+                expense_date INTEGER NOT NULL,
+                category TEXT NOT NULL,
+                supplier TEXT NULL,
+                notes TEXT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_asset_expense_asset ON asset_expense(asset_id,expense_date);
+            ALTER TABLE entity_attachment RENAME TO entity_attachment_previous;
+            CREATE TABLE entity_attachment (
+                id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL CHECK(entity_type IN ('employee','project','site','contract','vehicle','equipment')),
+                entity_id TEXT NOT NULL,
+                blob_hash TEXT NOT NULL REFERENCES blob(hash),
+                name TEXT NOT NULL,
+                mime TEXT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                created_by_device TEXT NULL
+            );
+            INSERT INTO entity_attachment(id,entity_type,entity_id,blob_hash,name,mime,size_bytes,created_at,created_by_device)
+                SELECT id,entity_type,entity_id,blob_hash,name,mime,size_bytes,created_at,created_by_device FROM entity_attachment_previous;
+            DROP TABLE entity_attachment_previous;
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type, entity_id, created_at);
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
             """)
     };
 
