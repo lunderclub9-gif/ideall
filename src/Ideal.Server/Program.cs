@@ -257,7 +257,7 @@ public static class Program
             SetupState = "ready"
         };
 
-        var backups = new BackupManager(bootstrap.Factory, bootstrap.BackupsDirectory, bootstrap.ServerId, bootstrap.Signer);
+        var backups = new BackupManager(bootstrap.Factory, bootstrap.BackupsDirectory, bootstrap.ServerId, bootstrap.Signer, Path.Combine(bootstrap.DataDirectory, "blobs"));
 
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
@@ -378,7 +378,7 @@ public static class Program
     private static object RunBackup(BackupManager backups, ServerState state, ServerBootstrap bootstrap)
     {
         var outcome = backups.Create(bootstrap.Dek, "manual");
-        backups.ApplyRetention(30);
+        backups.ApplyRetention(TimeSpan.FromDays(30));
         state.LastBackupFile = outcome.File;
         state.LastBackupAtUtc = outcome.Manifest.CreatedAtUtc;
         state.LastBackupState = outcome.Verified ? Strings.r_ussie_et_v_rifi_e_10 : Strings.non_v_rifi_e_26;

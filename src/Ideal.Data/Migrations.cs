@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -268,6 +268,22 @@ public static class Migrations
             CREATE INDEX IF NOT EXISTS ix_occ_due ON reminder_occurrence(due_at);
             CREATE INDEX IF NOT EXISTS ix_occ_status ON reminder_occurrence(status);
             CREATE INDEX IF NOT EXISTS ix_occ_rule ON reminder_occurrence(rule_id, due_at);
+            """)
+        ,
+
+        (5, "phase6-backup-run", """
+            CREATE TABLE IF NOT EXISTS backup_run (
+                id           TEXT PRIMARY KEY,
+                started_at   INTEGER NOT NULL,
+                finished_at  INTEGER NULL,
+                kind         TEXT NOT NULL,
+                size_bytes   INTEGER NOT NULL DEFAULT 0,
+                sha256       TEXT NULL,
+                status       TEXT NOT NULL,
+                error        TEXT NULL,
+                verified_at  INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_backup_run_started ON backup_run(started_at);
             """)
     };
 

@@ -54,7 +54,7 @@ public sealed class BackupScheduler(
         try
         {
             var outcome = backups.Create(bootstrap.Dek, trigger);
-            backups.ApplyRetention(retention);
+            backups.ApplyRetention(TimeSpan.FromDays(retention));
 
             state.LastBackupFile = outcome.File;
             state.LastBackupAtUtc = outcome.Manifest.CreatedAtUtc;

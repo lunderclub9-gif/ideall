@@ -1,5 +1,6 @@
 using Ideal.Contracts;
 using System.Security.Cryptography;
+using Ideal.Backup;
 using Ideal.Data;
 using Ideal.Security;
 using Serilog;
@@ -79,19 +80,6 @@ public sealed class ServerBootstrap : IDisposable
                   ?? throw new ServerLockedException(
                       Strings.La_cl__de_donn_es_ne_peut_pas__tre_d_ver_29);
 
-        LocalPki pki;
-        if (File.Exists(Path.Combine(paths.PkiDirectory, "ca.pfx")))
-        {
-            pki = LocalPki.Load(paths.PkiDirectory);
-        }
-        else
-        {
-            // Restored data without the PKI (a partial backup): devices will have to re-pair.
-            Log.Warning(Strings.Autorit__de_certification_absente___r_g_30);
-            pki = LocalPki.Create(paths.ServerId);
-            pki.Save(paths.PkiDirectory);
-        }
-
         Ed25519Signer signer;
         if (File.Exists(paths.SigningKeyPath))
         {
@@ -109,7 +97,39 @@ public sealed class ServerBootstrap : IDisposable
         if (!File.Exists(paths.SigningPublicKeyPath))
             File.WriteAllBytes(paths.SigningPublicKeyPath, signer.ExportPublicKey());
 
+        LocalPki pki;
+        if (File.Exists(Path.Combine(paths.PkiDirectory, "ca.pfx")))
+        {
+            pki = LocalPki.Load(paths.PkiDirectory);
+        }
+        else
+        {
+            // Restored data without the PKI (a partial backup): devices will have to re-pair.
+            Log.Warning(Strings.Autorit__de_certification_absente___r_g_30);
+            pki = LocalPki.Create(paths.ServerId);
+            pki.Save(paths.PkiDirectory);
+        }
+
+        var factory = new DatabaseFactory(paths.DatabasePath, dek);
+
+        // Pre-migration backup (spec v2 §4.7): taken before any migration runs.
+        if (File.Exists(paths.DatabasePath))
+        {
+            try
+            {
+                var preBackup = new BackupManager(factory, paths.BackupsDirectory, paths.ServerId, signer, Path.Combine(paths.DataDirectory, "blobs"));
+                preBackup.Create(dek, "pre-migration");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Sauvegarde pre-migration impossible.");
+            }
+        }
+
+        Migrations.Migrate(factory);
+
         var bootstrap = new ServerBootstrap(paths, dek, pki, signer);
+        // Replace bootstrap factory? ServerBootstrap creates its own factory; ensure migration applied there too (idempotent).
         Migrations.Migrate(bootstrap.Factory);
         return bootstrap;
     }

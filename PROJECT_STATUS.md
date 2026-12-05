@@ -1,7 +1,7 @@
 # IDEAL — Project Status
 
 **Last updated:** 2026-12-05
-**Current phase:** Phase 1 (foundation) — in progress
+**Current phase:** Phase 6 (backup & migration) — in progress
 **Specification:** `docs/IDEAL_Master_Project_Specification_v2_EN.md` (v2.0)
 **Audit:** artifact “IDEAL — Technical Audit & Architecture Recommendations” (companion to the spec)
 
