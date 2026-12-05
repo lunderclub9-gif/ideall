@@ -18,6 +18,7 @@ public sealed class ServerState
     public long LastBackupAtUtc { get; set; }
     public string LastBackupState { get; set; } = "aucune";
     public bool RemoteAccessConfigured { get; set; }
+    public string SetupState { get; set; } = "ready";
     public int DocumentCount { get; set; }
     public int DeviceCount { get; set; }
 
@@ -39,6 +40,7 @@ public sealed class ServerState
         LastBackupFile = LastBackupFile,
         LastBackupAtUtc = LastBackupAtUtc,
         LastBackupState = LastBackupState,
-        RemoteAccessConfigured = RemoteAccessConfigured
+        RemoteAccessConfigured = RemoteAccessConfigured,
+        SetupState = SetupState
     };
 }

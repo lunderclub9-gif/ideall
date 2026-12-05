@@ -13,15 +13,22 @@ namespace Ideal.Server;
 /// install-time token that any other local process does not have. On Windows the pipe
 /// additionally carries an ACL; on Linux (CI) the token is the only control, which is
 /// why it is compared in constant time and never logged.
+///
+/// In first-run mode (<paramref name="setup"/> is set) the only accepted methods are
+/// <c>setup.*</c> and <c>status</c>. Documents, backups and sync stay unreachable until the
+/// owner has finished provisioning — an unconfigured install is not a working install.
 /// </summary>
 public sealed class IpcServer(
     ServerState state,
-    DocumentService documents,
+    DocumentService? documents,
     Func<byte[]> getToken,
     Func<string, Task<object?>> backupCommand,
-    ILogger<IpcServer> log)
+    ILogger<IpcServer> log,
+    SetupService? setup = null,
+    PairingService? pairing = null)
 {
     private readonly byte[] _token = getToken();
+    private readonly PairingService? _pairing = pairing;
 
     public async Task RunAsync(CancellationToken ct)
     {
@@ -93,6 +100,10 @@ public sealed class IpcServer(
                     var request = JsonSerializer.Deserialize<IpcEnvelope>(raw, IpcFraming.JsonOptions);
                     var reply = await DispatchAsync(request!, ct).ConfigureAwait(false);
                     await ReplyAsync(pipe, reply, ct).ConfigureAwait(false);
+
+                    // Only now is it safe to stop the setup loop and let the host start the
+                    // real server: the client already has its confirmation.
+                    setup?.AnnounceProvisioned();
                 }
             }
             catch (IOException) { /* client vanished */ }
@@ -114,13 +125,29 @@ public sealed class IpcServer(
     {
         try
         {
+            if (setup is not null) return DispatchSetup(request);
+
+            if (request.Method.StartsWith("setup.", StringComparison.Ordinal))
+            {
+                return new IpcReply
+                {
+                    Id = request.Id, Ok = false, Code = ErrorCodes.SetupAlreadyDone,
+                    Error = "IDEAL est déjà configuré."
+                };
+            }
+
+            if (_pairing is not null && request.Method.StartsWith("pairing.", StringComparison.Ordinal))
+            {
+                return DispatchPairing(request);
+            }
+
             JsonNode? result = request.Method switch
             {
                 "status" => JsonSerializer.SerializeToNode(state.ToDto(), IpcFraming.JsonOptions),
                 "document.list" => JsonSerializer.SerializeToNode(
-                    documents.List().Select(DocumentService.ToDto).ToList(), IpcFraming.JsonOptions),
-                "document.count" => JsonSerializer.SerializeToNode(new { count = documents.Count() }, IpcFraming.JsonOptions),
-                "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents.CountConflicts() }, IpcFraming.JsonOptions),
+                    documents!.List().Select(DocumentService.ToDto).ToList(), IpcFraming.JsonOptions),
+                "document.count" => JsonSerializer.SerializeToNode(new { count = documents!.Count() }, IpcFraming.JsonOptions),
+                "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents!.CountConflicts() }, IpcFraming.JsonOptions),
                 "backup.create" => JsonSerializer.SerializeToNode(await backupCommand("create"), IpcFraming.JsonOptions),
                 "backup.last" => JsonSerializer.SerializeToNode(new
                 {
@@ -149,6 +176,118 @@ public sealed class IpcServer(
             return new IpcReply { Id = request.Id, Ok = false, Code = ErrorCodes.Internal, Error = ex.Message };
         }
     }
+
+    private IpcReply DispatchPairing(IpcEnvelope request)
+    {
+        switch (request.Method)
+        {
+            case "pairing.begin":
+            {
+                var result = _pairing!.Begin(ArgString(request, "deviceName"), out var error);
+                return result is null
+                    ? Fail(request, ErrorCodes.PairingRejected, error)
+                    : Ok(request, result);
+            }
+
+            case "pairing.claim":
+            {
+                var result = _pairing!.Claim(
+                    ArgString(request, "pairingId"),
+                    ArgString(request, "code"),
+                    ArgString(request, "sas"),
+                    ArgString(request, "deviceName"),
+                    out var error);
+                if (result is null)
+                    return Fail(request, ErrorCodes.PairingRejected, error);
+
+                state.DeviceCount = documents?.CountDevices() ?? state.DeviceCount;
+                return Ok(request, result);
+            }
+
+            case "pairing.cancel":
+            {
+                if (!_pairing!.Cancel(ArgString(request, "pairingId"), out var error))
+                    return Fail(request, ErrorCodes.PairingRejected, error);
+                return Ok(request, new { cancelled = true });
+            }
+
+            default:
+                return Fail(request, ErrorCodes.NotFound, $"Méthode inconnue : {request.Method}");
+        }
+    }
+
+    /// <summary>First-run surface: no documents, no backups, no sync — only provisioning.</summary>
+    private IpcReply DispatchSetup(IpcEnvelope request)
+    {
+        switch (request.Method)
+        {
+            case "status":
+            {
+                var status = setup!.Status();
+                return Ok(request, new ServerStatusDto
+                {
+                    ServerId = status.ServerId,
+                    Version = state.Version,
+                    ProtocolVersion = Protocol.Version,
+                    ServiceRunning = true,
+                    DataDirectory = status.DataDirectory,
+                    DatabaseState = "en attente de configuration",
+                    SetupState = status.State
+                });
+            }
+
+            case "setup.status":
+                return Ok(request, setup!.Status());
+
+            case "setup.begin":
+            {
+                var result = setup!.Begin(ArgString(request, "passphrase"), ArgString(request, "confirmation"), out var error);
+                return result is null
+                    ? Fail(request, ErrorCodes.SetupRejected, error)
+                    : Ok(request, result);
+            }
+
+            case "setup.confirm":
+            {
+                if (!setup!.Confirm(ArgString(request, "setupId"), ArgString(request, "code"), out var error))
+                    return Fail(request, ErrorCodes.SetupRejected, error);
+
+                return Ok(request, new SetupConfirmResultDto
+                {
+                    Ok = true,
+                    ServerId = setup.Status().ServerId,
+                    Message = "Configuration terminée."
+                });
+            }
+
+            case "setup.cancel":
+            {
+                if (!setup!.Cancel(ArgString(request, "setupId"), out var error))
+                    return Fail(request, ErrorCodes.SetupRejected, error);
+
+                return Ok(request, new { cancelled = true });
+            }
+
+            default:
+                return Fail(request, ErrorCodes.SetupRequired,
+                    "Le serveur doit être configuré avant toute autre opération.");
+        }
+    }
+
+    private static string? ArgString(IpcEnvelope request, string name) =>
+        request.Args?[name]?.GetValue<string>();
+
+    private static IpcReply Ok(IpcEnvelope request, object result) => new()
+    {
+        Id = request.Id,
+        Ok = true,
+        Result = JsonSerializer.SerializeToNode(result, IpcFraming.JsonOptions)
+    };
+
+    private static IpcReply Fail(IpcEnvelope request, string code, string? error) => new()
+    {
+        Id = request.Id, Ok = false, Code = code, Error = error
+    };
 
     private static async Task ReplyAsync(Stream stream, IpcReply reply, CancellationToken ct)
     {

@@ -1,0 +1,83 @@
+<Window x:Class="Ideal.Desktop.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IDEAL — Première configuration" Height="720" Width="640"
+        Background="{StaticResource SurfaceBrush}"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Bienvenue dans IDEAL" FontSize="28" FontWeight="SemiBold"
+                       Foreground="{StaticResource TextBrush}" />
+            <TextBlock Text="Cette étape crée la clé qui chiffre toute votre bibliothèque. Elle n'est effectuée qu'une fois."
+                       FontSize="13" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,20,0,0">
+            <StackPanel>
+                <!-- Step 1: owner passphrase -->
+                <StackPanel x:Name="Step1Panel">
+                    <Border Background="{StaticResource CardBrush}" CornerRadius="10" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Phrase de passe du propriétaire" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextBrush}" />
+                            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,14"
+                                       Text="Elle protège la clé de données et permet de restaurer une sauvegarde sur un autre PC. Choisissez une phrase longue dont vous vous souviendrez : elle ne peut pas être réinitialisée." />
+
+                            <TextBlock Text="Phrase de passe" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                            <PasswordBox x:Name="PassphraseBox" Margin="0,4,0,12" Padding="10,8" FontSize="14" />
+
+                            <TextBlock Text="Confirmation" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+                            <PasswordBox x:Name="PassphraseConfirmBox" Margin="0,4,0,12" Padding="10,8" FontSize="14" />
+
+                            <TextBlock Text="Au moins 12 caractères, 5 caractères différents, sans mot de passe courant."
+                                       FontSize="11" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,16" />
+
+                            <Button x:Name="CreateButton" Content="Créer la bibliothèque" Click="OnCreateClick"
+                                    Padding="18,9" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Step 2: recovery code, shown once and typed back -->
+                <StackPanel x:Name="Step2Panel" Visibility="Collapsed">
+                    <Border Background="{StaticResource CardBrush}" CornerRadius="10" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="Code de récupération" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextBrush}" />
+                            <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,12"
+                                       Text="Ce code remplace la phrase de passe si vous l'oubliez. Il n'est affiché qu'une seule fois. Notez-le sur papier et rangez-le hors du PC. Sans lui et sans la phrase de passe, les données sont définitivement irrécupérables." />
+
+                            <TextBox x:Name="RecoveryCodeBox" IsReadOnly="True" FontFamily="Consolas" FontSize="19"
+                                     Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextBrush}"
+                                     Padding="12" Margin="0,0,0,8" TextAlignment="Center" />
+
+                            <Button Content="Copier le code" Click="OnCopyClick" Padding="12,6"
+                                    HorizontalAlignment="Left" Margin="0,0,0,16" />
+
+                            <CheckBox x:Name="SavedCheck" Foreground="{StaticResource TextBrush}"
+                                      Content="J'ai noté le code de récupération." Margin="0,0,0,14" />
+
+                            <TextBlock Text="Saisissez le code pour confirmer que vous l'avez bien conservé"
+                                       Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                            <TextBox x:Name="ReentryBox" Margin="0,4,0,16" Padding="10,8" FontSize="14"
+                                     FontFamily="Consolas" />
+
+                            <Button x:Name="FinishButton" Content="Terminer la configuration" Click="OnFinishClick"
+                                    Padding="18,9" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}"
+                           FontSize="12" TextWrapping="Wrap" Margin="0,14,0,0" />
+                <TextBlock x:Name="ErrorText" Foreground="#F87171"
+                           FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

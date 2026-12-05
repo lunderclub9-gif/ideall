@@ -14,16 +14,29 @@
 | Pairing code | 9 chars, 32-symbol alphabet, SHA-256 salted hash, constant-time compare | `Ideal.Security.PairingCode` |
 | Local IPC | 32-byte random install token, constant-time compare | `Ideal.Server.IpcServer` |
 
-## Key hierarchy (spec v2 §7.2)
+## Key hierarchy (spec v2 §7.2) — implemented
 
 ```
-owner passphrase ──Argon2id──► KEK  ──► wraps DEK   (portable: works on any PC)
+owner passphrase ──Argon2id──► KEK  ──► wraps DEK   (portable: any PC)
 recovery code    ──Argon2id──► KEK2 ──► wraps DEK   (printed once, last resort)
-DPAPI (Phase 1)                    ──► wraps DEK   (unattended daily backups)
+DPAPI (machine)                  ──► wraps DEK   (unattended daily backups)
 DEK ──► AES-256-GCM for every blob, snapshot and manifest
 ```
 
-Proven in Phase 0: a backup restores into a **different directory using only the passphrase**, with no machine-bound state. Not yet implemented: the DPAPI wrap and the passphrase gate at service start — the data key is currently a `0600` file (`keys/dek.bin`).
+Stored in `keys/keyvault.bin` (version 2, named slots) plus `keys/update-signing.key` and
+`keys/update-signing.pub`. The file is written atomically (write-then-rename) and each
+slot is an independent wrap, so a damaged DPAPI slot does not touch the portable wraps.
+
+- **First run**: the service runs in setup mode until the owner chooses a passphrase and
+  types the recovery code back. Nothing is persisted before that confirmation.
+- **Unattended start**: the DEK is unwrapped with the machine protector (DPAPI on Windows).
+  Off Windows (CI) a 0600 key file stands in and is **not** an equivalent protection.
+- **Legacy adoption**: a Phase 0 `dek.bin` is adopted as the DEK, then deleted once wrapped.
+- **Phase 0 vaults** (two length-prefixed wraps) are still readable.
+- The passphrase can be changed later by re-wrapping the DEK; the library is never re-encrypted.
+
+Proven: a backup restores into a **different directory using only the passphrase**, with no
+machine-bound state.
 
 ## Enforced rules
 
@@ -35,11 +48,21 @@ Proven in Phase 0: a backup restores into a **different directory using only the
 - Backup containers are verified *before* any decryption or write; a safety copy precedes replacement.
 - No telemetry, no analytics, no phone-home. The only outbound request the product will make is the update check (Phase 7), disclosed with an on/off switch.
 
+## Known gaps (Phase 1)
+
+- **IPC token ACL**: the token sits in `%ProgramData%\IDEAL\keys\ipc.token` and inherits an
+  ACL that excludes `BUILTIN\Users`, so only the installing administrator can drive the
+  API today. Standard-user support needs an owner-SID-scoped token captured over the
+  setup pipe. Do not "fix" this by granting `Users` read on the data directory.
+- Real DPAPI unwrap, service-SID ACL resolution and SCM recovery are untested: Linux host.
+- Pairing is still the provisional probe certificate, not the SAS flow.
+
 ## Honest limits
 
 - A local administrator, or malware running as the service account, can read the data while IDEAL runs. At-rest encryption protects against stolen hardware and stolen backups, not a live privileged attacker.
 - Revocation cannot erase data already on an offline phone.
 - An unsigned Windows installer will still trigger SmartScreen warnings even though updates are Ed25519-verified (decision D-06).
+- If all three wraps are lost, the data is unrecoverable. Stated in French during onboarding.
 
 ## Repository hygiene
 

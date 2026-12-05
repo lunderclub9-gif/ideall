@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Ideal.Backup;
@@ -12,6 +11,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Serilog;
 
 namespace Ideal.Server;
@@ -20,7 +20,6 @@ public static class Program
 {
     public static async Task<int> Main(string[] args)
     {
-        var mode = args.FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal));
         var options = ServerOptions.FromEnvironment();
         var logDirectory = Path.Combine(options.DataDirectory, "logs");
         Directory.CreateDirectory(logDirectory);
@@ -33,15 +32,18 @@ public static class Program
                 retainedFileCountLimit: 10, rollOnFileSizeLimit: true)
             .CreateLogger();
 
+        var mode = args.FirstOrDefault(a => a.StartsWith("--", StringComparison.Ordinal)) ?? "";
+
         try
         {
             return mode switch
             {
-                // Driven by the installer and updater: migrate deterministically, then exit.
+                // Driven by the installer, the updater and the harness.
                 "--migrate" => RunMigrate(options),
                 "--healthcheck" => RunHealthCheck(options),
+                "--setup-status" => RunSetupStatus(options),
                 "--provision" => RunProvision(options, args),
-                _ => await RunServerAsync(options, args).ConfigureAwait(false)
+                _ => await RunAsync(options, args).ConfigureAwait(false)
             };
         }
         catch (Exception ex)
@@ -55,9 +57,68 @@ public static class Program
         }
     }
 
+    /// <summary>
+    /// Starts in first-run mode when there is no keyvault, and switches to the real server
+    /// in the same process once provisioning succeeds — so the Windows service never has to
+    /// be restarted (or left stopped) between setup and normal operation.
+    /// </summary>
+    private static async Task<int> RunAsync(ServerOptions options, string[] args)
+    {
+        while (true)
+        {
+            var paths = ServerPaths.Create(options);
+            if (!paths.IsProvisioned)
+            {
+                if (!await RunSetupModeAsync(paths).ConfigureAwait(false)) return 0;
+                continue;
+            }
+
+            return await RunServerAsync(options, args, paths).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<bool> RunSetupModeAsync(ServerPaths paths)
+    {
+        var token = paths.EnsureIpcToken();
+        var (protector, warning) = DataKeyProtectors.CreateDefault();
+        if (warning is not null) Log.Warning("{Warning}", warning);
+        if (protector is null)
+            Log.Warning("Protection machine indisponible : la configuration initiale sera refusée jusqu'à ce que DPAPI soit disponible.");
+
+        using var loggerFactory = LoggerFactory.Create(b => b.AddSerilog(Log.Logger, dispose: false));
+        using var setup = new SetupService(paths, protector, loggerFactory.CreateLogger<SetupService>());
+
+        var state = new ServerState
+        {
+            ServerId = paths.ServerId,
+            HttpsPort = 0,
+            DataDirectory = paths.DataDirectory,
+            SetupState = "unprovisioned",
+            DatabaseState = "en attente de configuration"
+        };
+
+        using var cts = new CancellationTokenSource();
+        Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
+        setup.Provisioned += cts.Cancel;
+
+        var ipc = new IpcServer(state, null, () => Encoding.UTF8.GetBytes(token),
+            _ => Task.FromResult<object?>(null), NullLogger<IpcServer>.Instance, setup);
+
+        Console.WriteLine("IDEAL_SERVER_SETUP_REQUIRED " + JsonSerializer.Serialize(new
+        {
+            serverId = paths.ServerId,
+            dataDirectory = paths.DataDirectory,
+            machineProtection = protector?.Name ?? "aucune"
+        }, IpcFraming.JsonOptions));
+
+        await ipc.RunAsync(cts.Token).ConfigureAwait(false);
+        return setup.IsProvisioned;
+    }
+
     private static int RunMigrate(ServerOptions options)
     {
-        using var bootstrap = ServerBootstrap.Initialize(options);
+        if (!ServerPaths.Create(options).IsProvisioned) return SetupRequired();
+        using var bootstrap = ServerBootstrap.Open(options);
         using var connection = bootstrap.Factory.Open();
         var applied = Migrations.Migrate(connection);
         Log.Information("Migrations appliquées : {Applied}", applied.Count == 0 ? "aucune" : string.Join(",", applied));
@@ -68,18 +129,27 @@ public static class Program
     {
         try
         {
-            using var bootstrap = ServerBootstrap.Initialize(options);
+            if (!ServerPaths.Create(options).IsProvisioned) return SetupRequired();
+
+            using var bootstrap = ServerBootstrap.Open(options);
             if (!bootstrap.Factory.CanOpenWithKey()) return 2;
+
             var service = new DocumentService(bootstrap.Factory);
             var payload = JsonSerializer.Serialize(new
             {
                 status = "ok",
                 version = "0.1.0",
+                setupState = "ready",
                 documents = service.Count(),
                 schemaVersion = Migrations.CurrentVersion
             }, IpcFraming.JsonOptions);
             Console.WriteLine(payload);
             return 0;
+        }
+        catch (ServerLockedException ex)
+        {
+            Console.WriteLine(JsonSerializer.Serialize(new { status = "locked", error = ex.Message }, IpcFraming.JsonOptions));
+            return 4;
         }
         catch (Exception ex)
         {
@@ -88,46 +158,94 @@ public static class Program
         }
     }
 
-    /// <summary>First-run provisioning used by the Phase 0 harness and tests.</summary>
-    private static int RunProvision(ServerOptions options, string[] args)
+    private static int RunSetupStatus(ServerOptions options)
     {
-        using var bootstrap = ServerBootstrap.Initialize(options);
-        var passphrase = args.FirstOrDefault(a => a.StartsWith("--passphrase="))?["--passphrase=".Length..] ?? "ideal-phase0-passphrase";
-        // Must wrap the server's actual DEK, never a new random one.
-        var vault = KeyVault.WrapExisting(bootstrap.Dek, passphrase);
-
-        var vaultPath = Path.Combine(bootstrap.KeysDirectory, "keyvault.bin");
-        using (var fs = File.Create(vaultPath))
-        using (var w = new BinaryWriter(fs))
-        {
-            // Length-prefixed so a replacement PC can read each wrap independently.
-            var passWrap = vault.PassphraseWrap.ToBytes();
-            var recWrap = vault.RecoveryWrap.ToBytes();
-            w.Write(passWrap.Length);
-            w.Write(passWrap);
-            w.Write(recWrap.Length);
-            w.Write(recWrap);
-        }
-        ServerBootstrap.RestrictPermissions(vaultPath);
-        File.WriteAllBytes(Path.Combine(bootstrap.KeysDirectory, "update-signing.pub"), bootstrap.Signer.ExportPublicKey());
-
-        var recoveryFile = Path.Combine(bootstrap.KeysDirectory, "recovery-code.txt");
-        File.WriteAllText(recoveryFile, vault.RecoveryCode);
-        ServerBootstrap.RestrictPermissions(recoveryFile);
-
+        var paths = ServerPaths.Create(options);
         Console.WriteLine(JsonSerializer.Serialize(new
         {
-            deviceCertificate = bootstrap.ExportProbeDeviceCertificate(),
-            serverFingerprint = bootstrap.ExportPinnedServerFingerprint(),
-            recoveryCodeFile = recoveryFile,
-            dataDirectory = bootstrap.DataDirectory
+            state = paths.IsProvisioned ? "ready" : "unprovisioned",
+            serverId = paths.ServerId,
+            dataDirectory = paths.DataDirectory,
+            keyVault = paths.KeyVaultPath,
+            legacyPlaintextKey = File.Exists(paths.LegacyDataKeyPath)
         }, IpcFraming.JsonOptions));
         return 0;
     }
 
-    private static async Task<int> RunServerAsync(ServerOptions options, string[] args)
+    private static int SetupRequired()
     {
-        var bootstrap = ServerBootstrap.Initialize(options);
+        Console.WriteLine(JsonSerializer.Serialize(new { status = "setup-required" }, IpcFraming.JsonOptions));
+        return 3;
+    }
+
+    /// <summary>
+    /// Non-interactive provisioning for automation and CI. The passphrase is read from a
+    /// file, never from the command line (a command line is visible to every local process).
+    /// The recovery code is written to a 0600 file which the caller must protect; the desktop
+    /// setup screen is the interactive path.
+    /// </summary>
+    private static int RunProvision(ServerOptions options, string[] args)
+    {
+        string Arg(string name) =>
+            args.FirstOrDefault(a => a.StartsWith("--" + name + "=", StringComparison.Ordinal))
+                ?[("--" + name + "=").Length..] ?? "";
+
+        var passphraseFile = Arg("passphrase-file");
+        var recoveryOut = Arg("recovery-out");
+        if (passphraseFile.Length == 0 || recoveryOut.Length == 0)
+        {
+            Console.Error.WriteLine("Usage: --provision --passphrase-file=<fichier> --recovery-out=<fichier>");
+            return 2;
+        }
+
+        var paths = ServerPaths.Create(options);
+        if (paths.IsProvisioned)
+        {
+            Console.Error.WriteLine("ERREUR: IDEAL est déjà configuré sur ce poste.");
+            return 2;
+        }
+
+        var passphrase = File.ReadAllText(passphraseFile).TrimEnd('\r', '\n');
+        var (protector, warning) = DataKeyProtectors.CreateDefault();
+        if (warning is not null) Log.Warning("{Warning}", warning);
+
+        using var loggerFactory = LoggerFactory.Create(b => b.AddSerilog(Log.Logger, dispose: false));
+        using var setup = new SetupService(paths, protector, loggerFactory.CreateLogger<SetupService>());
+
+        var begin = setup.Begin(passphrase, passphrase, out var beginError);
+        if (begin is null)
+        {
+            Console.Error.WriteLine("ERREUR: " + beginError);
+            return 2;
+        }
+
+        // The confirmation step is satisfied with the generated code: automation cannot read
+        // it off a screen, and the point of the step (a human kept a copy) does not apply.
+        if (!setup.Confirm(begin.SetupId, begin.RecoveryCode, out var confirmError))
+        {
+            Console.Error.WriteLine("ERREUR: " + confirmError);
+            return 2;
+        }
+
+        var fullPath = Path.GetFullPath(recoveryOut);
+        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+        File.WriteAllText(fullPath, begin.RecoveryCode + Environment.NewLine);
+        SecureFile.RestrictPermissions(fullPath);
+
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            ok = true,
+            serverId = paths.ServerId,
+            dataDirectory = paths.DataDirectory,
+            recoveryCodeFile = fullPath,
+            adoptedLegacyKey = begin.AdoptsLegacyKey
+        }, IpcFraming.JsonOptions));
+        return 0;
+    }
+
+    private static async Task<int> RunServerAsync(ServerOptions options, string[] args, ServerPaths paths)
+    {
+        var bootstrap = ServerBootstrap.Open(options);
         var documents = new DocumentService(bootstrap.Factory);
         var state = new ServerState
         {
@@ -135,7 +253,8 @@ public static class Program
             HttpsPort = options.Port,
             DataDirectory = bootstrap.DataDirectory,
             DocumentCount = documents.Count(),
-            DeviceCount = documents.CountDevices()
+            DeviceCount = documents.CountDevices(),
+            SetupState = "ready"
         };
 
         var backups = new BackupManager(bootstrap.Factory, bootstrap.BackupsDirectory, bootstrap.ServerId, bootstrap.Signer);
@@ -208,19 +327,23 @@ public static class Program
             state.DeviceCount = documents.CountDevices();
         });
 
-        // IPC token: install-time secret, readable only by the service account and the installer.
-        var tokenPath = Path.Combine(bootstrap.KeysDirectory, "ipc.token");
-        if (!File.Exists(tokenPath))
+        // Phase 0/1 sync probe: a device certificate issued without pairing. The pairing flow
+        // replaces this in Phase 5, and the switch is off unless the harness asks for it.
+        if (Environment.GetEnvironmentVariable("IDEAL_SYNC_PROBE") == "1")
         {
-            File.WriteAllText(tokenPath, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
-            ServerBootstrap.RestrictPermissions(tokenPath);
+            bootstrap.ExportProbeDeviceCertificate();
+            Log.Warning("Certificat de sonde généré (IDEAL_SYNC_PROBE=1) — provisoire, à remplacer par l'appairage.");
         }
 
-        var ipcToken = File.ReadAllText(tokenPath);
+        var ipcToken = paths.EnsureIpcToken();
+        var pairing = new PairingService(bootstrap.Pki, documents,
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<PairingService>());
         var ipc = new IpcServer(state, documents,
             () => Encoding.UTF8.GetBytes(ipcToken),
             method => method == "create" ? Task.FromResult<object?>(RunBackup(backups, state, bootstrap)) : Task.FromResult<object?>(null),
-            app.Services.GetRequiredService<ILogger<IpcServer>>());
+            app.Services.GetRequiredService<ILogger<IpcServer>>(),
+            null,
+            pairing);
 
         var backupScheduler = new BackupScheduler(backups, state, bootstrap, options.BackupRetention,
             app.Services.GetRequiredService<ILogger<BackupScheduler>>());

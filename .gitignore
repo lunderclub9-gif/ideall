@@ -14,3 +14,7 @@ artifacts/
 *.key
 *.token
 ideal.dev.env
+
+# Installer build output
+installer/publish/
+installer/bin/

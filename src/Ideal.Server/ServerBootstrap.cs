@@ -1,8 +1,7 @@
 using System.Security.Cryptography;
-using System.Text.Json;
-using Ideal.Contracts;
 using Ideal.Data;
 using Ideal.Security;
+using Serilog;
 
 namespace Ideal.Server;
 
@@ -31,104 +30,90 @@ public sealed class ServerOptions
     };
 }
 
+/// <summary>The vault exists but this machine cannot unwrap the data key.</summary>
+public sealed class ServerLockedException(string message) : Exception(message);
+
 /// <summary>
-/// Everything the process needs to run: data directory, database factory, PKI, signing key.
+/// Everything the provisioned process needs: data key, database factory, PKI, signing key.
 ///
-/// PHASE 0 KEY HANDLING — deliberately provisional: the DEK is a random 32-byte file
-/// protected by filesystem permissions only (0600 on Linux, ACL on Windows). The
-/// passphrase/recovery wraps of spec v2 §7.2 exist in Ideal.Security and are unit-tested,
-/// but wiring them to the first-run setup screen is Phase 1 work. This must not ship.
+/// Phase 1: the data key is ONLY ever obtained by unwrapping <c>keyvault.bin</c> with the
+/// machine protector (DPAPI on Windows). The Phase 0 plaintext <c>dek.bin</c> is gone; if a
+/// Phase 0 install still has one, setup adopts that key and deletes the file once wrapped.
 /// </summary>
 public sealed class ServerBootstrap : IDisposable
 {
-    public string DataDirectory { get; }
-    public string DatabasePath { get; }
-    public string KeysDirectory { get; }
-    public string BackupsDirectory { get; }
+    public ServerPaths Paths { get; }
+    public string DataDirectory => Paths.DataDirectory;
+    public string DatabasePath => Paths.DatabasePath;
+    public string KeysDirectory => Paths.KeysDirectory;
+    public string BackupsDirectory => Paths.BackupsDirectory;
     public byte[] Dek { get; }
     public DatabaseFactory Factory { get; }
     public LocalPki Pki { get; }
     public Ed25519Signer Signer { get; }
-    public string ServerId { get; }
+    public string ServerId => Paths.ServerId;
 
-    private ServerBootstrap(ServerOptions options, byte[] dek, LocalPki pki, Ed25519Signer signer)
+    private ServerBootstrap(ServerPaths paths, byte[] dek, LocalPki pki, Ed25519Signer signer)
     {
-        DataDirectory = options.DataDirectory;
-        DatabasePath = Path.Combine(options.DataDirectory, "data", "ideal.db");
-        KeysDirectory = Path.Combine(options.DataDirectory, "keys");
-        BackupsDirectory = Path.Combine(options.DataDirectory, "backups");
+        Paths = paths;
         Dek = dek;
-        Factory = new DatabaseFactory(DatabasePath, dek);
+        Factory = new DatabaseFactory(paths.DatabasePath, dek);
         Pki = pki;
         Signer = signer;
-        ServerId = LoadOrCreateServerId();
     }
 
-    public static ServerBootstrap Initialize(ServerOptions options)
+    public static ServerBootstrap Open(ServerOptions options)
     {
-        var dataDir = options.DataDirectory;
-        var keysDir = Path.Combine(dataDir, "keys");
-        var dbDir = Path.Combine(dataDir, "data");
-        var backups = Path.Combine(dataDir, "backups");
-        foreach (var dir in new[] { dataDir, keysDir, dbDir, backups })
-            Directory.CreateDirectory(dir);
+        var paths = ServerPaths.Create(options);
+        if (!paths.IsProvisioned)
+            throw new InvalidOperationException("IDEAL n'est pas configuré : le service doit démarrer en mode configuration.");
 
-        var dekPath = Path.Combine(keysDir, "dek.bin");
-        byte[] dek;
-        if (File.Exists(dekPath))
-        {
-            dek = File.ReadAllBytes(dekPath);
-            if (dek.Length != 32) throw new InvalidOperationException("Corrupt data key file.");
-        }
-        else
-        {
-            dek = RandomNumberGenerator.GetBytes(32);
-            File.WriteAllBytes(dekPath, dek);
-            RestrictPermissions(dekPath);
-        }
+        var vault = KeyVaultFile.Load(paths.KeyVaultPath);
+        var (protector, warning) = DataKeyProtectors.CreateDefault();
+        if (warning is not null) Log.Warning("{Warning}", warning);
+        if (protector is null)
+            throw new ServerLockedException("Aucune protection machine disponible pour déverrouiller la clé de données.");
 
-        var pkiDir = Path.Combine(keysDir, "pki");
+        var dek = vault.UnlockWithMachine(protector)
+                  ?? throw new ServerLockedException(
+                      "La clé de données ne peut pas être déverrouillée sur cette machine (DPAPI). Restaurez une sauvegarde ou utilisez le code de récupération.");
+
         LocalPki pki;
-        if (File.Exists(Path.Combine(pkiDir, "ca.pfx")))
+        if (File.Exists(Path.Combine(paths.PkiDirectory, "ca.pfx")))
         {
-            pki = LocalPki.Load(pkiDir);
+            pki = LocalPki.Load(paths.PkiDirectory);
         }
         else
         {
-            var serverId = Guid.NewGuid().ToString("N")[..12];
-            pki = LocalPki.Create(serverId);
-            pki.Save(pkiDir);
-            File.WriteAllText(Path.Combine(keysDir, "server-id.txt"), serverId);
+            // Restored data without the PKI (a partial backup): devices will have to re-pair.
+            Log.Warning("Autorité de certification absente : régénération. Les appareils déjà appairés devront se réappairer.");
+            pki = LocalPki.Create(paths.ServerId);
+            pki.Save(paths.PkiDirectory);
         }
 
-        var signerPath = Path.Combine(keysDir, "update-signing.key");
         Ed25519Signer signer;
-        if (File.Exists(signerPath))
+        if (File.Exists(paths.SigningKeyPath))
         {
-            signer = Ed25519Signer.FromSeed(File.ReadAllBytes(signerPath));
+            signer = Ed25519Signer.FromSeed(File.ReadAllBytes(paths.SigningKeyPath));
         }
         else
         {
             signer = Ed25519Signer.Create();
-            File.WriteAllBytes(signerPath, signer.ExportSeed());
-            RestrictPermissions(signerPath);
+            var seed = signer.ExportSeed();
+            File.WriteAllBytes(paths.SigningKeyPath, seed);
+            SecureFile.RestrictPermissions(paths.SigningKeyPath);
+            CryptographicOperations.ZeroMemory(seed);
         }
 
-        var bootstrap = new ServerBootstrap(options, dek, pki, signer);
+        if (!File.Exists(paths.SigningPublicKeyPath))
+            File.WriteAllBytes(paths.SigningPublicKeyPath, signer.ExportPublicKey());
+
+        var bootstrap = new ServerBootstrap(paths, dek, pki, signer);
         Migrations.Migrate(bootstrap.Factory);
         return bootstrap;
     }
 
-    private string LoadOrCreateServerId()
-    {
-        var path = Path.Combine(KeysDirectory, "server-id.txt");
-        if (File.Exists(path)) return File.ReadAllText(path).Trim();
-        var id = Guid.NewGuid().ToString("N")[..12];
-        File.WriteAllText(path, id);
-        return id;
-    }
-
-    /// <summary>Exports a device certificate + key so the Phase 0 sync probe can present mTLS.</summary>
+    /// <summary>Exports a device certificate + key so the sync probe can present mTLS. Phase 5 replaces this with the pairing flow.</summary>
     public string ExportProbeDeviceCertificate(string deviceId = "probe-device-0001")
     {
         var path = Path.Combine(KeysDirectory, "probe-device.pfx");
@@ -136,25 +121,17 @@ public sealed class ServerBootstrap : IDisposable
         {
             using var cert = Pki.IssueDeviceCertificate(deviceId, "Sonde de synchronisation");
             File.WriteAllBytes(path, cert.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Pfx));
-            RestrictPermissions(path);
+            SecureFile.RestrictPermissions(path);
         }
+
         return path;
     }
 
     public string ExportPinnedServerFingerprint() => LocalPki.Fingerprint(Pki.Server);
-
-    public static void RestrictPermissions(string path)
-    {
-        if (OperatingSystem.IsWindows()) return;
-        try { File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
-        catch (IOException) { }
-    }
 
     public void Dispose()
     {
         Signer.Dispose();
         CryptographicOperations.ZeroMemory(Dek);
     }
-
-    public string StatusJson(ServerStatusDto status) => JsonSerializer.Serialize(status, IpcFraming.JsonOptions);
 }

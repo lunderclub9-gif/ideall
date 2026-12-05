@@ -1,0 +1,99 @@
+# IDEAL — Windows installer (Phase 1)
+
+Per-machine MSI built with **WiX Toolset v5** (`Ideal.Installer.wixproj`, `Package.wxs`).
+It installs three executables, registers the Windows service, creates the data directory
+with least-privilege ACLs, adds the LAN firewall rule and a Start-menu shortcut.
+
+## Build
+
+On a Windows 11 machine with the .NET 10 SDK:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 0.1.0
+# → installer\bin\Release\IDEAL-0.1.0.msi
+```
+
+The script publishes `Ideal.Server`, `Ideal.Desktop` and `Ideal.Tray` framework-dependent
+for `win-x64` into `installer\publish\win-x64`, then compiles the MSI. The **.NET 10
+Desktop Runtime** is a prerequisite on the target PC (the MSI does not bundle it).
+
+`installer\publish\` and `installer\bin\` are build output and are not committed.
+
+### Linux build hosts
+
+The payload can be published from Linux (`dotnet publish -r win-x64` works and was
+verified), but **WiX refuses to run off Windows**:
+
+```
+wix.exe : warning WIX0000: The WiX Toolset only supports Windows.
+```
+
+So the MSI itself can only be produced and tested on Windows. This host could not build
+it, and nothing in this file claims the MSI installs or runs.
+
+## What the MSI does
+
+| Action | Detail |
+|---|---|
+| Files | `C:\Program Files\IDEAL\app\` (harvested from the publish folder; the server exe is authored explicitly) |
+| Service | `IDEALServer`, display name « IDEAL — Serveur central », **Automatic (Delayed Start)**, account `NT SERVICE\IDEALServer` (virtual account, not LocalSystem, not a user) |
+| Recovery | SCM restarts after 60 s, 120 s, 300 s; failure counter reset after 1 day |
+| Data directory | `C:\ProgramData\IDEAL` created with full control for SYSTEM, Administrators and `NT SERVICE\IDEALServer`. **No `Users` ACE** (see the token note below) |
+| Firewall | inbound TCP 8443, **Private profile only**, created at install; failures ignored so a locked-down policy cannot break the install |
+| Shortcut | Start menu → IDEAL (`Ideal.Desktop.exe`) |
+| Autostart | tray registered in `HKCU\...\Run` by the desktop on first launch (spec §10.1), not by the MSI |
+| Uninstall | removes program files, shortcut and service; **never** `%ProgramData%\IDEAL` |
+| Repair | re-registers the service, reintroduces files and the firewall rule; data untouched |
+
+### Deliberate deviations from spec v2 §10.1
+
+1. **Flat application directory**, not `app\<version>\` + a `current` junction. Versioned
+   folders exist for the two-stage updater (Phase 7); a junction created by an MSI custom
+   action is more risk than value before that updater exists.
+2. **No install-time `--migrate`.** The database key only exists after first-run setup, so
+   the service migrates at start, before it opens any port (spec §5.6 requires exactly
+   that ordering).
+3. **No UI sequence.** The MSI is silent/basic-UI friendly; the product's onboarding is the
+   first-run setup window, which is where French copy belongs.
+
+## First run, after the MSI
+
+1. The service starts automatically, finds no `keyvault.bin`, and runs in **setup mode**:
+   IPC only (`setup.status`, `setup.begin`, `setup.confirm`, `setup.cancel`), no HTTPS
+   listener, no document access, no plaintext data key.
+2. Opening IDEAL shows the setup window: owner passphrase → recovery code shown once →
+   the code must be typed back. Nothing is written before that confirmation.
+3. On success the vault is written (passphrase wrap, recovery wrap, DPAPI machine wrap) and
+   the same process starts the real server — the service never has to be restarted.
+
+## Known limitations / release blockers
+
+- **Standard-user IPC token.** The install token lives in
+  `%ProgramData%\IDEAL\keys\ipc.token`, which inherits the data-directory ACL: SYSTEM,
+  Administrators and the service account. A desktop running as a standard user therefore
+  cannot read it, so today the desktop works for the installing administrator only. The
+  fix (Phase 1 follow-up) is to scope the token ACL to the owner SID captured over the
+  setup pipe, and issue a per-user token. Do not "solve" it by granting `Users` read on
+  the data directory: that would let any local account drive the API.
+- **Virtual-account ACL ordering.** `util:PermissionEx User="NT SERVICE\IDEALServer"`
+  requires the service SID to exist. The ACL component is ordered after the service
+  component; if a machine still fails this step, the fallback is a deferred `icacls`
+  custom action. Not verified on Windows.
+- **Firewall rule at install.** Spec §10.1 says the rule is added when the owner enables
+  LAN access, defaulting to Private. This MSI creates the Private rule immediately and has
+  no in-app toggle yet.
+- **No signature.** The MSI is unsigned (D-06: Ed25519 for updates, SmartScreen warning
+  accepted), so Windows shows an unknown-publisher prompt.
+
+## Verification checklist (must be run on Windows 11)
+
+- [ ] `msiexec /i IDEAL-0.1.0.msi` on a clean VM; app files under `C:\Program Files\IDEAL\app`
+- [ ] `sc query IDEALServer` → `RUNNING`, start type Automatic (Delayed)
+- [ ] `%ProgramData%\IDEAL` ACL contains SYSTEM, Administrators, `NT SERVICE\IDEALServer`
+      and **not** `Users`
+- [ ] reboot → service running with no user logged in; `netsh advfirewall firewall show rule name="IDEAL Server (réseau local)"`
+- [ ] first-run setup completes; `keys\keyvault.bin` exists, `keys\dek.bin` does not
+- [ ] kill `Ideal.Server.exe` → SCM restarts it; data intact
+- [ ] uninstall → program files and service gone, `%ProgramData%\IDEAL` and the database kept
+- [ ] reinstall → existing library opens with the same passphrase, no re-pairing
+- [ ] measured service RSS on a 4 GB VM

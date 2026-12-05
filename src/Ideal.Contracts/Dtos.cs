@@ -41,6 +41,38 @@ public sealed class ServerStatusDto
     public long LastBackupAtUtc { get; set; }
     public string LastBackupState { get; set; } = "aucune";
     public bool RemoteAccessConfigured { get; set; }
+
+    /// <summary>unprovisioned | pending | ready — see SetupStatusDto.</summary>
+    public string SetupState { get; set; } = "ready";
+}
+
+// ---------- First-run setup ----------
+
+public sealed class SetupStatusDto
+{
+    /// <summary>unprovisioned | pending | ready</summary>
+    public string State { get; set; } = "unprovisioned";
+    public string ServerId { get; set; } = "";
+    public string DataDirectory { get; set; } = "";
+    public bool MachineProtectionAvailable { get; set; }
+    public string MachineProtection { get; set; } = "aucune";
+    public bool PendingSetup { get; set; }
+}
+
+public sealed class SetupBeginResultDto
+{
+    public string SetupId { get; set; } = "";
+
+    /// <summary>Shown exactly once. Only the wrapped form is ever stored.</summary>
+    public string RecoveryCode { get; set; } = "";
+    public bool AdoptsLegacyKey { get; set; }
+}
+
+public sealed class SetupConfirmResultDto
+{
+    public bool Ok { get; set; }
+    public string ServerId { get; set; } = "";
+    public string Message { get; set; } = "";
 }
 
 // ---------- Documents ----------
@@ -145,4 +177,24 @@ public sealed class RestoreResultDto
     public string? BackupFile { get; set; }
     public string? SafetyCopyPath { get; set; }
     public string? Message { get; set; }
+}
+
+
+// ---------- Pairing ----------
+
+public sealed class PairingBeginResultDto
+{
+    public string PairingId { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string ShortAuthenticationString { get; set; } = "";
+    public long ExpiresAtUtc { get; set; }
+}
+
+public sealed class PairingClaimResultDto
+{
+    public bool Ok { get; set; }
+    public string DeviceId { get; set; } = "";
+    public string ShortAuthenticationString { get; set; } = "";
+    public string CertificatePfxBase64 { get; set; } = "";
+    public string Message { get; set; } = "";
 }

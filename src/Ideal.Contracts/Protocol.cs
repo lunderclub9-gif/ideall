@@ -35,5 +35,13 @@ public static class ErrorCodes
     public const string Validation = "E-DATA-0002";
     public const string BackupFailed = "E-BKP-0001";
     public const string RestoreFailed = "E-BKP-0002";
+    public const string SetupRequired = "E-SETUP-0001";
+    public const string SetupAlreadyDone = "E-SETUP-0002";
+    public const string SetupPending = "E-SETUP-0003";
+    public const string SetupRejected = "E-SETUP-0004";
+    public const string SetupExpired = "E-SETUP-0005";
+    public const string PairingRejected = "E-PAIR-0001";
+    public const string PairingExpired = "E-PAIR-0002";
+    public const string PairingLockedOut = "E-PAIR-0003";
     public const string Internal = "E-SRV-0500";
 }

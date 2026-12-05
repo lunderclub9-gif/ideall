@@ -260,6 +260,20 @@ public sealed class DocumentService(DatabaseFactory factory)
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
+    public void RegisterDevice(string id, string name, string fingerprint, string appVersion = "")
+    {
+        using var c = factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "INSERT OR REPLACE INTO device(id, name, fingerprint, status, paired_at, app_version) " +
+                          "VALUES ($id, $name, $fingerprint, 'active', $now, $ver);";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$name", string.IsNullOrWhiteSpace(name) ? "Appareil" : name.Trim());
+        cmd.Parameters.AddWithValue("$fingerprint", fingerprint);
+        cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        cmd.Parameters.AddWithValue("$ver", appVersion ?? "");
+        cmd.ExecuteNonQuery();
+    }
+
     public static DocumentDto ToDto(DocumentRecord? rec) => rec is null ? new DocumentDto() : new DocumentDto
     {
         Id = rec.Id,

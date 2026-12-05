@@ -31,6 +31,9 @@ public static class Program
                 "echo" => await EchoAsync(args).ConfigureAwait(false),
                 "sync-probe" => await SyncProbeAsync(args).ConfigureAwait(false),
                 "restore" => Restore(args),
+                "setup-status" => await SetupStatusAsync().ConfigureAwait(false),
+                "setup-begin" => await SetupBeginAsync(args).ConfigureAwait(false),
+                "setup-confirm" => await SetupConfirmAsync(args).ConfigureAwait(false),
                 "selftest-crypto" => SelfTestCrypto(),
                 _ => Usage()
             };
@@ -51,6 +54,9 @@ public static class Program
               backup                     Crée une sauvegarde via IPC
               echo <texte>               Test de l'IPC
               sync-probe <pfx> <pin> [baseUrl]   Aller-retour TLS complet
+              setup-status               État de la configuration initiale (IPC)
+              setup-begin <fichier-phrase> <fichier-code>   Prépare la configuration
+              setup-confirm <setupId> <fichier-code>        Confirme le code de récupération
               selftest-crypto            Vérifie chiffrement base + sauvegarde + signature
             """);
         return 0;
@@ -210,6 +216,81 @@ public static class Program
         return failures == 0 ? 0 : 1;
     }
 
+    private static async Task<int> SetupStatusAsync()
+    {
+        using var client = new IpcClient();
+        await client.ConnectAsync(3000);
+        var reply = await client.CallAsync("setup.status");
+        if (!reply.Ok)
+        {
+            Console.Error.WriteLine("ERREUR: " + reply.Error);
+            return 1;
+        }
+
+        Console.WriteLine(reply.Result?.ToJsonString(new JsonSerializerOptions(IpcFraming.JsonOptions) { WriteIndented = true }) ?? "{}");
+        return 0;
+    }
+
+    /// <summary>Passphrase from a 0600 file, never from the command line.</summary>
+    private static async Task<int> SetupBeginAsync(string[] args)
+    {
+        if (args.Length < 3) return Usage();
+
+        var passphrase = File.ReadAllText(args[1]).TrimEnd('\r', '\n');
+        var recoveryOut = args[2];
+
+        using var client = new IpcClient();
+        await client.ConnectAsync(5000);
+        var reply = await client.CallAsync("setup.begin", new JsonObject
+        {
+            ["passphrase"] = passphrase,
+            ["confirmation"] = passphrase
+        });
+
+        if (!reply.Ok || reply.Result is null)
+        {
+            Console.Error.WriteLine("ERREUR: " + reply.Error);
+            return 1;
+        }
+
+        var result = reply.Result.Deserialize<SetupBeginResultDto>(IpcFraming.JsonOptions)!;
+        File.WriteAllText(recoveryOut, result.RecoveryCode + Environment.NewLine);
+        Ideal.Security.SecureFile.RestrictPermissions(recoveryOut);
+
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            setupId = result.SetupId,
+            recoveryCodeFile = recoveryOut,
+            adoptsLegacyKey = result.AdoptsLegacyKey
+        }, IpcFraming.JsonOptions));
+        return 0;
+    }
+
+    private static async Task<int> SetupConfirmAsync(string[] args)
+    {
+        if (args.Length < 3) return Usage();
+
+        var setupId = args[1];
+        var code = File.ReadAllText(args[2]).Trim();
+
+        using var client = new IpcClient();
+        await client.ConnectAsync(5000);
+        var reply = await client.CallAsync("setup.confirm", new JsonObject
+        {
+            ["setupId"] = setupId,
+            ["code"] = code
+        });
+
+        if (!reply.Ok)
+        {
+            Console.Error.WriteLine("ERREUR: " + reply.Error);
+            return 1;
+        }
+
+        Console.WriteLine(reply.Result?.ToJsonString(IpcFraming.JsonOptions) ?? "{}");
+        return 0;
+    }
+
     /// <summary>
     /// Replacement-PC restore: opens a backup using ONLY the passphrase from keyvault.bin,
     /// exactly as a new machine would (no DPAPI, no old machine state).
@@ -229,12 +310,10 @@ public static class Program
         if (backup.Length == 0 || dataDir.Length == 0 || vaultPath.Length == 0 || passphrase.Length == 0)
             return Usage();
 
-        using var ms = new MemoryStream(File.ReadAllBytes(vaultPath));
-        using var reader = new BinaryReader(ms);
-        var passWrap = Ideal.Security.WrappedKey.FromBytes(reader.ReadBytes(reader.ReadInt32()));
-        var recWrap = Ideal.Security.WrappedKey.FromBytes(reader.ReadBytes(reader.ReadInt32()));
-
-        var dek = Ideal.Security.KeyVault.Unlock(passWrap, recWrap, passphrase);
+        // A replacement PC reads the same versioned vault the server writes: slot-based, so
+        // the passphrase wrap is found even when a machine or recovery slot sits beside it.
+        var vault = Ideal.Security.KeyVaultFile.Load(vaultPath);
+        var dek = vault.UnlockWithPassphrase(passphrase) ?? vault.UnlockWithRecovery(passphrase);
         if (dek is null)
         {
             Console.Error.WriteLine("ERREUR: phrase de passe incorrecte.");

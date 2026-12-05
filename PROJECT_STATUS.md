@@ -1,36 +1,58 @@
 # IDEAL — Project Status
 
 **Last updated:** 2026-12-05
-**Current phase:** Phase 0 (risk spike) — executed, gate **conditional GO**
+**Current phase:** Phase 1 (foundation) — in progress
 **Specification:** `docs/IDEAL_Master_Project_Specification_v2_EN.md` (v2.0)
 **Audit:** artifact “IDEAL — Technical Audit & Architecture Recommendations” (companion to the spec)
+
+## Owner decisions applied
+
+| Decision | Answer used | Consequence |
+|---|---|---|
+| D-01 remote access | capability matrix: LAN + IPv6/port-forward wizard, no free relay | no relay work planned; firewall rule limited to the Private profile |
+| D-02 single writer | accepted | desktop has no database reference at all; all writes go through IPC |
+| D-04 passphrase + recovery code | mandatory at first run, DPAPI wrap for unattended start | implemented this session |
+| D-10 stack | .NET 10 LTS + WPF, Kotlin/Compose for Android | unchanged |
 
 ## Overall
 
 | Area | Status |
 |---|---|
-| Specification v2 | Complete, awaiting owner decisions D-01 … D-13 |
-| Phase 0 spike | Implemented and measured (see `docs/PHASE0_RESULTS.md`) |
-| Phase 1 (foundation) | **Not started** — blocked on owner decisions D-01, D-02, D-04, D-10 |
-| Feature work | **Not started** (out of Phase 0 scope by instruction) |
+| Specification v2 | Complete |
+| Phase 0 spike | Complete — gate conditional GO (`docs/PHASE0_RESULTS.md`) |
+| Phase 1 — first-run security + installer sources | **Implemented, verified on Linux** |
+| Phase 1 — MSI on Windows, SCM, DPAPI, WPF at runtime | **Not verified** (Linux host) |
+| Phase 1 — `.resx` French extraction, CI pipeline | Not started |
+| Feature work (Phase 2+) | Not started |
 
-## What exists and works (verified on Linux)
+## What works, verified on Linux
 
-- .NET 10 solution, 10 projects, clean build including WPF and WinForms (compile-verified).
-- SQLCipher encryption at rest, forward-only migrations, server-assigned change sequence, per-record revisions.
-- Named-pipe IPC with token authentication, used by CLI and referenced by desktop/tray.
+- .NET 10 solution, 10 projects + tests; WPF/WinForms compile-verified.
+- SQLCipher encryption at rest; forward-only migrations; server-assigned sequence; per-record revisions.
 - mTLS sync: handshake, push, pull, idempotent replay, conflict refusal, anonymous 401.
-- Encrypted, Ed25519-signed backup container; verify; retention; restore into a different data directory using only the owner passphrase.
-- 28/28 automated tests.
+- Encrypted, Ed25519-signed backups; verify; retention; restore into a different directory with only the owner passphrase.
+- **First-run setup** (new): unprovisioned install runs a setup-only IPC surface; passphrase policy; recovery code shown once and typed back; vault written only on confirmation; service switches to normal mode **in the same process**.
+- **Key hierarchy** (new): versioned `keyvault.bin` with passphrase, recovery and machine (DPAPI) slots; atomic write; Phase 0 `dek.bin` adopted then deleted; Phase 0 vault format still readable.
+- **Least privilege**: no plaintext data key on disk after setup; data key only obtained by unwrapping the vault.
+- **Installer sources** (new): WiX v5 MSI with service registration (virtual account, delayed auto-start, SCM recovery), data-directory ACLs, Private-profile firewall rule, Start-menu shortcut, uninstall that keeps data.
+- **Phase 1 end-to-end**: `scripts/phase1-verify.sh` → `PHASE1_VERIFY_PASS`.
+- 38/38 automated tests.
 
 ## What is NOT verified
 
-Windows service registration and reboot/logoff survival · Windows firewall rule · tray autostart and toasts · DPAPI key wrap · WPF UI at runtime · Windows RSS · Android client.
+MSI build/install (WiX refuses to run off Windows) · SCM registration, resume after reboot/logoff · real DPAPI unwrap at service start · data-directory ACLs and service-SID resolution · firewall rule · tray autostart and toasts · WPF setup window and main shell at runtime · Windows RSS.
 
-## Known technical debt (deliberate, Phase 0 only)
+## Known limitations (must be closed before shipping)
 
-Data key stored as a permissions-protected file (no passphrase/DPAPI wrap at service start) · probe device certificate instead of the pairing flow · no blob transfer · French strings as literals (no `.resx`, no CI gate) · no conflict-resolution UI · no field-level merge.
+- **Standard-user IPC token**: the token inherits an ACL that excludes `Users`, so only the installing administrator's desktop can connect today. Fix: owner-SID-scoped token captured over the setup pipe.
+- Probe device certificate instead of the pairing flow (pairing UI is Phase 1 remainder).
+- No blob transfer, no conflict UI, no field-level merge.
+- French strings are literals; no `.resx` and no CI gate yet.
+- Installer is unsigned; no UI sequence; flat `app\` directory until the Phase 7 updater.
 
-## Next recommended action
+## Next actions
 
-Owner answers **D-01, D-02, D-04, D-10** (and confirms D-06/D-07 if unchanged), then Phase 1 begins: MSI + service registration, first-run setup with passphrase and recovery code, DPAPI wrap, pairing flow with SAS, `.resx` extraction, CI pipeline with the end-to-end restore test.
+1. Build/install the MSI on a clean Windows 11 machine; run the checklist in `installer/README.md`.
+2. Scope the IPC token to the owner SID (standard-user support).
+3. Pairing code + SAS flow over IPC, replacing the probe certificate.
+4. `.resx` extraction with the “no string literals” CI gate; CI runs `phase1-verify.sh`.

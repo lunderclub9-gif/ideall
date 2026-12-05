@@ -5,14 +5,16 @@
 ```bash
 dotnet build Ideal.slnx
 dotnet test tests/Ideal.Tests/Ideal.Tests.csproj
-bash scripts/phase0-verify.sh        # end-to-end: IPC, mTLS sync, backup, restore, memory
+bash scripts/phase1-verify.sh   # end-to-end: setup, IPC, mTLS sync, backup, restore
 ```
 
 Host setup (Linux): `curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0 --install-dir "$HOME/.dotnet"`.
+`scripts/phase0-verify.sh` now forwards to the Phase 1 script (the Phase 0 provisioning
+interface was replaced).
 
 Tests are serialised (`DisableTestParallelization`) because the IPC tests bind a fixed pipe name and mutate `IDEAL_DATA_DIR`.
 
-## Current coverage (28 tests)
+## Current coverage (38 tests)
 
 | File | Proves |
 |---|---|
@@ -22,19 +24,35 @@ Tests are serialised (`DisableTestParallelization`) because the IPC tests bind a
 | `SyncTests` | rev starts at 1, `seq` increases, replay is idempotent, stale `baseRev` creates a conflict and preserves the server value, pull ordering + cursor + `hasMore`, delete tombstone, missing fields rejected |
 | `BackupTests` | backup verified and restorable, no title leakage in the container, tamper refused, wrong key refused, retention pruning |
 | `IpcTests` | token auth, status and document listing over the real pipe, wrong token refused, unknown method returns a code |
+| `SetupTests` (new) | vault round-trips all three slots; recovery code accepted with spaces/lower case; Phase 0 two-wrap format still readable; tampering a DPAPI slot leaves the portable wraps usable; passphrase policy; machine protection required; nothing written before confirmation; wrong code and lockout; second setup refused; Phase 0 `dek.bin` adopted then deleted; setup-mode IPC serves `setup.*` and refuses data methods |
 
-## End-to-end (`scripts/phase0-verify.sh`)
+## End-to-end (`scripts/phase1-verify.sh`)
 
-Provision → start server → IPC status → mTLS sync-probe (11 assertions) → backup over IPC → restore into a separate data directory with passphrase only → memory read → shutdown.
+1. `--setup-status` reports `unprovisioned`.
+2. Service starts in setup mode (`IDEAL_SERVER_SETUP_REQUIRED`).
+3. `document.list` is refused with `E-SETUP-0001`.
+4. Setup over IPC: `setup-begin` (passphrase file, 0600) → recovery code written to a 0600 file → `setup-confirm`.
+5. The same process starts the real server (`IDEAL_SERVER_READY`).
+6. `keys/dek.bin` is absent and `keyvault.bin` is present.
+7. mTLS sync-probe: 11 assertions.
+8. Encrypted backup over IPC, verified.
+9. Restore into a separate directory using only the passphrase.
 
-**Why this script exists:** bug B-4 (provisioning wrapped a fresh random DEK) passed all 27 unit tests and was only caught by the end-to-end restore. The restore must be exercised on every release.
+Off Windows, DPAPI is replaced by `IDEAL_MACHINE_KEY_FILE` (a 0600 key file) — a prototype
+that exercises the vault wiring, **not** an equivalent protection. `IDEAL_SYNC_PROBE=1`
+issues the provisional probe device certificate.
+
+**Why an end-to-end script exists:** bug B-4 (provisioning wrapped a fresh random DEK)
+passed all unit tests and was caught only by an end-to-end restore. The restore runs on
+every release.
 
 ## Not covered here (requires real hardware)
 
-- Windows: MSI install, SCM service registration, reboot and logoff survival, recovery actions, firewall rule, tray autostart, toast notifications, DPAPI, actual RSS.
-- WPF and tray runtime behaviour.
+- Windows: MSI build/install, SCM registration, reboot and logoff survival, recovery
+  actions, firewall rule, data-directory ACLs, **real DPAPI**, tray autostart, toasts, RSS.
+- WPF setup window and main shell at runtime.
 - Android: pairing on device, exact-alarm permission flow, reboot rescheduling, background sync limits.
 
 ## Planned for later phases
 
-FsCheck properties over merge/convergence; a sync simulator with 2–5 virtual devices and randomised disconnects; chaos tests (kill service mid-write, disk full, corrupt DB header); upgrade tests N-1 → N and N-2 → N; French string audit in CI.
+FsCheck properties over merge/convergence; a sync simulator with 2–5 virtual devices and randomised disconnects; chaos tests (kill service mid-write, disk full, corrupt DB header); upgrade tests N-1 → N and N-2 → N; French string audit in CI; restore-verify on a scheduled basis (Phase 6).

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  IDEAL — per-machine MSI (spec v2 §10.1).
+
+  Build (Windows):   installer\build-msi.ps1
+  The payload is published first into installer\publish\win-x64 and harvested below.
+
+  Deliberate Phase 1 choices, recorded in installer/README.md:
+  * the service runs as the virtual account NT SERVICE\IDEALServer, not LocalSystem;
+  * %ProgramData%\IDEAL is created with inheritable ACLs and is NEVER removed by uninstall;
+  * the firewall rule opens TCP 8443 on the Private profile only;
+  * no migration custom action: the database key only exists after first-run setup, so the
+    service migrates at start (before it opens any port).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fire="http://wixtoolset.org/schemas/v4/wxs/firewall">
+
+  <Package Name="IDEAL" Manufacturer="IDEAL"
+           Version="$(var.Version)"
+           UpgradeCode="8C3B5D1E-6F2A-4B7C-9E10-2D4A6B8C0F31"
+           Language="1036"
+           Scope="perMachine"
+           InstallerVersion="500"
+           Compressed="yes">
+
+    <SummaryInformation Description="IDEAL — Gestion documentaire locale" />
+
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente d'IDEAL est déjà installée."
+                  Schedule="afterInstallValidate" />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Feature Id="Main" Title="IDEAL" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="HarvestedFiles" />
+      <ComponentRef Id="ServerService" />
+      <ComponentRef Id="DataDirectory" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="InstallRegistry" />
+    </Feature>
+
+    <!-- ===== application files ===== -->
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLROOT" Name="IDEAL">
+        <Directory Id="APPDIR" Name="app" />
+      </Directory>
+    </StandardDirectory>
+
+    <!--
+      Everything published, except the server executable: a service file needs hand-written
+      authoring (ServiceInstall/ServiceControl), so it is excluded here and listed below.
+    -->
+    <ComponentGroup Id="HarvestedFiles" Directory="APPDIR">
+      <Files Include="$(var.PublishDir)**">
+        <Exclude Files="$(var.PublishDir)Ideal.Server.exe" />
+        <Exclude Files="$(var.PublishDir)**\*.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="ServerService" Directory="APPDIR"
+               Guid="4A2F7C61-9E3B-4D58-A1C7-6B0E9F2D3A84">
+      <File Id="ServerExe" Source="$(var.PublishDir)Ideal.Server.exe" KeyPath="yes" />
+
+      <ServiceInstall Id="IdealServerInstall"
+                      Name="IDEALServer"
+                      DisplayName="IDEAL — Serveur central"
+                      Description="Gestion documentaire locale IDEAL : base chiffrée, synchronisation et sauvegardes."
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Account="NT SERVICE\IDEALServer" />
+
+      <!-- Automatic (Delayed Start) + SCM recovery: 60 s, 120 s, 300 s, reset after a day. -->
+      <util:ServiceConfig Id="IdealServerConfig"
+                          DelayedAutoStart="yes"
+                          OnInstall="yes" OnReinstall="yes"
+                          FirstFailureActionType="restart"
+                          SecondFailureActionType="restart"
+                          ThirdFailureActionType="restart"
+                          RestartServiceDelayInSeconds="60"
+                          ResetPeriodInDays="1" />
+
+      <ServiceControl Id="IdealServerControl" Name="IDEALServer"
+                      Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <!-- ===== data directory: created once, never deleted by uninstall ===== -->
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATADIR" Name="IDEAL" />
+    </StandardDirectory>
+
+    <Component Id="DataDirectory" Directory="DATADIR"
+               Guid="7D5B1E90-2C48-4F36-8B79-E4A1C6029D53">
+      <CreateFolder>
+        <!--
+          Well-known SIDs so the ACL is identical on a French or English Windows.
+          No ACE for BUILTIN\Users: the IPC token lives under this directory, and granting
+          Users read would let any local account drive the API. Least privilege wins; the
+          standard-user token question is tracked in installer/README.md.
+        -->
+        <util:PermissionEx User="S-1-5-18" GenericAll="yes" />
+        <util:PermissionEx User="S-1-5-32-544" GenericAll="yes" />
+        <util:PermissionEx User="NT SERVICE\IDEALServer" GenericAll="yes" />
+      </CreateFolder>
+
+      <RegistryValue Root="HKLM" Key="Software\IDEAL" Name="DataDirectory"
+                     Type="string" Value="[DATADIR]" KeyPath="yes" />
+
+      <!-- LAN access, Private profile only (spec v2 §10.1, §7.4). -->
+      <fire:FirewallException Id="IdealFirewall"
+                              Name="IDEAL Server (réseau local)"
+                              Port="8443" Protocol="tcp"
+                              Profile="private" Scope="any"
+                              IgnoreFailure="yes" />
+    </Component>
+
+    <!-- ===== shortcuts and install registry ===== -->
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="AppMenuFolder" Name="IDEAL" />
+    </StandardDirectory>
+
+    <Component Id="StartMenuShortcut" Directory="AppMenuFolder"
+               Guid="B3E6A2D7-5F19-42C8-9E64-1D807A3B5C26">
+      <Shortcut Id="DesktopShortcut" Name="IDEAL"
+                Description="IDEAL — Gestion documentaire"
+                Target="[APPDIR]Ideal.Desktop.exe"
+                WorkingDirectory="APPDIR" />
+      <RemoveFolder Id="RemoveAppMenuFolder" Directory="AppMenuFolder" On="uninstall" />
+      <RegistryValue Root="HKLM" Key="Software\IDEAL" Name="MenuShortcut"
+                     Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="InstallRegistry" Directory="APPDIR"
+               Guid="C1A94B38-6E27-4D05-8F3A-2B75E9C1046D">
+      <RegistryValue Root="HKLM" Key="Software\IDEAL" Name="InstallDir"
+                     Type="string" Value="[APPDIR]" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="Software\IDEAL" Name="Version"
+                     Type="string" Value="$(var.Version)" />
+    </Component>
+
+  </Package>
+</Wix>
