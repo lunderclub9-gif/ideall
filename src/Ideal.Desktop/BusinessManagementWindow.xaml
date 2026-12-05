@@ -234,6 +234,51 @@
                     </ScrollViewer>
                 </Grid>
             </TabItem>
+            <TabItem Header="Tâches">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                            <CheckBox x:Name="TaskShowArchived" Content="Afficher les tâches archivées" VerticalAlignment="Center" Checked="OnTaskFilterChanged" Unchecked="OnTaskFilterChanged"/>
+                            <Button Content="Actualiser" Click="OnReloadTasks" Padding="10,5" Margin="10,0,0,0"/>
+                        </StackPanel>
+                        <DataGrid x:Name="TasksGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnTaskSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Échéance" Binding="{Binding DueAtUtc}" Width="*"/>
+                                <DataGridTextColumn Header="Tâche" Binding="{Binding Title}" Width="2*"/>
+                                <DataGridTextColumn Header="Priorité" Binding="{Binding Priority}" Width="90"/>
+                                <DataGridTextColumn Header="État" Binding="{Binding Status}" Width="90"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Gestion des tâches" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Titre *"/><TextBox x:Name="TaskTitle" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Description"/><TextBox x:Name="TaskDescription" Padding="7" Height="65" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,8"/>
+                            <TextBlock Text="Échéance locale (AAAA-MM-JJ HH:mm)"/><TextBox x:Name="TaskDue" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Priorité"/>
+                            <ComboBox x:Name="TaskPriority" Padding="6" Margin="0,3,0,8">
+                                <ComboBoxItem Content="Normale" Tag="normal" IsSelected="True"/>
+                                <ComboBoxItem Content="Basse" Tag="low"/>
+                                <ComboBoxItem Content="Haute" Tag="high"/>
+                                <ComboBoxItem Content="Urgente" Tag="urgent"/>
+                            </ComboBox>
+                            <TextBlock Text="Catégorie"/><TextBox x:Name="TaskCategory" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Rappel associé (ID facultatif)"/><TextBox x:Name="TaskReminderId" Padding="7" Margin="0,3,0,8"/>
+                            <WrapPanel>
+                                <Button Content="Nouveau" Click="OnNewTask" Padding="10,6"/>
+                                <Button Content="Enregistrer" Click="OnSaveTask" Padding="10,6" Margin="5,0,0,0"/>
+                                <Button Content="Terminer" Click="OnCompleteTask" Padding="10,6" Margin="5,0,0,0"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,7,0,0">
+                                <Button Content="Archiver" Click="OnArchiveTask" Padding="10,6"/>
+                                <Button Content="Restaurer" Click="OnRestoreTask" Padding="10,6" Margin="5,0,0,0"/>
+                                <Button Content="Supprimer" Click="OnDeleteTask" Padding="10,6" Margin="5,0,0,0"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
         </TabControl>
         <TextBlock x:Name="BusinessFeedback" Grid.Row="2" Foreground="{StaticResource MutedBrush}" Margin="2,10,0,0" Text="Prêt."/>
     </Grid>
