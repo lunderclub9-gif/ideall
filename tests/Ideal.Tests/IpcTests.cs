@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using Ideal.Contracts;
 using Ideal.Ipc;
 using Ideal.Server;
@@ -18,6 +19,10 @@ public sealed class IpcTests : IDisposable
     private readonly string _dataDir;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _serverTask;
+    private readonly EmployeeService _employees;
+    private readonly ConstructionSiteService _sites;
+    private readonly ProjectService _projects;
+    private readonly EntityAttachmentService _attachments;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -28,12 +33,21 @@ public sealed class IpcTests : IDisposable
         Environment.SetEnvironmentVariable("IDEAL_DATA_DIR", _dataDir);
 
         _db.Documents.Create("doc-1", "Contrat A", "Clients", "Contrat", "device-a");
+        _employees = new EmployeeService(_db.Factory);
+        _sites = new ConstructionSiteService(_db.Factory);
+        _projects = new ProjectService(_db.Factory);
+        var blobs = new BlobStore(_db.Factory, _db.Directory, _db.Key);
+        _attachments = new EntityAttachmentService(_db.Factory, blobs);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
             () => Encoding.UTF8.GetBytes(Token),
             _ => Task.FromResult<object?>(null),
-            NullLogger<IpcServer>.Instance);
+            NullLogger<IpcServer>.Instance,
+            employees: _employees,
+            sites: _sites,
+            projects: _projects,
+            entityAttachments: _attachments);
 
         _serverTask = server.RunAsync(_cts.Token);
     }
@@ -62,6 +76,66 @@ public sealed class IpcTests : IDisposable
 
         Assert.NotNull(documents);
         Assert.Contains(documents!, d => d.Title == "Contrat A");
+    }
+
+    [Fact]
+    public async Task Employee_project_team_and_entity_attachments_work_through_authenticated_ipc()
+    {
+        using var client = new IpcClient();
+        await client.ConnectAsync(4000);
+
+        var leader = await client.CallAsync<EmployeeDto>("employee.create", new JsonObject
+        {
+            ["firstName"]="Lina",["lastName"]="Chef",["status"]="active",["email"]="lina@example.test"
+        });
+        var worker = await client.CallAsync<EmployeeDto>("employee.create", new JsonObject
+        {
+            ["firstName"]="Sami",["lastName"]="Ouvrier",["status"]="active"
+        });
+        Assert.NotNull(leader);
+        Assert.NotNull(worker);
+
+        var project = await client.CallAsync<ProjectDto>("project.create", new JsonObject
+        {
+            ["name"]="Projet IPC",["budget"]=125000,["currency"]="DZD",["status"]="active",["progress"]=20
+        });
+        Assert.NotNull(project);
+
+        var members = new JsonArray
+        {
+            new JsonObject { ["employeeId"]=leader!.Id,["role"]="Chef",["isLeader"]=true },
+            new JsonObject { ["employeeId"]=worker!.Id,["role"]="Applicateur",["isLeader"]=false }
+        };
+        await client.CallAsync<object>("project.team.set", new JsonObject { ["projectId"]=project!.Id,["members"]=members });
+        var team = await client.CallAsync<List<ProjectTeamMemberDto>>("project.team", new JsonObject { ["projectId"]=project.Id });
+        Assert.Equal(2, team!.Count);
+        Assert.Single(team, x => x.IsLeader);
+
+        var payload=Encoding.UTF8.GetBytes("piece jointe via IPC");
+        var attachment=await client.CallAsync<EntityAttachmentDto>("entity.attachment.add",new JsonObject
+        {
+            ["entityType"]="employee",["entityId"]=leader.Id,["name"]="attestation.txt",
+            ["mime"]="text/plain",["contentBase64"]=Convert.ToBase64String(payload)
+        });
+        Assert.NotNull(attachment);
+        var listed=await client.CallAsync<List<EntityAttachmentDto>>("entity.attachment.list",new JsonObject
+        {
+            ["entityType"]="employee",["entityId"]=leader.Id
+        });
+        Assert.Single(listed!);
+        var downloaded=await client.CallAsync<JsonObject>("entity.attachment.download",new JsonObject
+        {
+            ["id"]=attachment!.Id,["entityType"]="employee",["entityId"]=leader.Id
+        });
+        Assert.Equal(payload,Convert.FromBase64String(downloaded!["contentBase64"]!.GetValue<string>()));
+        await client.CallAsync<object>("entity.attachment.delete",new JsonObject
+        {
+            ["id"]=attachment.Id,["entityType"]="employee",["entityId"]=leader.Id
+        });
+        Assert.Empty(await client.CallAsync<List<EntityAttachmentDto>>("entity.attachment.list",new JsonObject
+        {
+            ["entityType"]="employee",["entityId"]=leader.Id
+        })??new());
     }
 
     [Fact]
