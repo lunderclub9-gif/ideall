@@ -257,6 +257,7 @@ public static class Program
         var contracts = new ContractService(bootstrap.Factory);
         var finance = new InvoiceFinancialService(bootstrap.Factory);
         var fleet = new FleetAssetService(bootstrap.Factory);
+        var calendar = new CalendarService(bootstrap.Factory);
         var state = new ServerState
         {
             ServerId = bootstrap.ServerId,
@@ -362,7 +363,8 @@ public static class Program
             entityAttachments,
             contracts,
             finance,
-            fleet);
+            fleet,
+            calendar);
 
         var backupScheduler = new BackupScheduler(backups, state, bootstrap, options.BackupRetention,
             app.Services.GetRequiredService<ILogger<BackupScheduler>>());

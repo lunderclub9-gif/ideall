@@ -166,3 +166,41 @@ public sealed class FleetAssetServiceTests
         Assert.True(fleet.Archive(vehicle.Id));
     }
 }
+
+
+public sealed class CalendarServiceTests
+{
+    [Fact]
+    public void Manual_reminders_notifications_and_snooze_are_persistent()
+    {
+        using var db=new TempDatabase();
+        var service=new CalendarService(db.Factory);
+        var due=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()+3600000;
+        var reminder=service.Create("Contrôle assurance",due,"Renouvellement assurance");
+        Assert.Single(service.ListRules());
+        var evt=Assert.Single(service.ListEvents(due-1000,due+1000));
+        Assert.Equal(reminder.Id,evt.RuleId);
+        Assert.Single(service.Notifications(unreadOnly:true));
+        Assert.True(service.Snooze(evt.OccurrenceId,due+3600000));
+        Assert.Equal(due+3600000,Assert.Single(service.ListEvents(due+3599000,due+3601000)).DueAtUtc);
+        var reopened=new CalendarService(new DatabaseFactory(db.DatabasePath,db.Key));
+        var notification=Assert.Single(reopened.Notifications(unreadOnly:true));
+        Assert.True(reopened.MarkRead(notification.Id));
+        Assert.True(reopened.Complete(evt.OccurrenceId));
+        Assert.Empty(reopened.Notifications(unreadOnly:true));
+    }
+
+    [Fact]
+    public void Business_deadline_refresh_is_idempotent()
+    {
+        using var db=new TempDatabase();
+        var client=new ClientService(db.Factory).Create("Client échéance");
+        var contract=new ContractService(db.Factory).Create("Contrat échéance",client.Id,status:"active",endDateUtc:DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()+86400000);
+        var service=new CalendarService(db.Factory);
+        Assert.True(service.RefreshBusinessReminders(45)>=1);
+        var first=service.ListRules().Count;
+        service.RefreshBusinessReminders(45);
+        Assert.Equal(first,service.ListRules().Count);
+        Assert.Contains(service.ListRules(),x=>x.SourceType=="contract"&&x.SourceId==contract.Id);
+    }
+}

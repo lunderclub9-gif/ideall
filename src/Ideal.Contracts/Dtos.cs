@@ -302,3 +302,25 @@ public sealed class AssetExpenseDto
     public long ExpenseDateUtc { get; set; } public string Category { get; set; } = ""; public string? Supplier { get; set; }
     public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
 }
+
+
+public sealed class CalendarReminderDto
+{
+    public string Id { get; set; } = ""; public string Title { get; set; } = ""; public string? Description { get; set; }
+    public long StartAtUtc { get; set; } public long? EndAtUtc { get; set; } public string? SourceType { get; set; }
+    public string? SourceId { get; set; } public string? EventType { get; set; } public long CreatedAtUtc { get; set; }
+    public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class CalendarEventDto
+{
+    public string OccurrenceId { get; set; } = ""; public string RuleId { get; set; } = ""; public string Title { get; set; } = "";
+    public string? Description { get; set; } public long DueAtUtc { get; set; } public string Status { get; set; } = "";
+    public long? SnoozedUntilUtc { get; set; } public string? SourceType { get; set; } public string? SourceId { get; set; }
+    public string? EventType { get; set; } public string? NotificationId { get; set; } public string? NotificationStatus { get; set; }
+}
+public sealed class NotificationDto
+{
+    public string Id { get; set; } = ""; public string OccurrenceId { get; set; } = ""; public string Title { get; set; } = "";
+    public string? Body { get; set; } public long DueAtUtc { get; set; } public string Status { get; set; } = "";
+    public long? ReadAtUtc { get; set; } public long CreatedAtUtc { get; set; }
+}

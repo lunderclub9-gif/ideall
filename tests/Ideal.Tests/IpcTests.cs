@@ -27,6 +27,7 @@ public sealed class IpcTests : IDisposable
     private readonly ContractService _contracts;
     private readonly InvoiceFinancialService _finance;
     private readonly FleetAssetService _fleet;
+    private readonly CalendarService _calendar;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -45,6 +46,7 @@ public sealed class IpcTests : IDisposable
         _contracts = new ContractService(_db.Factory);
         _finance = new InvoiceFinancialService(_db.Factory);
         _fleet = new FleetAssetService(_db.Factory);
+        _calendar = new CalendarService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
@@ -57,7 +59,8 @@ public sealed class IpcTests : IDisposable
             entityAttachments: _attachments,
             contracts: _contracts,
             finance: _finance,
-            fleet: _fleet);
+            fleet: _fleet,
+            calendar: _calendar);
 
         _serverTask = server.RunAsync(_cts.Token);
     }
@@ -150,6 +153,25 @@ public sealed class IpcTests : IDisposable
         var list=await client.CallAsync<List<FleetAssetDto>>("fleet.list",new JsonObject{["type"]="equipment"});
         Assert.Single(list!);
         await client.CallAsync<object>("fleet.archive",new JsonObject{["id"]=asset.Id});
+    }
+
+    [Fact]
+    public async Task Calendar_reminders_and_notifications_work_through_authenticated_ipc()
+    {
+        using var client=new IpcClient();await client.ConnectAsync(4000);
+        var now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var reminder=await client.CallAsync<CalendarReminderDto>("calendar.rule.create",new JsonObject
+        {
+            ["title"]="Contrôle matériel",["description"]="Vérifier le compresseur",["startAtUtc"]=now+3600000
+        });
+        Assert.NotNull(reminder);
+        var events=await client.CallAsync<List<CalendarEventDto>>("calendar.events",new JsonObject{["fromUtc"]=now,["toUtc"]=now+86400000});
+        Assert.Contains(events!,x=>x.RuleId==reminder!.Id);
+        var notifications=await client.CallAsync<List<NotificationDto>>("calendar.notifications",new JsonObject{["unreadOnly"]=true});
+        var notification=Assert.Single(notifications!);
+        await client.CallAsync<object>("calendar.notification.read",new JsonObject{["id"]=notification.Id});
+        var complete=await client.CallAsync<JsonObject>("calendar.occurrence.complete",new JsonObject{["id"]=notification.OccurrenceId});
+        Assert.True(complete!["completed"]!.GetValue<bool>());
     }
 
     [Fact]
