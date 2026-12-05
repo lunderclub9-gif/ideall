@@ -7,6 +7,7 @@
         <StackPanel Margin="24">
             <TextBlock Text="Connecter un appareil Android" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
             <TextBlock Text="Démarrez une session temporaire. Saisissez le code et le SAS dans IDEAL Companion, puis comparez l'empreinte TLS avant de confirmer." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,18"/>
+            <TextBlock Text="Identifiant de session" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="PairingIdText" IsReadOnly="True" Padding="8" Margin="0,4,0,12"/>
             <TextBlock Text="Code d'appairage" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="PairCode" IsReadOnly="True" FontSize="28" FontWeight="Bold" Padding="10" Margin="0,4,0,12"/>
             <TextBlock Text="Code SAS — comparez-le sur les deux appareils" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="PairSas" IsReadOnly="True" FontSize="24" Padding="10" Margin="0,4,0,12"/>
             <TextBlock Text="Serveur à saisir dans Android" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="ServerAddress" IsReadOnly="True" Padding="8" Margin="0,4,0,12"/>

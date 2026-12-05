@@ -24,7 +24,7 @@ public partial class PairingWindow : Window
             using var client=new IpcClient();await client.ConnectAsync(2000);
             _session=await client.CallAsync<PairingBeginResultDto>("pairing.begin",new JsonObject{["deviceName"]="IDEAL Companion"});
             if(_session is null)throw new InvalidOperationException("Le serveur n'a pas créé la session d'appairage.");
-            _pairingId=_session.PairingId;PairCode.Text=_session.Code;PairSas.Text=_session.ShortAuthenticationString;
+            _pairingId=_session.PairingId;PairingIdText.Text=_session.PairingId;PairCode.Text=_session.Code;PairSas.Text=_session.ShortAuthenticationString;
             ServerAddress.Text=$"https://{_session.ServerHost}:{_session.ServerPort}";
             ServerFingerprint.Text=_session.ServerFingerprint;
             PairingFeedback.Text=$"Valide jusqu'au {DateTimeOffset.FromUnixTimeMilliseconds(_session.ExpiresAtUtc).ToLocalTime():g}. Entrez les informations dans Android et comparez l'empreinte.";
@@ -34,7 +34,7 @@ public partial class PairingWindow : Window
 
     private void OnCopyPairingInfo(object sender,RoutedEventArgs e)
     {
-        Clipboard.SetText($"Serveur: {ServerAddress.Text}\nCode: {PairCode.Text}\nSAS: {PairSas.Text}\nEmpreinte TLS: {ServerFingerprint.Text}");
+        Clipboard.SetText($"Serveur: {ServerAddress.Text}\nSession: {PairingIdText.Text}\nCode: {PairCode.Text}\nSAS: {PairSas.Text}\nEmpreinte TLS: {ServerFingerprint.Text}");
         PairingFeedback.Text="Informations copiées.";
     }
 
