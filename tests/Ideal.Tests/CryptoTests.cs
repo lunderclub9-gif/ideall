@@ -105,6 +105,22 @@ public sealed class CryptoTests
     }
 
     [Fact]
+    public void AesGcm_rejects_forged_final_frame_and_trailing_bytes()
+    {
+        var key = RandomNumberGenerator.GetBytes(32);
+        using var input = new MemoryStream(RandomNumberGenerator.GetBytes(128_000));
+        using var cipher = new MemoryStream();
+        AesGcmStreamCipher.Encrypt(input, cipher, key);
+
+        var forged = cipher.ToArray();
+        forged[^1] ^= 0x01;
+        Assert.ThrowsAny<CryptographicException>(() => AesGcmStreamCipher.Decrypt(new MemoryStream(forged), new MemoryStream(), key));
+
+        var trailing = cipher.ToArray().Concat(new byte[] { 0x42 }).ToArray();
+        Assert.ThrowsAny<CryptographicException>(() => AesGcmStreamCipher.Decrypt(new MemoryStream(trailing), new MemoryStream(), key));
+    }
+
+    [Fact]
     public void Ed25519_signature_detects_tampering()
     {
         using var signer = Ed25519Signer.Create();

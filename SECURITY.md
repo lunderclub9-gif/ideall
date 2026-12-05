@@ -77,3 +77,8 @@ The repository is public. Never commit: `keys/`, `*.pfx`, `*.token`, `*.idealbac
 ## Flux IDL2 et intégrité finale
 
 Les nouveaux flux chiffrés utilisent `IDL2` et une marque de fin explicite. La lecture rejette un flux manquant de cette marque, y compris lorsqu’il est tronqué exactement après un chunk complet. Les flux `IDL1` historiques restent lisibles. Les fichiers existants dont l’authentification ou le hash échoue sont refusés et ne sont jamais réutilisés par déduplication.
+
+
+## Authentification de fin de flux
+
+Le format IDL2 termine chaque flux par une trame de longueur nulle accompagnée d’un tag AES-GCM authentifié avec un compteur et une AAD distincts. Une trame absente, modifiée, dupliquée ou suivie d’octets supplémentaires est rejetée. Le format IDL1 reste accepté uniquement en lecture pour les données historiques.

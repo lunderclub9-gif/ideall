@@ -54,3 +54,10 @@ Vérifications réellement exécutées : `dotnet restore Ideal.slnx` PASS ; `dot
 Le format de flux AES-GCM produit par les nouveaux blobs et backups est passé à `IDL2`, avec une marque de fin explicite qui permet de rejeter une troncature exactement à la frontière d’un bloc. La lecture des anciens flux `IDL1` reste compatible. `BlobStore` refuse désormais un fichier existant qui échoue à l’authentification ou à la vérification de hash, expose la détection/collecte des blobs orphelins, et les tests couvrent migration legacy, corruption, troncature, orphelins et écritures concurrentes.
 
 Validation : build .NET PASS ; 57/57 tests PASS sous Linux.
+
+
+## 2026-12-05 — Authentification de la fin de flux IDL2
+
+La trame finale IDL2 est maintenant une vraie trame AES-GCM authentifiée : compteur dédié, nonce dérivé unique, AAD distinct, tag obligatoire et rejet des octets après la fin. Les contrôles de dépassement de compteur et de trames finales falsifiées sont couverts par les tests. La lecture IDL1 historique reste disponible.
+
+Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.

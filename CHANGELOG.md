@@ -16,3 +16,8 @@
 - Rejet des blobs corrompus ou incomplets lors de la déduplication.
 - Détection et collecte des blobs orphelins.
 - Tests de concurrence et de migration legacy ajoutés.
+
+
+### Sécurité — framing IDL2
+
+La marque de fin des nouveaux flux est désormais authentifiée par AES-GCM, avec rejet des trames finales falsifiées et des octets supplémentaires.

@@ -8,7 +8,8 @@ namespace Ideal.Security;
 /// memory (mandatory on a 4 GB machine — spec v2 §3.3, §16.1).
 ///
     /// Format: header (magic "IDL2" | chunkSize:int32 | noncePrefix:8) followed by
-    /// chunks of [length:int32][ciphertext][tag:16], then a zero-length final frame.
+    /// chunks of [length:int32][ciphertext][tag:16], then an authenticated zero-length
+    /// final frame [length:0][tag:16].
     /// IDL1 remains readable for existing backups and blobs.
 /// noncePrefix || counter:int32, and the chunk index is bound as associated data so
 /// chunks cannot be reordered or dropped silently.
@@ -56,13 +57,16 @@ public static class AesGcmStreamCipher
             output.Write(len);
             output.Write(cipher);
             output.Write(tag);
+            if (counter == int.MaxValue) throw new CryptographicException("Encrypted stream frame counter overflow.");
             counter++;
         }
 
-        // A final zero-length frame distinguishes a complete stream from one
-        // truncated exactly at a chunk boundary.
+        // Authenticate the final frame with a fresh nonce/counter and distinct AAD.
         BinaryPrimitives.WriteInt32LittleEndian(len, 0);
         output.Write(len);
+        BinaryPrimitives.WriteInt32LittleEndian(nonce.AsSpan(NoncePrefixSize), counter);
+        gcm.Encrypt(nonce, ReadOnlySpan<byte>.Empty, Span<byte>.Empty, tag, Aad(counter, finalMarker: true));
+        output.Write(tag);
 
         CryptographicOperations.ZeroMemory(buffer);
         CryptographicOperations.ZeroMemory(sealed_);
@@ -103,6 +107,16 @@ public static class AesGcmStreamCipher
             var length = BinaryPrimitives.ReadInt32LittleEndian(len);
             if (length == 0 && v2)
             {
+                ReadExact(input, tag);
+                BinaryPrimitives.WriteInt32LittleEndian(nonce.AsSpan(NoncePrefixSize), counter);
+                try
+                {
+                    gcm.Decrypt(nonce, ReadOnlySpan<byte>.Empty, tag, Span<byte>.Empty, Aad(counter, finalMarker: true));
+                }
+                catch (CryptographicException)
+                {
+                    throw new CryptographicException("Invalid encrypted stream final frame.");
+                }
                 sawFinalMarker = true;
                 break;
             }
@@ -114,18 +128,21 @@ public static class AesGcmStreamCipher
             BinaryPrimitives.WriteInt32LittleEndian(nonce.AsSpan(NoncePrefixSize), counter);
             gcm.Decrypt(nonce, cipher.AsSpan(0, length), tag, plain.AsSpan(0, length), Aad(counter));
             output.Write(plain, 0, length);
+            if (counter == int.MaxValue) throw new CryptographicException("Encrypted stream frame counter overflow.");
             counter++;
         }
 
         CryptographicOperations.ZeroMemory(cipher);
         CryptographicOperations.ZeroMemory(plain);
         if (v2 && !sawFinalMarker) throw new CryptographicException("Truncated encrypted stream: final marker missing.");
+        if (v2 && input.ReadByte() != -1) throw new CryptographicException("Trailing bytes after encrypted stream final frame.");
     }
 
-    private static byte[] Aad(int counter)
+    private static byte[] Aad(int counter, bool finalMarker = false)
     {
-        var aad = new byte[4];
+        var aad = new byte[finalMarker ? 5 : 4];
         BinaryPrimitives.WriteInt32LittleEndian(aad, counter);
+        if (finalMarker) aad[4] = 0xFF;
         return aad;
     }
 
