@@ -51,8 +51,8 @@ Status definitions: **Implemented** means code path exists and is integrated; **
 | Reminder rule/occurrence tables | Partial | ReminderService can create/list rules, add/list occurrences, complete and snooze |
 | Reminder editing/archive/deletion | Partial | CalendarService supports manual reminder create/update/archive; hard delete/recovery is not exposed |
 | Recurrence calculations | Missing | RRULE remains stored as text; current calendar creation writes `ONCE`; no recurrence parser/materializer found |
-| Reminder scheduler | Missing | No background due-time scheduler or native delivery worker found; `calendar.refresh` is invoked by the UI to materialize business deadlines |
-| Duplicate delivery prevention | Partial | Business deadline generation has a unique source/event index and pre-check; there is no delivery-attempt ledger, per-device idempotency or toast acknowledgement |
+| Reminder scheduler | Partial | New server ReminderScheduler materializes recurring occurrences every minute with a 30-day catch-up / 90-day look-ahead window; it does not deliver native notifications or acknowledge device delivery |
+| Duplicate delivery prevention | Partial | Migration 14 adds a unique occurrence key and recurring materialization is idempotent across repeated scheduler passes; no delivery-attempt ledger, per-device idempotency or toast acknowledgement |
 | Overdue/upcoming/history queries | Partial | CalendarService supports bounded date-range events and notification inbox; dedicated overdue/upcoming/history semantics are absent |
 | Windows native reminder toasts | Missing | Ideal.Tray only checks server health and shows a service-down balloon; persistent DB notifications are not native reminder toasts |
 | Toast deep-link/actions | Missing | No reminder activation/action integration found |
@@ -121,3 +121,15 @@ Limitations still visible in code:
 
 Latest `audit-and-foundation` CI build passed, but its test step failed (77 passed, 5 failed). The new V1 merge commit has a separate CI run in progress; do not infer success until it completes.
 
+
+
+## 8. Phase 1 implementation additions on notification-system-v1
+
+- Migration 14 adds timezone, priority, category, labels, archive metadata, stable occurrence keys, notification delivery-state fields and reminder history.
+- `RecurrenceRule` validates a bounded RRULE-inspired subset: daily, weekly, monthly, yearly, interval, BYDAY, COUNT and UTC UNTIL.
+- `RecurrenceCalculator` calculates occurrences from local wall-clock time in a supplied time zone. Invalid DST wall times advance to the first valid minute; ambiguous fall-back times choose the earlier UTC instant.
+- `CalendarService.CreateRecurring` persists recurring rules; `MaterializeRecurringOccurrences` creates unique occurrences and inbox rows without duplicates.
+- `ReminderScheduler` runs in the Windows server lifecycle, materializing a 30-day catch-up and 90-day look-ahead window every minute.
+- Automated recurrence and calendar lifecycle tests were added. They remain subject to the latest CI result.
+
+The scheduler currently materializes persistent records only. It is not a Windows toast delivery engine. Recurrence timezone/priority/category fields are persisted but are not yet exposed in the WPF editor or Android app.
