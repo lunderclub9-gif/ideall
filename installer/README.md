@@ -13,9 +13,9 @@ powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 0.1.0
 # → installer\bin\Release\IDEAL-0.1.0.msi
 ```
 
-The script publishes `Ideal.Server`, `Ideal.Desktop` and `Ideal.Tray` framework-dependent
-for `win-x64` into `installer\publish\win-x64`, then compiles the MSI. The **.NET 10
-Desktop Runtime** is a prerequisite on the target PC (the MSI does not bundle it).
+The script publishes `Ideal.Server`, `Ideal.Desktop` and `Ideal.Tray` as **self-contained**
+`win-x64` applications into `installer\publish\win-x64`, then compiles the MSI. The .NET
+10 runtime is bundled, so a separate .NET runtime installation is not required on the target PC.
 
 `installer\publish\` and `installer\bin\` are build output and are not committed.
 
@@ -47,9 +47,9 @@ it, and nothing in this file claims the MSI installs or runs.
 
 ### Deliberate deviations from spec v2 §10.1
 
-1. **Flat application directory**, not `app\<version>\` + a `current` junction. Versioned
-   folders exist for the two-stage updater (Phase 7); a junction created by an MSI custom
-   action is more risk than value before that updater exists.
+1. **Flat application directory**, not `app\<version>\` + a `current` junction. The MSI updates the flat application directory through Windows Installer. A separate
+   versioned-folder/junction rollback mechanism is not implemented; Windows Installer
+   rollback is the current recovery mechanism.
 2. **No install-time `--migrate`.** The database key only exists after first-run setup, so
    the service migrates at start, before it opens any port (spec §5.6 requires exactly
    that ordering).
@@ -82,8 +82,13 @@ it, and nothing in this file claims the MSI installs or runs.
 - **Firewall rule at install.** Spec §10.1 says the rule is added when the owner enables
   LAN access, defaulting to Private. This MSI creates the Private rule immediately and has
   no in-app toggle yet.
-- **No signature.** The MSI is unsigned (D-06: Ed25519 for updates, SmartScreen warning
-  accepted), so Windows shows an unknown-publisher prompt.
+- **No Authenticode signature.** The MSI is not signed with a paid code-signing certificate.
+  Update assets are authenticated by an Ed25519-signed manifest before installation, but
+  Windows may still show an unknown-publisher/SmartScreen warning for the MSI itself.
+- **Update key setup.** Automatic update verification is disabled until the maintainer
+  provisions GitHub Actions secret `IDEAL_UPDATE_SIGNING_SEED` and variable
+  `IDEAL_UPDATE_PUBLIC_KEY`. Generate a pair with `dotnet run --project src/Ideal.Updater -- generate-key`;
+  keep the seed private and never commit it.
 
 ## Verification checklist (must be run on Windows 11)
 

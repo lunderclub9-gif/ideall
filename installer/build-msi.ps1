@@ -25,7 +25,7 @@ if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 New-Item -ItemType Directory -Path $publish -Force | Out-Null
 
 Write-Host "Publication des exécutables ($Runtime)…" -ForegroundColor Cyan
-# Framework-dependent: .NET 10 Desktop Runtime is a prerequisite, stated in the README.
+# Self-contained win-x64 publish bundles the .NET 10 runtime for clean Windows 11 installs.
 foreach ($project in @(
     "src\Ideal.Server\Ideal.Server.csproj",
     "src\Ideal.Desktop\Ideal.Desktop.csproj",
