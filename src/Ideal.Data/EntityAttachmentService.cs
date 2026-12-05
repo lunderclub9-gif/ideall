@@ -91,14 +91,15 @@ public sealed class EntityAttachmentService(DatabaseFactory factory,BlobStore bl
     {
         var table=type switch{"employee"=>"employee","project"=>"project","site"=>"construction_site","contract"=>"contract","vehicle"=>"fleet_asset","equipment"=>"fleet_asset",_=>throw new ArgumentOutOfRangeException(nameof(type))};
         using var c=factory.Open();using var q=c.CreateCommand();
-        q.CommandText=$"SELECT count(*) FROM {table} WHERE id=$id AND deleted_at IS NULL;";
+        q.CommandText=type is "vehicle" or "equipment" ? "SELECT count(*) FROM fleet_asset WHERE id=$id AND asset_type=$type AND deleted_at IS NULL;" : $"SELECT count(*) FROM {table} WHERE id=$id AND deleted_at IS NULL;";
+        if(type is "vehicle" or "equipment")q.Parameters.AddWithValue("$type",type);
         q.Parameters.AddWithValue("$id",id);
         if(Convert.ToInt64(q.ExecuteScalar())!=1)throw new KeyNotFoundException("Attachment owner was not found or is archived.");
     }
 
     private static void ValidateOwner(string type,string id)
     {
-        if(type is not("employee" or "project" or "site"))throw new ArgumentException("Unsupported attachment owner type.",nameof(type));
+        if(type is not("employee" or "project" or "site" or "contract" or "vehicle" or "equipment"))throw new ArgumentException("Unsupported attachment owner type.",nameof(type));
         if(string.IsNullOrWhiteSpace(id))throw new ArgumentException("Attachment owner ID is required.",nameof(id));
     }
 

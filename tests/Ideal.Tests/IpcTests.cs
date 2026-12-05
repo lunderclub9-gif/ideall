@@ -37,6 +37,7 @@ public sealed class IpcTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_dataDir, "keys"));
         File.WriteAllText(Path.Combine(_dataDir, "keys", "ipc.token"), Token);
         Environment.SetEnvironmentVariable("IDEAL_DATA_DIR", _dataDir);
+        Environment.SetEnvironmentVariable("IDEAL_TEST_DIAGNOSTICS", "1");
 
         _db.Documents.Create("doc-1", "Contrat A", "Clients", "Contrat", "device-a");
         _clients = new ClientService(_db.Factory);
