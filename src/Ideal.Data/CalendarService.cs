@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public sealed record CalendarEventRecord(string OccurrenceId,string RuleId,string Title,string? Description,long DueAtUtc,string Status,long? SnoozedUntilUtc,string? SourceType,string? SourceId,string? EventType,string? NotificationId,string? NotificationStatus);
 public sealed record NotificationRecord(string Id,string OccurrenceId,string Title,string? Body,long DueAtUtc,string Status,long? ReadAtUtc,long CreatedAtUtc);
-public sealed record CalendarReminderRecord(string Id,string Title,string? Description,long StartAtUtc,long? EndAtUtc,string? SourceType,string? SourceId,string? EventType,long CreatedAtUtc,long UpdatedAtUtc,long? DeletedAtUtc);
+public sealed record CalendarReminderRecord(string Id,string Title,string? Description,long StartAtUtc,long? EndAtUtc,string? SourceType,string? SourceId,string? EventType,long CreatedAtUtc,long UpdatedAtUtc,long? DeletedAtUtc,string Rrule="ONCE",string TimeZoneId="UTC",string Priority="normal",string? Category=null,string LabelsJson="[]");
 
 /// <summary>Persistent agenda, notification inbox and reminders derived from business deadlines.</summary>
 public sealed class CalendarService(DatabaseFactory factory)
@@ -108,7 +108,7 @@ public sealed class CalendarService(DatabaseFactory factory)
     public CalendarReminderRecord? Update(string id,string title,long startAtUtc,string? description=null,long? endAtUtc=null)
     {
         Validate(title,startAtUtc,endAtUtc);var now=Now();using var c=factory.Open();using var tx=c.BeginTransaction();
-        using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_rule SET title=$title,description=$description,start_at=$start,end_at=$end,updated_at=$now WHERE id=$id AND deleted_at IS NULL AND source_type IS NULL;";
+        using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_rule SET title=$title,description=$description,start_at=$start,end_at=$end,updated_at=$now WHERE id=$id AND deleted_at IS NULL AND source_type IS NULL AND rrule='ONCE';";
         q.Parameters.AddWithValue("$title",title.Trim());q.Parameters.AddWithValue("$description",(object?)Blank(description)??DBNull.Value);q.Parameters.AddWithValue("$start",startAtUtc);
         q.Parameters.AddWithValue("$end",(object?)endAtUtc??DBNull.Value);q.Parameters.AddWithValue("$now",now);q.Parameters.AddWithValue("$id",id);
         if(q.ExecuteNonQuery()==0)return null;
@@ -121,14 +121,14 @@ public sealed class CalendarService(DatabaseFactory factory)
 
     public CalendarReminderRecord? Get(string id)
     {
-        using var c=factory.Open();using var q=c.CreateCommand();q.CommandText="SELECT id,title,description,start_at,end_at,source_type,source_id,event_type,created_at,updated_at,deleted_at FROM reminder_rule WHERE id=$id;";
+        using var c=factory.Open();using var q=c.CreateCommand();q.CommandText="SELECT id,title,description,start_at,end_at,source_type,source_id,event_type,created_at,updated_at,deleted_at,rrule,time_zone_id,priority,category,labels_json FROM reminder_rule WHERE id=$id;";
         q.Parameters.AddWithValue("$id",id);using var r=q.ExecuteReader();return r.Read()?ReadRule(r):null;
     }
 
     public IReadOnlyList<CalendarReminderRecord> ListRules(string? search=null,bool includeDeleted=false)
     {
         using var c=factory.Open();using var q=c.CreateCommand();
-        q.CommandText="SELECT id,title,description,start_at,end_at,source_type,source_id,event_type,created_at,updated_at,deleted_at FROM reminder_rule WHERE ($all=1 OR deleted_at IS NULL) AND ($s='' OR lower(title||' '||coalesce(description,'')) LIKE '%'||lower($s)||'%') ORDER BY start_at;";
+        q.CommandText="SELECT id,title,description,start_at,end_at,source_type,source_id,event_type,created_at,updated_at,deleted_at,rrule,time_zone_id,priority,category,labels_json FROM reminder_rule WHERE ($all=1 OR deleted_at IS NULL) AND ($s='' OR lower(title||' '||coalesce(description,'')) LIKE '%'||lower($s)||'%') ORDER BY start_at;";
         q.Parameters.AddWithValue("$all",includeDeleted?1:0);q.Parameters.AddWithValue("$s",search?.Trim()??"");using var r=q.ExecuteReader();
         var rows=new List<CalendarReminderRecord>();while(r.Read())rows.Add(ReadRule(r));return rows;
     }
@@ -242,5 +242,5 @@ public sealed class CalendarService(DatabaseFactory factory)
 
     private static void Validate(string title,long start,long? end){if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du rappel est obligatoire (200 caractères maximum).",nameof(title));if(end.HasValue&&end.Value<start)throw new ArgumentException("La fin du rappel doit suivre son début.");}
     private static string? Blank(string? x)=>string.IsNullOrWhiteSpace(x)?null:x.Trim();
-    private static CalendarReminderRecord ReadRule(SqliteDataReader r)=>new(r.GetString(0),r.GetString(1),N(r,2),r.GetInt64(3),r.IsDBNull(4)?null:r.GetInt64(4),N(r,5),N(r,6),N(r,7),r.GetInt64(8),r.GetInt64(9),r.IsDBNull(10)?null:r.GetInt64(10));
+    private static CalendarReminderRecord ReadRule(SqliteDataReader r)=>new(r.GetString(0),r.GetString(1),N(r,2),r.GetInt64(3),r.IsDBNull(4)?null:r.GetInt64(4),N(r,5),N(r,6),N(r,7),r.GetInt64(8),r.GetInt64(9),r.IsDBNull(10)?null:r.GetInt64(10),r.GetString(11),r.GetString(12),r.GetString(13),N(r,14),r.GetString(15));
 }
