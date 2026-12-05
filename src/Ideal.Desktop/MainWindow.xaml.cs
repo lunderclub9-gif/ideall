@@ -193,6 +193,12 @@ public partial class MainWindow : Window
         catch (Exception ex) { FeedbackText.Text = "\u00C9chec de la sauvegarde : " + ex.Message; }
     }
 
+    private void OnOpenPairing(object sender,RoutedEventArgs e)
+    {
+        var window=new PairingWindow { Owner=this };
+        window.ShowDialog();
+    }
+
     private void OnOpenBusinessManagement(object sender, RoutedEventArgs e)
     {
         var window = new BusinessManagementWindow { Owner = this };
