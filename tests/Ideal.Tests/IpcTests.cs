@@ -28,6 +28,8 @@ public sealed class IpcTests : IDisposable
     private readonly InvoiceFinancialService _finance;
     private readonly FleetAssetService _fleet;
     private readonly CalendarService _calendar;
+    private readonly ClientService _clients;
+    private readonly SupplierService _suppliers;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -47,12 +49,16 @@ public sealed class IpcTests : IDisposable
         _finance = new InvoiceFinancialService(_db.Factory);
         _fleet = new FleetAssetService(_db.Factory);
         _calendar = new CalendarService(_db.Factory);
+        _clients = new ClientService(_db.Factory);
+        _suppliers = new SupplierService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
             () => Encoding.UTF8.GetBytes(Token),
             _ => Task.FromResult<object?>(null),
             NullLogger<IpcServer>.Instance,
+            clients: _clients,
+            suppliers: _suppliers,
             employees: _employees,
             sites: _sites,
             projects: _projects,
