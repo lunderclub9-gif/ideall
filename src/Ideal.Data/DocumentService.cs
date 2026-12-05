@@ -73,6 +73,31 @@ public sealed class DocumentService(DatabaseFactory factory)
         return list;
     }
 
+    public IReadOnlyList<DocumentRecord> ListDeleted(int limit = 100, int offset = 0)
+    {
+        using var c = factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText =
+            "SELECT id, title, folder, doc_type, rev, seq, updated_at, deleted_at, created_by_device " +
+            "FROM document WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id LIMIT $limit OFFSET $offset;";
+        cmd.Parameters.AddWithValue("$limit", limit);
+        cmd.Parameters.AddWithValue("$offset", offset);
+        var list = new List<DocumentRecord>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) list.Add(Read(r));
+        return list;
+    }
+
+    public bool Restore(string id)
+    {
+        using var c = factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "UPDATE document SET deleted_at=NULL, updated_at=$now WHERE id=$id;";
+        cmd.Parameters.AddWithValue("$now", Now());
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteNonQuery() > 0;
+    }
+
     public ApplyOutcome Create(string id, string title, string? folder, string? docType, string deviceId, string? opId = null)
     {
         using var c = factory.Open();

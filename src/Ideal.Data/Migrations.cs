@@ -4,11 +4,10 @@ namespace Ideal.Data;
 
 /// <summary>
 /// Forward-only, numbered migrations recorded in schema_version (spec v2 §4.7).
-/// Phase 0 ships schema v1 only; the runner is the thing under test.
 /// </summary>
 public static class Migrations
 {
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -74,6 +73,95 @@ public static class Migrations
                 value      TEXT NOT NULL,
                 updated_at INTEGER NOT NULL
             );
+            """),
+
+        (2, "phase2-document-core", """
+            CREATE TABLE IF NOT EXISTS folder (
+                id          TEXT PRIMARY KEY,
+                parent_id   TEXT NULL REFERENCES folder(id) ON DELETE CASCADE,
+                name        TEXT NOT NULL,
+                depth       INTEGER NOT NULL DEFAULT 0,
+                created_at  INTEGER NOT NULL,
+                updated_at  INTEGER NOT NULL,
+                deleted_at  INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_folder_parent ON folder(parent_id);
+
+            CREATE TABLE IF NOT EXISTS category (
+                id    TEXT PRIMARY KEY,
+                name  TEXT NOT NULL UNIQUE,
+                color TEXT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS document_type (
+                id     TEXT PRIMARY KEY,
+                name   TEXT NOT NULL UNIQUE,
+                schema TEXT NOT NULL DEFAULT '{}'
+            );
+
+            CREATE TABLE IF NOT EXISTS document_category (
+                document_id TEXT NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+                category_id TEXT NOT NULL REFERENCES category(id) ON DELETE CASCADE,
+                PRIMARY KEY (document_id, category_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS document_field (
+                document_id TEXT NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+                key         TEXT NOT NULL,
+                value       TEXT NULL,
+                PRIMARY KEY (document_id, key)
+            );
+
+            CREATE TABLE IF NOT EXISTS document_version (
+                id                TEXT PRIMARY KEY,
+                document_id       TEXT NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+                rev               INTEGER NOT NULL,
+                snapshot          TEXT NOT NULL,
+                created_at        INTEGER NOT NULL,
+                created_by_device TEXT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_version_doc ON document_version(document_id, rev);
+
+            CREATE TABLE IF NOT EXISTS attachment (
+                id                TEXT PRIMARY KEY,
+                document_id       TEXT NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+                blob_hash         TEXT NOT NULL,
+                name              TEXT NOT NULL,
+                mime              TEXT NULL,
+                size_bytes        INTEGER NOT NULL DEFAULT 0,
+                created_at        INTEGER NOT NULL,
+                created_by_device TEXT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_attachment_doc ON attachment(document_id);
+            CREATE INDEX IF NOT EXISTS ix_attachment_hash ON attachment(blob_hash);
+
+            CREATE TABLE IF NOT EXISTS blob (
+                hash       TEXT PRIMARY KEY,
+                size_bytes INTEGER NOT NULL,
+                ref_count  INTEGER NOT NULL DEFAULT 1,
+                created_at INTEGER NOT NULL
+            );
+
+            CREATE VIRTUAL TABLE IF NOT EXISTS document_fts USING fts5(
+                title, folder, doc_type, content,
+                content='document', content_rowid='rowid',
+                tokenize='unicode61 remove_diacritics 2'
+            );
+
+            CREATE TRIGGER IF NOT EXISTS document_fts_ai AFTER INSERT ON document BEGIN
+                INSERT INTO document_fts(rowid, title, folder, doc_type, content)
+                VALUES (new.rowid, new.title, new.folder, new.doc_type, '');
+            END;
+            CREATE TRIGGER IF NOT EXISTS document_fts_ad AFTER DELETE ON document BEGIN
+                INSERT INTO document_fts(document_fts, rowid, title, folder, doc_type, content)
+                VALUES ('delete', old.rowid, old.title, old.folder, old.doc_type, '');
+            END;
+            CREATE TRIGGER IF NOT EXISTS document_fts_au AFTER UPDATE ON document BEGIN
+                INSERT INTO document_fts(document_fts, rowid, title, folder, doc_type, content)
+                VALUES ('delete', old.rowid, old.title, old.folder, old.doc_type, '');
+                INSERT INTO document_fts(rowid, title, folder, doc_type, content)
+                VALUES (new.rowid, new.title, new.folder, new.doc_type, '');
+            END;
             """)
     };
 
