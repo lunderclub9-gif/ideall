@@ -320,6 +320,29 @@ public sealed class IpcTests : IDisposable
         Assert.Single(await client.CallAsync<List<TaskDto>>("task.list") ?? new());
     }
 
+
+    [Fact]
+    public async Task Recurring_reminders_are_created_through_authenticated_ipc()
+    {
+        using var client = new IpcClient();
+        await client.ConnectAsync(4000);
+        var start = DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds();
+        var reminder = await client.CallAsync<CalendarReminderDto>("calendar.rule.createRecurring", new JsonObject
+        {
+            ["title"] = "Weekly reminder",
+            ["startAtUtc"] = start,
+            ["recurrenceRule"] = "FREQ=WEEKLY;BYDAY=MO,WE",
+            ["timeZoneId"] = "UTC",
+            ["priority"] = "high"
+        });
+        Assert.NotNull(reminder);
+        Assert.Equal("FREQ=WEEKLY;BYDAY=MO,WE", reminder!.Rrule);
+        Assert.Equal("UTC", reminder.TimeZoneId);
+        Assert.Equal("high", reminder.Priority);
+        var created = _calendar.MaterializeRecurringOccurrences(start, start + 8 * 24 * 60 * 60 * 1000);
+        Assert.Equal(2, created);
+    }
+
     [Fact]
     public async Task Wrong_token_is_refused()
     {
