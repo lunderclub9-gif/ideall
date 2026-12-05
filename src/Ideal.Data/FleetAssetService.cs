@@ -76,7 +76,7 @@ public sealed class FleetAssetService(DatabaseFactory factory)
         if(registration?.Trim().Length>40)throw new ArgumentException("Immatriculation trop longue.",nameof(registration));
         if(ownership is not("company" or "leased" or "personal"))throw new ArgumentException("Type de propriété invalide.",nameof(ownership));
         if(status is not("available" or "in_use" or "maintenance" or "retired"))throw new ArgumentException("Statut d'actif invalide.",nameof(status));
-        if(purchaseValue is <0||purchaseValue.HasValue&&!decimal.IsFinite(purchaseValue.Value))throw new ArgumentOutOfRangeException(nameof(purchaseValue));
+        if(purchaseValue is <0)throw new ArgumentOutOfRangeException(nameof(purchaseValue));
     }
     private static void Bind(SqliteCommand q,string id,string type,string name,string? registration,string? make,string? model,string? serial,string ownership,string? owner,string? employee,string? project,string status,long? maintenance,long? insurance,long? inspection,long? purchaseDate,decimal? purchaseValue,string? notes,long now)
     {
