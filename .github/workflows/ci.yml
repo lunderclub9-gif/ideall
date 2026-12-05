@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, audit-and-foundation]
   pull_request:
     branches: [main]
 

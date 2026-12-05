@@ -26,7 +26,7 @@ public sealed class EmployeeService(DatabaseFactory factory)
     private static void ValidateEmail(string? email)
     {
         if (string.IsNullOrWhiteSpace(email)) return;
-        if (email.Length > 254 || !System.Net.Mail.MailAddress.TryCreate(email.Trim(), out var parsed) ||
+        if (email.Length > 254 || !email.Contains('@') || !System.Net.Mail.MailAddress.TryCreate(email.Trim(), out var parsed) ||
             !string.Equals(parsed.Address, email.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Adresse e-mail invalide.");
     }
