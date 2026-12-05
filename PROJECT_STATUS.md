@@ -25,7 +25,7 @@
 | Sync | PARTIAL | Core push/pull/idempotence/conflict refusal exist; attachment transfer and complete conflict UX remain. |
 | Windows desktop | PARTIAL | Current WPF shell is primarily server status/backup, not the required full document app. |
 | Android | PARTIAL | Scaffold and data/sync dependencies exist; device runtime workflow not verified. |
-| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites now have dedicated WPF CRUD editors and team assignment, with encrypted entity-scoped attachments and employee image upload; friendly relationship selectors and a dedicated in-app PDF viewer remain open. |
+| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites have WPF CRUD editors, teams, encrypted entity attachments and employee photo preview; friendly relationship selectors and an in-app PDF viewer remain open. |
 | Reminders | PARTIAL | Data model/service exist; native notification lifecycle remains unverified. |
 | Installer/updates | PARTIAL/MISSING | WiX sources exist; MSI build/install, signing and complete updater are not verified. |
 
@@ -78,3 +78,8 @@ Build WPF compilé sous CI Linux ; la vérification runtime WPF réelle reste à
 ## 2026-12-06 — Pièces jointes chiffrées par entité
 
 La migration v7 ajoute `entity_attachment` pour les fiches employés, projets et chantiers. `EntityAttachmentService` utilise le BlobStore AES-GCM existant et vérifie le propriétaire, le type d'entité, la taille (5 Mo maximum), le hash et l'authenticité. IPC authentifié : `entity.attachment.list/add/download/delete`. Le ramasse-miettes BlobStore tient compte des références de pièces jointes d'entité afin de ne pas supprimer les blobs encore utilisés. WPF propose l'ajout, le téléchargement/enregistrement et la suppression des fichiers ; les images ajoutées à une fiche employé mettent à jour son champ photo. La prévisualisation et les tests IPC bout-en-bout restent à faire.
+
+
+## Employees / Projects / Sites verification
+
+Latest confirmed CI on `audit-and-foundation`: build passed, 71/71 tests passed, Phase 1 verification passed, and C# localization check passed. The branch remains separate from `main`; no merge was performed. Windows 11 WPF runtime validation and friendly client/site/manager selectors remain outstanding.

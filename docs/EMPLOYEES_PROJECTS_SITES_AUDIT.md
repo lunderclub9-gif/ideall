@@ -5,10 +5,10 @@
 
 ## Existing implementation confirmed
 
-- Migration v6 creates employee, construction-site, project and project-team tables with foreign keys and logical-delete timestamps.
+- Migration v7 creates employee, construction-site, project and project-team tables with foreign keys and logical-delete timestamps.
 - Business services expose create/update/get/list/archive operations. Project teams are persisted transactionally.
-- Authenticated named-pipe IPC exposes list/create/update/archive operations for employees, sites and projects, plus project-team reads.
-- The current WPF shell has French employee and project lists and quick-create actions.
+- Authenticated named-pipe IPC exposes employee/site/project CRUD and project-team reads/writes.
+- The main dashboard opens a dedicated French WPF management window for employees, projects and construction sites.
 
 ## Hardening added in this change
 
@@ -31,7 +31,7 @@
 1. The entity-scoped attachment service and authenticated IPC endpoints support encrypted add/list/download/delete for employees, projects and sites. The WPF screens now provide file pickers, download/save and delete controls.
 2. Image attachments (.jpg/.jpeg/.png) added to an employee profile automatically update its photo blob reference. Employee image attachments are previewed in the profile. Camera capture is not implemented.
 3. Client/site/manager references in the project editor are currently entered as IDs, not friendly searchable selectors.
-4. End-to-end IPC tests for team and attachment operations, Windows 11 WPF runtime verification, keyboard/accessibility review, and print/export validation remain outstanding.
+4. Windows 11 WPF runtime verification, keyboard/accessibility review, and a dedicated in-app PDF viewer/direct print dialog remain outstanding. End-to-end IPC coverage for team assignment and entity attachments is now included in CI.
 
 ## Verification boundary
 
@@ -49,3 +49,12 @@ dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore
 - Attachments can be added from a file picker (5 MB maximum), downloaded to a chosen path, deleted, or opened in the operating system's default application. Printing is then available from that associated application.
 - JPEG/PNG attachments automatically become the employee photo reference and are rendered in the employee profile.
 - A dedicated in-app PDF viewer and direct print dialog are not included; the operating-system default viewer is used.
+
+
+## Automated verification (latest confirmed CI)
+
+- Build: passed.
+- Tests: **71 passed, 0 failed, 0 skipped**.
+- Phase 1 verification: passed.
+- C# localization source check: passed.
+- The CI run compiles WPF for Windows targeting on Linux; it does not replace a real Windows 11 runtime/installer test.
