@@ -83,3 +83,8 @@ La migration v7 ajoute `entity_attachment` pour les fiches employés, projets et
 ## Employees / Projects / Sites verification
 
 Latest confirmed CI on `audit-and-foundation`: build passed, 71/71 tests passed, Phase 1 verification passed, and C# localization check passed. The branch remains separate from `main`; no merge was performed. Windows 11 WPF runtime validation and friendly client/site/manager selectors remain outstanding.
+
+
+## Construction-site progress
+
+Migration v9 adds construction-site status and progress fields. WPF, service validation, status filters and IPC are wired. CI passed on the current code: build successful, 71/71 tests, Phase 1 verification and localization check successful.

@@ -114,3 +114,8 @@ L'interface WPF affiche maintenant l'aperçu de la photo employé à partir de s
 ## 2026-12-06 — Vérification bout-en-bout des modules
 
 Ajout d'un test IPC intégré couvrant création d'employés, création de projet, affectation d'équipe avec chef unique et cycle add/list/download/delete des pièces jointes. Le dernier CI confirmé sur `audit-and-foundation` est entièrement vert : build réussi, 71 tests réussis (0 échec), vérification Phase 1 réussie et contrôle des chaînes C# localisées réussi. Aucun merge vers `main`.
+
+
+## 2026-12-06 — Statut et avancement des chantiers
+
+Migration v8/v9 ajoute le statut (`planned/active/paused/completed`) et l'avancement (0–100) aux chantiers. Le service, les filtres, l'interface WPF et les endpoints IPC sont reliés. Les tests vérifient validation, mise à jour, filtrage et persistance. CI confirmé : build réussi, 71 tests réussis, Phase 1 réussie, contrôle de localisation réussi.
