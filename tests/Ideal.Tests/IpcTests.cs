@@ -97,6 +97,33 @@ public sealed class IpcTests : IDisposable
     }
 
     [Fact]
+    public async Task Financial_documents_and_partial_payments_work_through_authenticated_ipc()
+    {
+        using var client=new IpcClient();
+        await client.ConnectAsync(4000);
+        var customer=await client.CallAsync<ClientDto>("client.create",new JsonObject{["name"]="Client facture IPC"});
+        Assert.NotNull(customer);
+        var invoice=await client.CallAsync<FinancialInvoiceDto>("finance.create",new JsonObject
+        {
+            ["type"]="invoice",["clientId"]=customer!.Id,["htAmount"]=1000m,["tvaRate"]=19m,["currency"]="DZD"
+        });
+        Assert.NotNull(invoice);
+        Assert.Equal(1190m,invoice!.TtcAmount);
+        await client.CallAsync<object>("finance.issue",new JsonObject{["id"]=invoice.Id});
+        await client.CallAsync<InvoicePaymentDto>("finance.payment.add",new JsonObject
+        {
+            ["invoiceId"]=invoice.Id,["amount"]=400m,["paidAtUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),["method"]="virement"
+        });
+        var refreshed=await client.CallAsync<List<FinancialInvoiceDto>>("finance.list",new JsonObject{["type"]="invoice",["status"]="partial"});
+        Assert.Single(refreshed!);
+        Assert.Equal(790m,refreshed![0].OutstandingAmount);
+        var payments=await client.CallAsync<List<InvoicePaymentDto>>("finance.payment.list",new JsonObject{["invoiceId"]=invoice.Id});
+        Assert.Single(payments!);
+        var rate=await client.CallAsync<JsonObject>("finance.tax.set",new JsonObject{["rate"]=9m});
+        Assert.Equal(9m,rate!["rate"]!.GetValue<decimal>());
+    }
+
+    [Fact]
     public async Task Client_authenticates_and_reads_status()
     {
         using var client = new IpcClient();
