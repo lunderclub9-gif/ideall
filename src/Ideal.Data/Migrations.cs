@@ -494,7 +494,7 @@ public static class Migrations
             ALTER TABLE reminder_rule ADD COLUMN labels_json TEXT NOT NULL DEFAULT '[]';
             ALTER TABLE reminder_rule ADD COLUMN archived_at INTEGER NULL;
             ALTER TABLE reminder_occurrence ADD COLUMN occurrence_key TEXT NULL;
-            UPDATE reminder_occurrence SET occurrence_key = rule_id || ':' || due_at WHERE occurrence_key IS NULL;
+            UPDATE reminder_occurrence SET occurrence_key = rule_id || ':' || due_at || CASE WHEN id = (SELECT MIN(existing.id) FROM reminder_occurrence existing WHERE existing.rule_id = reminder_occurrence.rule_id AND existing.due_at = reminder_occurrence.due_at) THEN '' ELSE ':' || id END WHERE occurrence_key IS NULL;
             CREATE UNIQUE INDEX IF NOT EXISTS ux_reminder_occurrence_key ON reminder_occurrence(occurrence_key) WHERE occurrence_key IS NOT NULL;
             ALTER TABLE notification ADD COLUMN delivery_state TEXT NOT NULL DEFAULT 'pending';
             ALTER TABLE notification ADD COLUMN delivered_at INTEGER NULL;
