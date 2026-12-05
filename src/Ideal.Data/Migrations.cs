@@ -2,12 +2,9 @@ using Microsoft.Data.Sqlite;
 
 namespace Ideal.Data;
 
-/// <summary>
-/// Forward-only, numbered migrations recorded in schema_version (spec v2 §4.7).
-/// </summary>
 public static class Migrations
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 4;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -162,6 +159,115 @@ public static class Migrations
                 INSERT INTO document_fts(rowid, title, folder, doc_type, content)
                 VALUES (new.rowid, new.title, new.folder, new.doc_type, '');
             END;
+            """),
+
+        (3, "phase3-business-modules", """
+            CREATE TABLE IF NOT EXISTS client (
+                id         TEXT PRIMARY KEY,
+                name       TEXT NOT NULL,
+                email      TEXT NULL,
+                phone      TEXT NULL,
+                address    TEXT NULL,
+                notes      TEXT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                deleted_at INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_client_name ON client(name);
+
+            CREATE TABLE IF NOT EXISTS supplier (
+                id         TEXT PRIMARY KEY,
+                name       TEXT NOT NULL,
+                email      TEXT NULL,
+                phone      TEXT NULL,
+                address    TEXT NULL,
+                notes      TEXT NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                deleted_at INTEGER NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS contract (
+                id          TEXT PRIMARY KEY,
+                client_id   TEXT REFERENCES client(id),
+                title       TEXT NOT NULL,
+                status      TEXT NOT NULL DEFAULT 'draft',
+                amount      REAL NULL,
+                currency    TEXT NULL,
+                start_date  INTEGER NULL,
+                end_date    INTEGER NULL,
+                notes       TEXT NULL,
+                created_at  INTEGER NOT NULL,
+                updated_at  INTEGER NOT NULL,
+                deleted_at  INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_contract_client ON contract(client_id);
+            CREATE INDEX IF NOT EXISTS ix_contract_end ON contract(end_date);
+
+            CREATE TABLE IF NOT EXISTS invoice (
+                id          TEXT PRIMARY KEY,
+                number      TEXT NULL,
+                client_id   TEXT REFERENCES client(id),
+                supplier_id TEXT REFERENCES supplier(id),
+                status      TEXT NOT NULL DEFAULT 'draft',
+                amount      REAL NOT NULL DEFAULT 0,
+                currency    TEXT NULL,
+                issued_at   INTEGER NULL,
+                due_at      INTEGER NULL,
+                paid_at     INTEGER NULL,
+                notes       TEXT NULL,
+                created_at  INTEGER NOT NULL,
+                updated_at  INTEGER NOT NULL,
+                deleted_at  INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_invoice_due ON invoice(due_at);
+            CREATE INDEX IF NOT EXISTS ix_invoice_status ON invoice(status);
+
+            CREATE TABLE IF NOT EXISTS vehicle (
+                id                  TEXT PRIMARY KEY,
+                client_id           TEXT REFERENCES client(id),
+                plate               TEXT NOT NULL,
+                make                TEXT NULL,
+                model               TEXT NULL,
+                year                INTEGER NULL,
+                insurance_expiry    INTEGER NULL,
+                inspection_expiry   INTEGER NULL,
+                notes               TEXT NULL,
+                created_at          INTEGER NOT NULL,
+                updated_at          INTEGER NOT NULL,
+                deleted_at          INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_vehicle_plate ON vehicle(plate);
+            """),
+
+        (4, "phase4-reminders", """
+            CREATE TABLE IF NOT EXISTS reminder_rule (
+                id          TEXT PRIMARY KEY,
+                title       TEXT NOT NULL,
+                description TEXT NULL,
+                rrule       TEXT NOT NULL,
+                start_at    INTEGER NOT NULL,
+                end_at      INTEGER NULL,
+                document_id TEXT REFERENCES document(id),
+                client_id   TEXT REFERENCES client(id),
+                vehicle_id  TEXT REFERENCES vehicle(id),
+                created_at  INTEGER NOT NULL,
+                updated_at  INTEGER NOT NULL,
+                deleted_at  INTEGER NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS reminder_occurrence (
+                id            TEXT PRIMARY KEY,
+                rule_id       TEXT NOT NULL REFERENCES reminder_rule(id) ON DELETE CASCADE,
+                due_at        INTEGER NOT NULL,
+                status        TEXT NOT NULL DEFAULT 'pending',
+                snoozed_until INTEGER NULL,
+                completed_at  INTEGER NULL,
+                created_at    INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_occ_due ON reminder_occurrence(due_at);
+            CREATE INDEX IF NOT EXISTS ix_occ_status ON reminder_occurrence(status);
+            CREATE INDEX IF NOT EXISTS ix_occ_rule ON reminder_occurrence(rule_id, due_at);
             """)
     };
 
@@ -176,7 +282,6 @@ public static class Migrations
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
-    /// <summary>Applies every pending migration inside a transaction. Returns versions applied.</summary>
     public static IReadOnlyList<int> Migrate(SqliteConnection connection)
     {
         using (var bootstrap = connection.CreateCommand())
