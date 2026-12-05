@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType><xsd:choice maxOccurs="unbounded">
+        <xsd:element name="metadata"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" /></xsd:sequence><xsd:attribute name="name" use="required" type="xsd:string" /><xsd:attribute name="type" type="xsd:string" /><xsd:attribute name="mimetype" type="xsd:string" /></xsd:complexType></xsd:element>
+        <xsd:element name="assembly"><xsd:complexType><xsd:attribute name="alias" type="xsd:string" /><xsd:attribute name="name" type="xsd:string" /></xsd:complexType></xsd:element>
+        <xsd:element name="data"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /><xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /><xsd:attribute name="type" type="xsd:string" /><xsd:attribute name="mimetype" type="xsd:string" /><xsd:attribute ref="xml:space" /></xsd:complexType></xsd:element>
+        <xsd:element name="resheader"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" use="required" /></xsd:complexType></xsd:element>
+      </xsd:choice></xsd:complexType></xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5a5b5a5a5a5a</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5a5b5a5a5a5a</value></resheader>
+  <data name="Nom_de_cat_gorie_vide_0" xml:space="preserve"><value>Nom de catégorie vide.</value></data>
+  <data name="Dossier_parent_supprim_1" xml:space="preserve"><value>Dossier parent supprimé.</value></data>
+  <data name="Cl__machine_illisible_2" xml:space="preserve"><value>Clé machine illisible.</value></data>
+  <data name="La_cl__de_donn_es_doit_faire_32_octets_3" xml:space="preserve"><value>La clé de données doit faire 32 octets.</value></data>
+  <data name="Emplacement_de_cl__trop_volumineux_4" xml:space="preserve"><value>Emplacement de clé trop volumineux.</value></data>
+  <data name="Coffre_de_cl_s_vide_5" xml:space="preserve"><value>Coffre de clés vide.</value></data>
+  <data name="En_t_te_de_coffre_invalide_6" xml:space="preserve"><value>En-tête de coffre invalide.</value></data>
+  <data name="Conflit_d_tect____la_version_du_serveur_7" xml:space="preserve"><value>Conflit détecté : la version du serveur diffère. Aucune donnée n&#x27;a été écrasée.</value></data>
+  <data name="Op_ration_refus_e_8" xml:space="preserve"><value>Opération refusée.</value></data>
+  <data name="Op_ration_d_j__appliqu_e_9" xml:space="preserve"><value>Opération déjà appliquée.</value></data>
+  <data name="r_ussie_et_v_rifi_e_10" xml:space="preserve"><value>réussie et vérifiée</value></data>
+  <data name="crite_mais_non_v_rifi_e_11" xml:space="preserve"><value>écrite mais non vérifiée</value></data>
+  <data name="chec_12" xml:space="preserve"><value>échec : </value></data>
+  <data name="Sauvegarde__chou_e_13" xml:space="preserve"><value>Sauvegarde échouée</value></data>
+  <data name="IDEAL_est_d_j__configur_14" xml:space="preserve"><value>IDEAL est déjà configuré.</value></data>
+  <data name="Un_appairage_est_d_j__en_cours_15" xml:space="preserve"><value>Un appairage est déjà en cours.</value></data>
+  <data name="L_appairage_a_expir___Recommencez_16" xml:space="preserve"><value>L&#x27;appairage a expiré. Recommencez.</value></data>
+  <data name="Trop_de_tentatives___l_appairage_a__t__a_17" xml:space="preserve"><value>Trop de tentatives : l&#x27;appairage a été annulé.</value></data>
+  <data name="Cha_ne_d_authentification_courte__SAS__i_18" xml:space="preserve"><value>Chaîne d&#x27;authentification courte (SAS) incorrecte.</value></data>
+  <data name="Appairage_termin_19" xml:space="preserve"><value>Appairage terminé.</value></data>
+  <data name="chec_de_l__mission_du_certificat_d_appa_20" xml:space="preserve"><value>Échec de l&#x27;émission du certificat d&#x27;appareil</value></data>
+  <data name="Impossible_d__mettre_le_certificat_d_app_21" xml:space="preserve"><value>Impossible d&#x27;émettre le certificat d&#x27;appareil.</value></data>
+  <data name="IDEAL_Server_a__chou__au_d_marrage_22" xml:space="preserve"><value>IDEAL Server a échoué au démarrage</value></data>
+  <data name="Protection_machine_indisponible___la_con_23" xml:space="preserve"><value>Protection machine indisponible : la configuration initiale sera refusée jusqu&#x27;à ce que DPAPI soit disponible.</value></data>
+  <data name="ERREUR__IDEAL_est_d_j__configur__sur_ce_24" xml:space="preserve"><value>ERREUR: IDEAL est déjà configuré sur ce poste.</value></data>
+  <data name="Certificat_de_sonde_g_n_r___IDEAL_SYNC_P_25" xml:space="preserve"><value>Certificat de sonde généré (IDEAL_SYNC_PROBE=1) — provisoire, à remplacer par l&#x27;appairage.</value></data>
+  <data name="non_v_rifi_e_26" xml:space="preserve"><value>non vérifiée</value></data>
+  <data name="IDEAL_n_est_pas_configur____le_service_d_27" xml:space="preserve"><value>IDEAL n&#x27;est pas configuré : le service doit démarrer en mode configuration.</value></data>
+  <data name="Aucune_protection_machine_disponible_pou_28" xml:space="preserve"><value>Aucune protection machine disponible pour déverrouiller la clé de données.</value></data>
+  <data name="La_cl__de_donn_es_ne_peut_pas__tre_d_ver_29" xml:space="preserve"><value>La clé de données ne peut pas être déverrouillée sur cette machine (DPAPI). Restaurez une sauvegarde ou utilisez le code de récupération.</value></data>
+  <data name="Autorit__de_certification_absente___r_g_30" xml:space="preserve"><value>Autorité de certification absente : régénération. Les appareils déjà appairés devront se réappairer.</value></data>
+  <data name="IDEAL_est_d_j__configur__sur_ce_poste_31" xml:space="preserve"><value>IDEAL est déjà configuré sur ce poste.</value></data>
+  <data name="Une_configuration_est_d_j__en_cours_32" xml:space="preserve"><value>Une configuration est déjà en cours.</value></data>
+  <data name="La_protection_machine__DPAPI__est_indisp_33" xml:space="preserve"><value>La protection machine (DPAPI) est indisponible : la configuration initiale doit être effectuée sous Windows.</value></data>
+  <data name="La_cl__h_rit_e__dek_bin__est_corrompue_34" xml:space="preserve"><value>La clé héritée (dek.bin) est corrompue ; restaurez une sauvegarde.</value></data>
+  <data name="chec_de_la_pr_paration_de_la_configurat_35" xml:space="preserve"><value>Échec de la préparation de la configuration initiale</value></data>
+  <data name="Impossible_de_prot_ger_la_cl__de_donn_es_36" xml:space="preserve"><value>Impossible de protéger la clé de données.</value></data>
+  <data name="La_configuration_a_expir___Recommencez_37" xml:space="preserve"><value>La configuration a expiré. Recommencez.</value></data>
+  <data name="Trop_de_tentatives___la_configuration_a_38" xml:space="preserve"><value>Trop de tentatives : la configuration a été annulée.</value></data>
+  <data name="Jeton_IPC_introuvable___le_serveur_n_est_39" xml:space="preserve"><value>Jeton IPC introuvable : le serveur n&#x27;est pas initialisé.</value></data>
+  <data name="Authentification_IPC_refus_e_40" xml:space="preserve"><value>Authentification IPC refusée.</value></data>
+  <data name="IPC_non_connect_41" xml:space="preserve"><value>IPC non connecté.</value></data>
+  <data name="Le_serveur_a_ferm__la_connexion_42" xml:space="preserve"><value>Le serveur a fermé la connexion.</value></data>
+  <data name="Serveur_arr_t_43" xml:space="preserve"><value>Serveur arrêté</value></data>
+  <data name="Aucune_r_ponse_du_service_IDEAL_44" xml:space="preserve"><value>Aucune réponse du service IDEAL.</value></data>
+  <data name="v_rifi_e_45" xml:space="preserve"><value>vérifiée</value></data>
+  <data name="Cr_ation_de_la_cl__en_cours_46" xml:space="preserve"><value>Création de la clé en cours…</value></data>
+  <data name="La_configuration_a__chou_47" xml:space="preserve"><value>La configuration a échoué.</value></data>
+  <data name="Le_service_IDEAL_n_a_pas_r_pondu_48" xml:space="preserve"><value>Le service IDEAL n&#x27;a pas répondu : </value></data>
+  <data name="Code_copi___Collez_le_dans_votre_gestion_49" xml:space="preserve"><value>Code copié. Collez-le dans votre gestionnaire de mots de passe, puis effacez le presse-papiers.</value></data>
+  <data name="Cochez_la_case_pour_confirmer_que_vous_a_50" xml:space="preserve"><value>Cochez la case pour confirmer que vous avez noté le code.</value></data>
+  <data name="La_biblioth_que_est_cr__e_et_le_serveur_51" xml:space="preserve"><value>La bibliothèque est créée et le serveur démarre.\n\nConservez votre code de récupération : il ne sera plus jamais affiché.</value></data>
+  <data name="Configuration_termin_e_52" xml:space="preserve"><value>Configuration terminée</value></data>
+  <data name="tat_du_serveur_53" xml:space="preserve"><value>État du serveur</value></data>
+  <data name="IDEAL___serveur_arr_t_54" xml:space="preserve"><value>IDEAL — serveur arrêté</value></data>
+  <data name="Le_service_IDEAL_ne_r_pond_pas__Ouvrez_I_55" xml:space="preserve"><value>Le service IDEAL ne répond pas. Ouvrez IDEAL ou redémarrez le service.</value></data>
+  <data name="Le_service_IDEAL_ne_r_pond_pas_56" xml:space="preserve"><value>Le service IDEAL ne répond pas.</value></data>
+</root>

@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -73,7 +74,7 @@ public sealed class FileMachineKeyProtector(string keyFilePath) : IDataKeyProtec
 
     public byte[] Protect(ReadOnlySpan<byte> data)
     {
-        var key = LoadOrCreateKey() ?? throw new InvalidOperationException("Clé machine illisible.");
+        var key = LoadOrCreateKey() ?? throw new InvalidOperationException(Strings.Cl__machine_illisible_2);
         var nonce = RandomNumberGenerator.GetBytes(12);
         var ciphertext = new byte[data.Length];
         var tag = new byte[16];

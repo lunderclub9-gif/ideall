@@ -72,6 +72,8 @@ public sealed class IpcServer(
 
                 var envelope = JsonSerializer.Deserialize<IpcEnvelope>(hello, IpcFraming.JsonOptions);
                 var presented = envelope?.Args?["token"]?.GetValue<string>() ?? "";
+                var helloSid = envelope?.Args?["ownerSid"]?.GetValue<string>();
+                if (helloSid is not null) setup?.CaptureOwnerSid(helloSid);
                 if (!Authenticate(presented))
                 {
                     await ReplyAsync(pipe, new IpcReply
@@ -98,6 +100,8 @@ public sealed class IpcServer(
                     if (raw is null) return;
 
                     var request = JsonSerializer.Deserialize<IpcEnvelope>(raw, IpcFraming.JsonOptions);
+                    var reqSid = request?.Args?["ownerSid"]?.GetValue<string>();
+                    if (reqSid is not null) setup?.CaptureOwnerSid(reqSid);
                     var reply = await DispatchAsync(request!, ct).ConfigureAwait(false);
                     await ReplyAsync(pipe, reply, ct).ConfigureAwait(false);
 
@@ -132,7 +136,7 @@ public sealed class IpcServer(
                 return new IpcReply
                 {
                     Id = request.Id, Ok = false, Code = ErrorCodes.SetupAlreadyDone,
-                    Error = "IDEAL est déjà configuré."
+                    Error = Strings.IDEAL_est_d_j__configur_14
                 };
             }
 
@@ -164,7 +168,7 @@ public sealed class IpcServer(
                 return new IpcReply
                 {
                     Id = request.Id, Ok = false, Code = ErrorCodes.NotFound,
-                    Error = $"Méthode inconnue : {request.Method}"
+                    Error = $"Methode inconnue : {request.Method}"
                 };
             }
 
@@ -212,7 +216,7 @@ public sealed class IpcServer(
             }
 
             default:
-                return Fail(request, ErrorCodes.NotFound, $"Méthode inconnue : {request.Method}");
+                return Fail(request, ErrorCodes.NotFound, $"Methode inconnue : {request.Method}");
         }
     }
 
@@ -256,7 +260,7 @@ public sealed class IpcServer(
                 {
                     Ok = true,
                     ServerId = setup.Status().ServerId,
-                    Message = "Configuration terminée."
+                    Message = "Configuration terminee."
                 });
             }
 
@@ -270,7 +274,7 @@ public sealed class IpcServer(
 
             default:
                 return Fail(request, ErrorCodes.SetupRequired,
-                    "Le serveur doit être configuré avant toute autre opération.");
+                    "Le serveur doit etre configure avant toute autre operation.");
         }
     }
 

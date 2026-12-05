@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using Microsoft.Data.Sqlite;
 
 namespace Ideal.Data;
@@ -16,9 +17,9 @@ public sealed class FolderService(DatabaseFactory factory)
         if (parentId is not null)
         {
             var parent = Get(parentId) ?? throw new InvalidOperationException("Dossier parent introuvable.");
-            if (parent.DeletedAtUtc is not null) throw new InvalidOperationException("Dossier parent supprimé.");
+            if (parent.DeletedAtUtc is not null) throw new InvalidOperationException(Strings.Dossier_parent_supprim_1);
             depth = parent.Depth + 1;
-            if (depth > MaxDepth) throw new InvalidOperationException($"Profondeur maximale de {MaxDepth} dépassée.");
+            if (depth > MaxDepth) throw new InvalidOperationException($"Profondeur maximale de {MaxDepth} depassee.");
         }
 
         var id = Guid.NewGuid().ToString("N");

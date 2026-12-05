@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -41,7 +42,7 @@ public sealed class KeyVaultFile
     public static KeyVaultFile Create(ReadOnlySpan<byte> dek, string passphrase, string recoveryCode,
         IDataKeyProtector? machineProtector)
     {
-        if (dek.Length != 32) throw new ArgumentException("La clé de données doit faire 32 octets.", nameof(dek));
+        if (dek.Length != 32) throw new ArgumentException(Strings.La_cl__de_donn_es_doit_faire_32_octets_3, nameof(dek));
 
         var file = new KeyVaultFile();
         file.AddOrReplace(new Slot(KeySlotKind.Passphrase, "passphrase", WrappedKey.Wrap(dek, passphrase).ToBytes()));
@@ -59,7 +60,7 @@ public sealed class KeyVaultFile
     public void AddOrReplace(Slot slot)
     {
         if (slot.Payload.Length > MaxSlotBytes)
-            throw new ArgumentException("Emplacement de clé trop volumineux.", nameof(slot));
+            throw new ArgumentException(Strings.Emplacement_de_cl__trop_volumineux_4, nameof(slot));
 
         var index = _slots.FindIndex(s => s.Kind == slot.Kind && s.Name == slot.Name);
         if (index >= 0) _slots[index] = slot;
@@ -145,7 +146,7 @@ public sealed class KeyVaultFile
 
     public static KeyVaultFile Parse(ReadOnlySpan<byte> data)
     {
-        if (data.Length == 0) throw new CryptographicException("Coffre de clés vide.");
+        if (data.Length == 0) throw new CryptographicException(Strings.Coffre_de_cl_s_vide_5);
         return data.Length >= 5 && data[..5].SequenceEqual(Magic) ? ParseCurrent(data) : ParsePhase0(data);
     }
 
@@ -155,7 +156,7 @@ public sealed class KeyVaultFile
         using var reader = new BinaryReader(stream);
 
         if (!reader.ReadBytes(5).AsSpan().SequenceEqual(Magic))
-            throw new CryptographicException("En-tête de coffre invalide.");
+            throw new CryptographicException(Strings.En_t_te_de_coffre_invalide_6);
 
         var version = reader.ReadInt32();
         if (version != CurrentVersion)
@@ -163,7 +164,7 @@ public sealed class KeyVaultFile
 
         var count = reader.ReadInt32();
         if (count is < 1 or > 16)
-            throw new CryptographicException("Nombre d'emplacements de clé invalide.");
+            throw new CryptographicException("Nombre d'emplacements de cle invalide.");
 
         var file = new KeyVaultFile();
         for (var i = 0; i < count; i++)
@@ -175,9 +176,9 @@ public sealed class KeyVaultFile
             var name = Encoding.UTF8.GetString(reader.ReadBytes(nameLength));
 
             var length = reader.ReadInt32();
-            if (length is < 0 or > MaxSlotBytes) throw new CryptographicException("Emplacement de clé invalide.");
+            if (length is < 0 or > MaxSlotBytes) throw new CryptographicException("Emplacement de cle invalide.");
             var payload = reader.ReadBytes(length);
-            if (payload.Length != length) throw new CryptographicException("Coffre de clés tronqué.");
+            if (payload.Length != length) throw new CryptographicException("Coffre de cles tronque.");
 
             file._slots.Add(new Slot(kind, name, payload));
         }
@@ -204,7 +205,7 @@ public sealed class KeyVaultFile
         }
         catch (EndOfStreamException)
         {
-            throw new CryptographicException("Coffre de clés illisible.");
+            throw new CryptographicException("Coffre de cles illisible.");
         }
 
         return file;
@@ -213,7 +214,7 @@ public sealed class KeyVaultFile
     private static byte[] ReadBlock(BinaryReader reader)
     {
         var length = reader.ReadInt32();
-        if (length is < 1 or > MaxSlotBytes) throw new CryptographicException("Emplacement de clé invalide.");
+        if (length is < 1 or > MaxSlotBytes) throw new CryptographicException("Emplacement de cle invalide.");
         return reader.ReadBytes(length);
     }
 }

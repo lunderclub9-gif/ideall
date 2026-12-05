@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 namespace Ideal.Security;
 
 /// <summary>
@@ -25,7 +26,7 @@ public static class PassphrasePolicy
         }
 
         if (passphrase.Length < MinimumLength)
-            errors.Add($"La phrase de passe doit contenir au moins {MinimumLength} caractères.");
+            errors.Add($"La phrase de passe doit contenir au moins {MinimumLength} caracteres.");
 
         if (!string.Equals(passphrase, confirmation, StringComparison.Ordinal))
             errors.Add("Les deux saisies ne correspondent pas.");
@@ -35,7 +36,7 @@ public static class PassphrasePolicy
             errors.Add("Cette phrase de passe est trop courante.");
 
         if (passphrase.Distinct().Count() < 5)
-            errors.Add("La phrase de passe doit contenir au moins 5 caractères différents.");
+            errors.Add("La phrase de passe doit contenir au moins 5 caracteres differents.");
 
         return errors;
     }

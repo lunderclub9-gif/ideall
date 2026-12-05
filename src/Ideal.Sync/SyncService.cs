@@ -76,9 +76,9 @@ public sealed class SyncService(DocumentService documents)
                 Code = outcome.Status == "conflict" ? ErrorCodes.Conflict : null,
                 Message = outcome.Status switch
                 {
-                    "conflict" => "Conflit détecté : la version du serveur diffère. Aucune donnée n'a été écrasée.",
-                    "rejected" => "Opération refusée.",
-                    "duplicate" => "Opération déjà appliquée.",
+                    "conflict" => Strings.Conflit_d_tect____la_version_du_serveur_7,
+                    "rejected" => Strings.Op_ration_refus_e_8,
+                    "duplicate" => Strings.Op_ration_d_j__appliqu_e_9,
                     _ => null
                 }
             });

@@ -34,26 +34,26 @@ public sealed class IpcClient(string? token = null) : IDisposable
     {
         Token ??= File.Exists(DefaultTokenPath) ? File.ReadAllText(DefaultTokenPath).Trim() : "";
         if (Token.Length == 0)
-            throw new InvalidOperationException("Jeton IPC introuvable : le serveur n'est pas initialisé.");
+            throw new InvalidOperationException(Strings.Jeton_IPC_introuvable___le_serveur_n_est_39);
 
         _pipe = new NamedPipeClientStream(".", Protocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await _pipe.ConnectAsync(timeoutMs, ct).ConfigureAwait(false);
         _stream = _pipe;
 
         var hello = await CallAsync("auth", new JsonObject { ["token"] = Token }, ct).ConfigureAwait(false);
-        if (!hello.Ok) throw new UnauthorizedAccessException(hello.Error ?? "Authentification IPC refusée.");
+        if (!hello.Ok) throw new UnauthorizedAccessException(hello.Error ?? Strings.Authentification_IPC_refus_e_40);
     }
 
     public async Task<IpcReply> CallAsync(string method, JsonNode? args = null, CancellationToken ct = default)
     {
-        if (_stream is null) throw new InvalidOperationException("IPC non connecté.");
+        if (_stream is null) throw new InvalidOperationException(Strings.IPC_non_connect_41);
 
         var envelope = new IpcEnvelope { Method = method, Args = args };
         await IpcFraming.WriteAsync(_stream, JsonSerializer.Serialize(envelope, IpcFraming.JsonOptions), ct)
             .ConfigureAwait(false);
 
         var raw = await IpcFraming.ReadAsync(_stream, ct).ConfigureAwait(false)
-                  ?? throw new IOException("Le serveur a fermé la connexion.");
+                  ?? throw new IOException(Strings.Le_serveur_a_ferm__la_connexion_42);
 
         return JsonSerializer.Deserialize<IpcReply>(raw, IpcFraming.JsonOptions) ?? new IpcReply { Ok = false };
     }

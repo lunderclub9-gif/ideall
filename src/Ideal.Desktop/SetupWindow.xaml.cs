@@ -23,7 +23,7 @@ public partial class SetupWindow : Window
     private async void OnCreateClick(object sender, RoutedEventArgs e)
     {
         ErrorText.Text = "";
-        StatusText.Text = "Création de la clé en cours…";
+        StatusText.Text = Strings.Cr_ation_de_la_cl__en_cours_46;
         CreateButton.IsEnabled = false;
 
         try
@@ -39,7 +39,7 @@ public partial class SetupWindow : Window
 
             if (!reply.Ok || reply.Result is null)
             {
-                ErrorText.Text = reply.Error ?? "La configuration a échoué.";
+                ErrorText.Text = reply.Error ?? Strings.La_configuration_a__chou_47;
                 StatusText.Text = "";
                 return;
             }
@@ -59,7 +59,7 @@ public partial class SetupWindow : Window
         }
         catch (Exception ex)
         {
-            ErrorText.Text = "Le service IDEAL n'a pas répondu : " + ex.Message;
+            ErrorText.Text = Strings.Le_service_IDEAL_n_a_pas_r_pondu_48 + ex.Message;
             StatusText.Text = "";
         }
         finally
@@ -73,7 +73,7 @@ public partial class SetupWindow : Window
         try
         {
             Clipboard.SetText(RecoveryCodeBox.Text);
-            StatusText.Text = "Code copié. Collez-le dans votre gestionnaire de mots de passe, puis effacez le presse-papiers.";
+            StatusText.Text = Strings.Code_copi___Collez_le_dans_votre_gestion_49;
         }
         catch (Exception ex)
         {
@@ -93,7 +93,7 @@ public partial class SetupWindow : Window
 
         if (SavedCheck.IsChecked != true)
         {
-            ErrorText.Text = "Cochez la case pour confirmer que vous avez noté le code.";
+            ErrorText.Text = Strings.Cochez_la_case_pour_confirmer_que_vous_a_50;
             return;
         }
 
@@ -119,8 +119,8 @@ public partial class SetupWindow : Window
             }
 
             MessageBox.Show(this,
-                "La bibliothèque est créée et le serveur démarre.\n\nConservez votre code de récupération : il ne sera plus jamais affiché.",
-                "Configuration terminée", MessageBoxButton.OK, MessageBoxImage.Information);
+                Strings.La_biblioth_que_est_cr__e_et_le_serveur_51,
+                Strings.Configuration_termin_e_52, MessageBoxButton.OK, MessageBoxImage.Information);
 
             var main = new MainWindow();
             Application.Current.MainWindow = main;
@@ -129,7 +129,7 @@ public partial class SetupWindow : Window
         }
         catch (Exception ex)
         {
-            ErrorText.Text = "Le service IDEAL n'a pas répondu : " + ex.Message;
+            ErrorText.Text = Strings.Le_service_IDEAL_n_a_pas_r_pondu_48 + ex.Message;
             StatusText.Text = "";
             FinishButton.IsEnabled = true;
         }

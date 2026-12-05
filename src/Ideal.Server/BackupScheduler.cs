@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using Ideal.Backup;
 using Microsoft.Extensions.Logging;
 
@@ -57,9 +58,9 @@ public sealed class BackupScheduler(
 
             state.LastBackupFile = outcome.File;
             state.LastBackupAtUtc = outcome.Manifest.CreatedAtUtc;
-            state.LastBackupState = outcome.Verified ? "réussie et vérifiée" : "écrite mais non vérifiée";
+            state.LastBackupState = outcome.Verified ? Strings.r_ussie_et_v_rifi_e_10 : Strings.crite_mais_non_v_rifi_e_11;
 
-            log.LogInformation("Sauvegarde {File} ({Size} octets, {Docs} documents, méthode {Method})",
+            log.LogInformation("Sauvegarde {File} ({Size} octets, {Docs} documents, methode {Method})",
                 outcome.File, outcome.SizeBytes, outcome.Manifest.DocumentCount, outcome.Manifest.SnapshotMethod);
 
             return Task.FromResult<object?>(new
@@ -74,8 +75,8 @@ public sealed class BackupScheduler(
         }
         catch (Exception ex)
         {
-            state.LastBackupState = "échec : " + ex.Message;
-            log.LogError(ex, "Sauvegarde échouée");
+            state.LastBackupState = Strings.chec_12 + ex.Message;
+            log.LogError(ex, Strings.Sauvegarde__chou_e_13);
             throw;
         }
     }

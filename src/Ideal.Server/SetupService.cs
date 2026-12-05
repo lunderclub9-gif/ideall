@@ -30,6 +30,8 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
     public event Action? Provisioned;
 
     public bool IsProvisioned => paths.IsProvisioned;
+    public bool CaptureOwnerSid(string sid) => paths.CaptureOwnerSid(sid);
+    public string? OwnerSid => paths.OwnerSid;
 
     public SetupStatusDto Status() => new()
     {
@@ -49,7 +51,7 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
         {
             if (paths.IsProvisioned)
             {
-                error = "IDEAL est déjà configuré sur ce poste.";
+                error = Strings.IDEAL_est_d_j__configur__sur_ce_poste_31;
                 return null;
             }
 
@@ -57,7 +59,7 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
             {
                 if (!IsExpired(_pending))
                 {
-                    error = "Une configuration est déjà en cours.";
+                    error = Strings.Une_configuration_est_d_j__en_cours_32;
                     return null;
                 }
 
@@ -74,7 +76,7 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
 
             if (protector is not { IsAvailable: true })
             {
-                error = "La protection machine (DPAPI) est indisponible : la configuration initiale doit être effectuée sous Windows.";
+                error = Strings.La_protection_machine__DPAPI__est_indisp_33;
                 return null;
             }
 
@@ -89,7 +91,7 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
                     dek = File.ReadAllBytes(paths.LegacyDataKeyPath);
                     if (dek.Length != 32)
                     {
-                        error = "La clé héritée (dek.bin) est corrompue ; restaurez une sauvegarde.";
+                        error = Strings.La_cl__h_rit_e__dek_bin__est_corrompue_34;
                         return null;
                     }
 
@@ -111,7 +113,7 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
                 // Ownership of the array moved into the pending setup; do not zero it below.
                 dek = [];
 
-                log.LogInformation("Configuration initiale préparée (protection machine : {Protection})", protector.Name);
+                log.LogInformation("Configuration initiale preparee (protection machine : {Protection})", protector.Name);
 
                 return new SetupBeginResultDto
                 {
@@ -122,8 +124,8 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
             }
             catch (Exception ex)
             {
-                log.LogError(ex, "Échec de la préparation de la configuration initiale");
-                error = "Impossible de protéger la clé de données.";
+                log.LogError(ex, Strings.chec_de_la_pr_paration_de_la_configurat_35);
+                error = Strings.Impossible_de_prot_ger_la_cl__de_donn_es_36;
                 return null;
             }
             finally
@@ -151,7 +153,7 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
             {
                 Zeroize(pending);
                 _pending = null;
-                error = "La configuration a expiré. Recommencez.";
+                error = Strings.La_configuration_a_expir___Recommencez_37;
                 return false;
             }
 
@@ -164,11 +166,11 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
                 {
                     Zeroize(pending);
                     _pending = null;
-                    error = "Trop de tentatives : la configuration a été annulée.";
+                    error = Strings.Trop_de_tentatives___la_configuration_a_38;
                 }
                 else
                 {
-                    error = $"Code de récupération incorrect ({MaxConfirmAttempts - pending.Attempts} tentative(s) restante(s)).";
+                    error = $"Code de recuperation incorrect ({MaxConfirmAttempts - pending.Attempts} tentative(s) restante(s)).";
                 }
 
                 return false;
@@ -187,14 +189,14 @@ public sealed class SetupService(ServerPaths paths, IDataKeyProtector? protector
                 if (pending.AdoptedLegacyKey && File.Exists(paths.LegacyDataKeyPath))
                     File.Delete(paths.LegacyDataKeyPath);
 
-                log.LogInformation("Configuration initiale terminée : coffre écrit, protection machine {Protection}", protector.Name);
+                log.LogInformation("Configuration initiale terminee : coffre ecrit, protection machine {Protection}", protector.Name);
                 Zeroize(pending);
                 _pending = null;
                 provisionedNow = true;
             }
             catch (Exception ex)
             {
-                log.LogError(ex, "Échec de l'enregistrement du coffre de clés");
+                log.LogError(ex, "Echec de l'enregistrement du coffre de cles");
                 error = "Impossible d'enregistrer la configuration : " + ex.Message;
                 return false;
             }

@@ -152,9 +152,9 @@ public sealed class BackupManager(DatabaseFactory factory, string backupsDirecto
             }
 
             var lenBytes = new byte[4];
-            if (stream.Read(lenBytes) != 4) { error = "En-tête tronqué."; return false; }
+            if (stream.Read(lenBytes) != 4) { error = "En-tete tronque."; return false; }
             var manifestLength = BitConverter.ToInt32(lenBytes);
-            if (manifestLength <= 0 || manifestLength > 1024 * 1024) { error = "En-tête invalide."; return false; }
+            if (manifestLength <= 0 || manifestLength > 1024 * 1024) { error = "En-tete invalide."; return false; }
 
             var manifestBytes = new byte[manifestLength];
             stream.ReadExactly(manifestBytes);
@@ -211,13 +211,13 @@ public sealed class BackupManager(DatabaseFactory factory, string backupsDirecto
             catch (CryptographicException)
             {
                 // Wrong key or tampered ciphertext: a clean refusal, never a partial restore.
-                return new RestoreOutcome { Ok = false, Error = "Clé incorrecte ou sauvegarde altérée." };
+                return new RestoreOutcome { Ok = false, Error = "Cle incorrecte ou sauvegarde alteree." };
             }
 
             // Prove the decrypted snapshot is a readable SQLCipher database before replacing anything.
             var stagedFactory = new DatabaseFactory(staged, dek);
             if (!stagedFactory.CanOpenWithKey())
-                return new RestoreOutcome { Ok = false, Error = "Instantané illisible après déchiffrement." };
+                return new RestoreOutcome { Ok = false, Error = "Instantane illisible apres dechiffrement." };
 
             int docCount, changeCount;
             using (var c = stagedFactory.Open())
@@ -240,7 +240,7 @@ public sealed class BackupManager(DatabaseFactory factory, string backupsDirecto
 
             // Reopen through the real factory to confirm the restored DB is usable.
             if (!factory.CanOpenWithKey())
-                return new RestoreOutcome { Ok = false, Error = "Base restaurée illisible.", SafetyCopyPath = safety };
+                return new RestoreOutcome { Ok = false, Error = "Base restauree illisible.", SafetyCopyPath = safety };
 
             return new RestoreOutcome
             {

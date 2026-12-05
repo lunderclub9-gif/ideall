@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using System.Security.Cryptography;
 using Ideal.Data;
 using Ideal.Security;
@@ -66,17 +67,17 @@ public sealed class ServerBootstrap : IDisposable
     {
         var paths = ServerPaths.Create(options);
         if (!paths.IsProvisioned)
-            throw new InvalidOperationException("IDEAL n'est pas configuré : le service doit démarrer en mode configuration.");
+            throw new InvalidOperationException(Strings.IDEAL_n_est_pas_configur____le_service_d_27);
 
         var vault = KeyVaultFile.Load(paths.KeyVaultPath);
         var (protector, warning) = DataKeyProtectors.CreateDefault();
         if (warning is not null) Log.Warning("{Warning}", warning);
         if (protector is null)
-            throw new ServerLockedException("Aucune protection machine disponible pour déverrouiller la clé de données.");
+            throw new ServerLockedException(Strings.Aucune_protection_machine_disponible_pou_28);
 
         var dek = vault.UnlockWithMachine(protector)
                   ?? throw new ServerLockedException(
-                      "La clé de données ne peut pas être déverrouillée sur cette machine (DPAPI). Restaurez une sauvegarde ou utilisez le code de récupération.");
+                      Strings.La_cl__de_donn_es_ne_peut_pas__tre_d_ver_29);
 
         LocalPki pki;
         if (File.Exists(Path.Combine(paths.PkiDirectory, "ca.pfx")))
@@ -86,7 +87,7 @@ public sealed class ServerBootstrap : IDisposable
         else
         {
             // Restored data without the PKI (a partial backup): devices will have to re-pair.
-            Log.Warning("Autorité de certification absente : régénération. Les appareils déjà appairés devront se réappairer.");
+            Log.Warning(Strings.Autorit__de_certification_absente___r_g_30);
             pki = LocalPki.Create(paths.ServerId);
             pki.Save(paths.PkiDirectory);
         }

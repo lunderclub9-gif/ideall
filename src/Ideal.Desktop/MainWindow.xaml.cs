@@ -37,7 +37,7 @@ public partial class MainWindow : Window
             var status = await client.StatusAsync();
             if (status is null)
             {
-                ShowOffline("Serveur arrêté", "Aucune réponse du service IDEAL.");
+                ShowOffline(Strings.Serveur_arr_t_43, Strings.Aucune_r_ponse_du_service_IDEAL_44);
                 return;
             }
 
@@ -47,20 +47,20 @@ public partial class MainWindow : Window
 
             StatusPanel.Children.Clear();
             AddRow("Documents", status.DocumentCount.ToString());
-            AddRow("Appareils connectés", status.DeviceCount.ToString());
-            AddRow("Démarré depuis", FormatUptime(status.UptimeSeconds));
-            AddRow("Dernière synchronisation", FormatTimestamp(status.LastSyncAtUtc));
-            AddRow("Synchronisation en attente", $"{status.PendingSyncOperations} opération(s)");
-            AddRow("État de la base de données", status.DatabaseState);
-            AddRow("Dernière sauvegarde", status.LastBackupAtUtc == 0
+            AddRow("Appareils connectes", status.DeviceCount.ToString());
+            AddRow("Demarre depuis", FormatUptime(status.UptimeSeconds));
+            AddRow("Derniere synchronisation", FormatTimestamp(status.LastSyncAtUtc));
+            AddRow("Synchronisation en attente", $"{status.PendingSyncOperations} operation(s)");
+            AddRow("Etat de la base de donnees", status.DatabaseState);
+            AddRow("Derniere sauvegarde", status.LastBackupAtUtc == 0
                 ? "aucune"
                 : $"{FormatTimestamp(status.LastBackupAtUtc)} — {status.LastBackupState}");
-            AddRow("Accès à distance", status.RemoteAccessConfigured ? "configuré" : "non configuré");
-            AddRow("Dossier de données", status.DataDirectory);
+            AddRow("Acces a distance", status.RemoteAccessConfigured ? "configure" : "non configure");
+            AddRow("Dossier de donnees", status.DataDirectory);
         }
         catch (Exception ex)
         {
-            ShowOffline("Serveur arrêté", ex.Message);
+            ShowOffline(Strings.Serveur_arr_t_43, ex.Message);
         }
         finally
         {
@@ -75,7 +75,7 @@ public partial class MainWindow : Window
         ServerDetailText.Text = detail;
 
         StatusPanel.Children.Clear();
-        AddRow("Conseil", "Le service IDEAL démarre automatiquement avec Windows.");
+        AddRow("Conseil", "Le service IDEAL demarre automatiquement avec Windows.");
     }
 
     private void AddRow(string label, string value)
@@ -131,12 +131,12 @@ public partial class MainWindow : Window
             await client.ConnectAsync(1500);
             var result = await client.CallAsync<BackupResultDto>("backup.create");
             FeedbackText.Text = result is null
-                ? "Sauvegarde terminée."
-                : $"Sauvegarde {(result.Verified ? "vérifiée" : "non vérifiée")} — {result.DocumentCount} document(s), {result.SizeBytes / 1024} Ko";
+                ? "Sauvegarde terminee."
+                : $"Sauvegarde {(result.Verified ? Strings.v_rifi_e_45 : Strings.non_v_rifi_e_26)} — {result.DocumentCount} document(s), {result.SizeBytes / 1024} Ko";
         }
         catch (Exception ex)
         {
-            FeedbackText.Text = "Échec de la sauvegarde : " + ex.Message;
+            FeedbackText.Text = "Echec de la sauvegarde : " + ex.Message;
         }
 
         await RefreshAsync();

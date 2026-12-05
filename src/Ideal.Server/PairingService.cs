@@ -35,7 +35,7 @@ public sealed class PairingService(
         {
             if (_pending is not null && !IsExpired(_pending))
             {
-                error = "Un appairage est déjà en cours.";
+                error = Strings.Un_appairage_est_d_j__en_cours_15;
                 return null;
             }
 
@@ -57,7 +57,7 @@ public sealed class PairingService(
 
             _pending = pending;
 
-            log.LogInformation("Appairage préparé (appareil : {Name}, expire {Expires:O})", name, code.ExpiresAt);
+            log.LogInformation("Appairage prepare (appareil : {Name}, expire {Expires:O})", name, code.ExpiresAt);
 
             return new PairingBeginResultDto
             {
@@ -85,7 +85,7 @@ public sealed class PairingService(
             if (IsExpired(pending))
             {
                 _pending = null;
-                error = "L'appairage a expiré. Recommencez.";
+                error = Strings.L_appairage_a_expir___Recommencez_16;
                 return null;
             }
 
@@ -96,12 +96,12 @@ public sealed class PairingService(
                 if (result == PairingResult.LockedOut)
                 {
                     _pending = null;
-                    error = "Trop de tentatives : l'appairage a été annulé.";
+                    error = Strings.Trop_de_tentatives___l_appairage_a__t__a_17;
                 }
                 else if (result == PairingResult.Expired)
                 {
                     _pending = null;
-                    error = "L'appairage a expiré. Recommencez.";
+                    error = Strings.L_appairage_a_expir___Recommencez_16;
                 }
                 else
                 {
@@ -119,7 +119,7 @@ public sealed class PairingService(
                 !CryptographicOperations.FixedTimeEquals(presentedSas, expectedSas))
             {
                 _pending = null;
-                error = "Chaîne d'authentification courte (SAS) incorrecte.";
+                error = Strings.Cha_ne_d_authentification_courte__SAS__i_18;
                 return null;
             }
 
@@ -134,7 +134,7 @@ public sealed class PairingService(
 
                 documents.RegisterDevice(deviceId, finalName, fingerprint);
 
-                log.LogInformation("Appareil appairé : {DeviceId} ({Name})", deviceId, finalName);
+                log.LogInformation("Appareil appaire : {DeviceId} ({Name})", deviceId, finalName);
 
                 _pending = null;
 
@@ -144,14 +144,14 @@ public sealed class PairingService(
                     DeviceId = deviceId,
                     ShortAuthenticationString = pending.Sas,
                     CertificatePfxBase64 = Convert.ToBase64String(pfxBytes),
-                    Message = "Appairage terminé."
+                    Message = Strings.Appairage_termin_19
                 };
             }
             catch (Exception ex)
             {
-                log.LogError(ex, "Échec de l'émission du certificat d'appareil");
+                log.LogError(ex, Strings.chec_de_l__mission_du_certificat_d_appa_20);
                 _pending = null;
-                error = "Impossible d'émettre le certificat d'appareil.";
+                error = Strings.Impossible_d__mettre_le_certificat_d_app_21;
                 return null;
             }
         }

@@ -49,15 +49,15 @@ public static class Program
     {
         Console.WriteLine("""
             IDEAL Phase 0 harness
-              status                     État du serveur via IPC
+              status                     Etat du serveur via IPC
               list                       Liste des documents via IPC
-              backup                     Crée une sauvegarde via IPC
+              backup                     Cree une sauvegarde via IPC
               echo <texte>               Test de l'IPC
               sync-probe <pfx> <pin> [baseUrl]   Aller-retour TLS complet
-              setup-status               État de la configuration initiale (IPC)
-              setup-begin <fichier-phrase> <fichier-code>   Prépare la configuration
-              setup-confirm <setupId> <fichier-code>        Confirme le code de récupération
-              selftest-crypto            Vérifie chiffrement base + sauvegarde + signature
+              setup-status               Etat de la configuration initiale (IPC)
+              setup-begin <fichier-phrase> <fichier-code>   Prepare la configuration
+              setup-confirm <setupId> <fichier-code>        Confirme le code de recuperation
+              selftest-crypto            Verifie chiffrement base + sauvegarde + signature
             """);
         return 0;
     }
@@ -163,9 +163,9 @@ public static class Program
         Check("push 200", pushResponse.IsSuccessStatusCode, pushJson);
 
         var pushResult = JsonSerializer.Deserialize<PushResultDto>(pushJson, IpcFraming.JsonOptions)!;
-        Check("push appliqué (3)", pushResult.Results.Count(r => r.Status == "applied") == 3,
+        Check("push applique (3)", pushResult.Results.Count(r => r.Status == "applied") == 3,
             string.Join(",", pushResult.Results.Select(r => r.Status)));
-        Check("seq attribué", pushResult.Results.All(r => r.Seq > 0), pushResult.ServerSeq.ToString());
+        Check("seq attribue", pushResult.Results.All(r => r.Seq > 0), pushResult.ServerSeq.ToString());
 
         // 4. replay the same operations: must be idempotent, never duplicated
         var replayResponse = await http.PostAsync("/v1/sync/push",
@@ -192,7 +192,7 @@ public static class Program
             EntityId = target.EntityId,
             Op = "update",
             BaseRev = applied.Rev + 99,
-            Title = "Écrasement interdit",
+            Title = "Ecrasement interdit",
             DeviceId = "ignored",
             ClientTimeUtc = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
         };
@@ -200,7 +200,7 @@ public static class Program
             new StringContent(JsonSerializer.Serialize(new { operations = new[] { staleUpdate } }, IpcFraming.JsonOptions),
                 System.Text.Encoding.UTF8, "application/json"));
         var conflict = JsonSerializer.Deserialize<PushResultDto>(await conflictResponse.Content.ReadAsStringAsync(), IpcFraming.JsonOptions)!;
-        Check("conflit détecté, pas d'écrasement", conflict.Results[0].Status == "conflict", conflict.Results[0].Status);
+        Check("conflit detecte, pas d'ecrasement", conflict.Results[0].Status == "conflict", conflict.Results[0].Status);
 
         // 7. no certificate => 401
         using var anonymous = new HttpClient(new HttpClientHandler
@@ -362,7 +362,7 @@ public static class Program
         cipher.Position = 0;
         using var roundTrip = new MemoryStream();
         Ideal.Security.AesGcmStreamCipher.Decrypt(cipher, roundTrip, key);
-        Check("AES-GCM déchiffre", roundTrip.ToArray().AsSpan().SequenceEqual(plaintext));
+        Check("AES-GCM dechiffre", roundTrip.ToArray().AsSpan().SequenceEqual(plaintext));
 
         // Tamper with one ciphertext byte: decryption must fail, not return wrong data.
         cipher.Position = 40;
@@ -376,17 +376,17 @@ public static class Program
             Ideal.Security.AesGcmStreamCipher.Decrypt(s, o, key);
         }
         catch (CryptographicException) { rejected = true; }
-        Check("AES-GCM rejette l'altération", rejected);
+        Check("AES-GCM rejette l'alteration", rejected);
 
         using var signer = Ideal.Security.Ed25519Signer.Create();
         var data = RandomNumberGenerator.GetBytes(4096);
         var sig = signer.Sign(data);
-        Check("Ed25519 vérifie", Ideal.Security.Ed25519Signer.Verify(signer.ExportPublicKey(), data, sig));
+        Check("Ed25519 verifie", Ideal.Security.Ed25519Signer.Verify(signer.ExportPublicKey(), data, sig));
         data[0] ^= 0xFF;
-        Check("Ed25519 rejette l'altération", !Ideal.Security.Ed25519Signer.Verify(signer.ExportPublicKey(), data, sig));
+        Check("Ed25519 rejette l'alteration", !Ideal.Security.Ed25519Signer.Verify(signer.ExportPublicKey(), data, sig));
 
         var code = Ideal.Security.RecoveryCode.Generate();
-        Check("code de récupération", Ideal.Security.RecoveryCode.Normalize(code).Length == 26);
+        Check("code de recuperation", Ideal.Security.RecoveryCode.Normalize(code).Length == 26);
 
         Console.WriteLine(failures == 0 ? "CRYPTO_SELFTEST_PASS" : $"CRYPTO_SELFTEST_FAIL ({failures})");
         return failures == 0 ? 0 : 1;

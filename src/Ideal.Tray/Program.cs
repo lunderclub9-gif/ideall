@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using System.Diagnostics;
 using System.Windows.Forms;
 using Ideal.Ipc;
@@ -24,7 +25,7 @@ internal static class Program
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Ouvrir IDEAL", null, (_, _) => LaunchDesktop());
-        menu.Items.Add("État du serveur", null, async (_, _) => await ShowStatusAsync());
+        menu.Items.Add(Strings.tat_du_serveur_53, null, async (_, _) => await ShowStatusAsync());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Quitter", null, (_, _) => Application.Exit());
 
@@ -51,14 +52,14 @@ internal static class Program
         var running = await client.IsServerRunningAsync();
 
         if (_icon is null) return;
-        _icon.Text = running ? "IDEAL — serveur actif" : "IDEAL — serveur arrêté";
+        _icon.Text = running ? "IDEAL — serveur actif" : Strings.IDEAL___serveur_arr_t_54;
 
         if (!running && !_reportedDown)
         {
             _reportedDown = true;
             _icon.ShowBalloonTip(10_000,
-                "IDEAL — serveur arrêté",
-                "Le service IDEAL ne répond pas. Ouvrez IDEAL ou redémarrez le service.",
+                Strings.IDEAL___serveur_arr_t_54,
+                Strings.Le_service_IDEAL_ne_r_pond_pas__Ouvrez_I_55,
                 ToolTipIcon.Warning);
         }
         else if (running)
@@ -72,7 +73,7 @@ internal static class Program
         using var client = new IpcClient();
         if (!await client.IsServerRunningAsync())
         {
-            MessageBox.Show("Le service IDEAL ne répond pas.", "IDEAL",
+            MessageBox.Show(Strings.Le_service_IDEAL_ne_r_pond_pas_56, "IDEAL",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
@@ -80,8 +81,8 @@ internal static class Program
         var status = await client.StatusAsync();
         MessageBox.Show(
             $"Serveur actif\nVersion {status?.Version}\nDocuments : {status?.DocumentCount}\n" +
-            $"Dernière synchronisation : {(status?.LastSyncAtUtc > 0 ? "oui" : "jamais")}\n" +
-            $"Dernière sauvegarde : {status?.LastBackupState}",
+            $"Derniere synchronisation : {(status?.LastSyncAtUtc > 0 ? "oui" : "jamais")}\n" +
+            $"Derniere sauvegarde : {status?.LastBackupState}",
             "IDEAL", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 

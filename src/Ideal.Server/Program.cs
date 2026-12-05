@@ -48,7 +48,7 @@ public static class Program
         }
         catch (Exception ex)
         {
-            Log.Fatal(ex, "IDEAL Server a échoué au démarrage");
+            Log.Fatal(ex, Strings.IDEAL_Server_a__chou__au_d_marrage_22);
             return 1;
         }
         finally
@@ -83,7 +83,7 @@ public static class Program
         var (protector, warning) = DataKeyProtectors.CreateDefault();
         if (warning is not null) Log.Warning("{Warning}", warning);
         if (protector is null)
-            Log.Warning("Protection machine indisponible : la configuration initiale sera refusée jusqu'à ce que DPAPI soit disponible.");
+            Log.Warning(Strings.Protection_machine_indisponible___la_con_23);
 
         using var loggerFactory = LoggerFactory.Create(b => b.AddSerilog(Log.Logger, dispose: false));
         using var setup = new SetupService(paths, protector, loggerFactory.CreateLogger<SetupService>());
@@ -121,7 +121,7 @@ public static class Program
         using var bootstrap = ServerBootstrap.Open(options);
         using var connection = bootstrap.Factory.Open();
         var applied = Migrations.Migrate(connection);
-        Log.Information("Migrations appliquées : {Applied}", applied.Count == 0 ? "aucune" : string.Join(",", applied));
+        Log.Information("Migrations appliquees : {Applied}", applied.Count == 0 ? "aucune" : string.Join(",", applied));
         return 0;
     }
 
@@ -201,7 +201,7 @@ public static class Program
         var paths = ServerPaths.Create(options);
         if (paths.IsProvisioned)
         {
-            Console.Error.WriteLine("ERREUR: IDEAL est déjà configuré sur ce poste.");
+            Console.Error.WriteLine(Strings.ERREUR__IDEAL_est_d_j__configur__sur_ce_24);
             return 2;
         }
 
@@ -332,7 +332,7 @@ public static class Program
         if (Environment.GetEnvironmentVariable("IDEAL_SYNC_PROBE") == "1")
         {
             bootstrap.ExportProbeDeviceCertificate();
-            Log.Warning("Certificat de sonde généré (IDEAL_SYNC_PROBE=1) — provisoire, à remplacer par l'appairage.");
+            Log.Warning(Strings.Certificat_de_sonde_g_n_r___IDEAL_SYNC_P_25);
         }
 
         var ipcToken = paths.EnsureIpcToken();
@@ -353,7 +353,7 @@ public static class Program
         var ipcTask = ipc.RunAsync(lifetime.ApplicationStopping);
         backupScheduler.Start();
 
-        Log.Information("IDEAL Server {Version} — serveur {ServerId} sur le port {Port}, données {Data}",
+        Log.Information("IDEAL Server {Version} — serveur {ServerId} sur le port {Port}, donnees {Data}",
             "0.1.0", bootstrap.ServerId, options.Port, bootstrap.DataDirectory);
         Log.Information("Empreinte du certificat serveur : {Fingerprint}", bootstrap.ExportPinnedServerFingerprint());
 
@@ -381,7 +381,7 @@ public static class Program
         backups.ApplyRetention(30);
         state.LastBackupFile = outcome.File;
         state.LastBackupAtUtc = outcome.Manifest.CreatedAtUtc;
-        state.LastBackupState = outcome.Verified ? "réussie et vérifiée" : "non vérifiée";
+        state.LastBackupState = outcome.Verified ? Strings.r_ussie_et_v_rifi_e_10 : Strings.non_v_rifi_e_26;
 
         return new BackupResultDto
         {

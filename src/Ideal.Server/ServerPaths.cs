@@ -18,6 +18,8 @@ public sealed class ServerPaths
     public string KeyVaultPath { get; }
     public string LegacyDataKeyPath { get; }
     public string IpcTokenPath { get; }
+    public string OwnerSidPath { get; }
+    public string? OwnerSid { get; private set; }
     public string SigningKeyPath { get; }
     public string SigningPublicKeyPath { get; }
     public string ServerIdPath { get; }
@@ -33,6 +35,7 @@ public sealed class ServerPaths
         KeyVaultPath = Path.Combine(KeysDirectory, KeyVaultFile.FileName);
         LegacyDataKeyPath = Path.Combine(KeysDirectory, "dek.bin");
         IpcTokenPath = Path.Combine(KeysDirectory, "ipc.token");
+        OwnerSidPath = Path.Combine(KeysDirectory, "owner.sid");
         SigningKeyPath = Path.Combine(KeysDirectory, "update-signing.key");
         SigningPublicKeyPath = Path.Combine(KeysDirectory, "update-signing.pub");
         ServerIdPath = Path.Combine(KeysDirectory, "server-id.txt");
@@ -50,6 +53,7 @@ public sealed class ServerPaths
         }
 
         paths.ServerId = paths.LoadOrCreateServerId();
+        paths.LoadOwnerSid();
         return paths;
     }
 
@@ -69,6 +73,31 @@ public sealed class ServerPaths
         }
 
         return File.ReadAllText(IpcTokenPath).Trim();
+    }
+
+    private void LoadOwnerSid()
+    {
+        if (!File.Exists(OwnerSidPath)) return;
+        var v = File.ReadAllText(OwnerSidPath).Trim();
+        if (v.Length > 0) OwnerSid = v;
+    }
+
+    /// <summary>
+    /// Records the SID of the user performing setup (the machine owner) so that the
+    /// IPC token file can be scoped to them in addition to the service account. The
+    /// first capture wins; later calls are ignored. On Windows this is verified
+    /// against the named-pipe client token; on Linux/CI the value is trusted from
+    /// the setup envelope (stand-in).
+    /// </summary>
+    public bool CaptureOwnerSid(string sid)
+    {
+        if (string.IsNullOrWhiteSpace(sid)) return false;
+        if (OwnerSid is not null) return false;
+        OwnerSid = sid.Trim();
+        File.WriteAllText(OwnerSidPath, OwnerSid);
+        SecureFile.RestrictPermissions(OwnerSidPath);
+        SecureFile.RestrictPermissionsToOwner(IpcTokenPath, OwnerSid);
+        return true;
     }
 
     private string LoadOrCreateServerId()

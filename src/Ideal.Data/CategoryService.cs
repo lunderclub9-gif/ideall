@@ -1,3 +1,4 @@
+using Ideal.Contracts;
 using Microsoft.Data.Sqlite;
 
 namespace Ideal.Data;
@@ -8,7 +9,7 @@ public sealed class CategoryService(DatabaseFactory factory)
 {
     public CategoryRecord Create(string name, string? color = null)
     {
-        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Nom de catégorie vide.", nameof(name));
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException(Strings.Nom_de_cat_gorie_vide_0, nameof(name));
         var id = Guid.NewGuid().ToString("N");
         using var c = factory.Open();
         using var cmd = c.CreateCommand();
