@@ -32,6 +32,9 @@ public partial class BusinessManagementWindow : Window
     private string? _financeId;
     private string? _fleetId;
     private string? _fleetType;
+    private string? _calendarRuleId;
+    private string? _calendarOccurrenceId;
+    private string? _calendarNotificationId;
     private List<EmployeeDto> _employees = new();
     private readonly ObservableCollection<TeamMemberEditorRow> _teamRows = new();
 
@@ -61,6 +64,7 @@ public partial class BusinessManagementWindow : Window
             await LoadFinanceAsync(client);
             await LoadFinanceTaxAsync(client);
             await LoadFleetAsync(client);
+            await LoadCalendarAsync(client);
             BusinessFeedback.Text = "Donn\u00E9es actualis\u00E9es depuis la base locale.";
         }
         catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
@@ -87,6 +91,66 @@ public partial class BusinessManagementWindow : Window
     {
         ProjectGrid.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list",
             new JsonObject { ["search"] = ProjectSearch.Text.Trim(), ["status"] = SelectedTag(ProjectFilter, "") }) ?? new();
+    }
+
+    private async Task LoadCalendarAsync(IpcClient client)
+    {
+        var now=DateTimeOffset.Now.Date;var from=now.AddDays(-30);var to=now.AddDays(90);
+        if(TryDate(CalendarFrom.Text,out var fromValue)&&fromValue.HasValue)from=DateTimeOffset.FromUnixTimeMilliseconds(fromValue.Value).LocalDateTime.Date;
+        else CalendarFrom.Text=from.ToString("yyyy-MM-dd");
+        if(TryDate(CalendarTo.Text,out var toValue)&&toValue.HasValue)to=DateTimeOffset.FromUnixTimeMilliseconds(toValue.Value).LocalDateTime.Date;
+        else CalendarTo.Text=to.ToString("yyyy-MM-dd");
+        if(to<from)throw new ArgumentException("La fin de période doit suivre le début.");
+        await client.CallAsync<JsonObject>("calendar.refresh",new JsonObject{["lookAheadDays"]=90});
+        CalendarGrid.ItemsSource=await client.CallAsync<List<CalendarEventDto>>("calendar.events",new JsonObject
+        {["fromUtc"]=new DateTimeOffset(from,TimeZoneInfo.Local.GetUtcOffset(from)).ToUnixTimeMilliseconds(),
+         ["toUtc"]=new DateTimeOffset(to.AddDays(1).AddTicks(-1),TimeZoneInfo.Local.GetUtcOffset(to)).ToUnixTimeMilliseconds()})??new();
+        NotificationsGrid.ItemsSource=await client.CallAsync<List<NotificationDto>>("calendar.notifications",new JsonObject{["unreadOnly"]=true})??new();
+    }
+    private async void OnRefreshCalendar(object s,RoutedEventArgs e){try{using var c=await ConnectAsync();await LoadCalendarAsync(c);BusinessFeedback.Text="Agenda et notifications actualisés.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private void OnNewCalendarReminder(object s,RoutedEventArgs e){_calendarRuleId=null;CalendarGrid.SelectedItem=null;CalendarTitle.Clear();CalendarDescription.Clear();CalendarStart.Text=DateTime.Today.ToString("yyyy-MM-dd");CalendarEnd.Clear();BusinessFeedback.Text="Nouveau rappel manuel.";}
+    private void OnCalendarSelected(object s,SelectionChangedEventArgs e)
+    {
+        if(CalendarGrid.SelectedItem is not CalendarEventDto item)return;
+        _calendarOccurrenceId=item.OccurrenceId;_calendarRuleId=item.SourceType is null?item.RuleId:null;_calendarNotificationId=item.NotificationId;
+        CalendarTitle.Text=item.Title;CalendarDescription.Text=item.Description??"";
+        CalendarStart.Text=FormatDate(item.DueAtUtc);CalendarEnd.Clear();
+    }
+    private void OnNotificationSelected(object s,SelectionChangedEventArgs e)
+    {if(NotificationsGrid.SelectedItem is NotificationDto item){_calendarNotificationId=item.Id;_calendarOccurrenceId=item.OccurrenceId;}}
+    private async void OnSaveCalendarReminder(object s,RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(CalendarTitle.Text)||!TryDate(CalendarStart.Text,out var start)||!start.HasValue||!TryDate(CalendarEnd.Text,out var end)){BusinessFeedback.Text="Titre ou dates invalides.";return;}
+        if(end.HasValue&&end.Value<start.Value){BusinessFeedback.Text="La fin doit suivre le début.";return;}
+        try{using var c=await ConnectAsync();var args=new JsonObject{["title"]=CalendarTitle.Text.Trim(),["description"]=NullIfEmpty(CalendarDescription.Text),["startAtUtc"]=start.Value,["endAtUtc"]=end.HasValue?JsonValue.Create(end.Value):null};
+            if(_calendarRuleId is null){var item=await c.CallAsync<CalendarReminderDto>("calendar.rule.create",args);_calendarRuleId=item?.Id;}
+            else{args["id"]=_calendarRuleId;await c.CallAsync<CalendarReminderDto>("calendar.rule.update",args);}
+            await LoadCalendarAsync(c);BusinessFeedback.Text="Rappel enregistré et notification créée.";
+        }catch(Exception ex){BusinessFeedback.Text="Enregistrement du rappel impossible : "+ex.Message;}
+    }
+    private async void OnArchiveCalendarReminder(object s,RoutedEventArgs e)
+    {
+        if(_calendarRuleId is null){BusinessFeedback.Text="Sélectionnez un rappel manuel.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.rule.archive",new JsonObject{["id"]=_calendarRuleId});OnNewCalendarReminder(s,e);await LoadCalendarAsync(c);BusinessFeedback.Text="Rappel archivé.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnCompleteCalendar(object s,RoutedEventArgs e)
+    {
+        if(_calendarOccurrenceId is null){BusinessFeedback.Text="Sélectionnez une échéance.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.occurrence.complete",new JsonObject{["id"]=_calendarOccurrenceId});await LoadCalendarAsync(c);BusinessFeedback.Text="Échéance terminée.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnSnoozeCalendar(object s,RoutedEventArgs e)
+    {
+        if(_calendarOccurrenceId is null){BusinessFeedback.Text="Sélectionnez une échéance.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.occurrence.snooze",new JsonObject{["id"]=_calendarOccurrenceId,["untilUtc"]=DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds()});await LoadCalendarAsync(c);BusinessFeedback.Text="Échéance reportée de 24 heures.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnMarkNotificationRead(object s,RoutedEventArgs e)
+    {
+        if(_calendarNotificationId is null){BusinessFeedback.Text="Sélectionnez une notification.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.notification.read",new JsonObject{["id"]=_calendarNotificationId});await LoadCalendarAsync(c);BusinessFeedback.Text="Notification marquée comme lue.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
     }
 
     private async Task LoadFleetAsync(IpcClient client)

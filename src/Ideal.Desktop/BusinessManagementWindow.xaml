@@ -205,6 +205,35 @@
                     </ScrollViewer>
                 </Grid>
             </TabItem>
+            <TabItem Header="Agenda &amp; rappels">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBlock Text="Agenda — période affichée" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                            <Grid Margin="0,5,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="CalendarFrom" Grid.Column="0" Padding="7"/><TextBox x:Name="CalendarTo" Grid.Column="1" Padding="7" Margin="6,0,0,0"/></Grid>
+                            <Button Content="Actualiser l'agenda et les échéances" Click="OnRefreshCalendar" Padding="10,6" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                        <DataGrid x:Name="CalendarGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnCalendarSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="Échéance UTC" Binding="{Binding DueAtUtc}" Width="*"/><DataGridTextColumn Header="Événement" Binding="{Binding Title}" Width="2*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/><DataGridTextColumn Header="Type" Binding="{Binding EventType}" Width="90"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Rappel manuel" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Titre *"/><TextBox x:Name="CalendarTitle" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Description"/><TextBox x:Name="CalendarDescription" Padding="7" Height="60" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Début (AAAA-MM-JJ)"/><TextBox x:Name="CalendarStart" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Fin (AAAA-MM-JJ)"/><TextBox x:Name="CalendarEnd" Padding="7"/></StackPanel></Grid>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewCalendarReminder" Padding="11,7"/><Button Content="Enregistrer" Click="OnSaveCalendarReminder" Padding="11,7" Margin="5,0,0,0"/><Button Content="Archiver" Click="OnArchiveCalendarReminder" Padding="11,7" Margin="5,0,0,0"/></WrapPanel>
+                            <WrapPanel Margin="0,8,0,0"><Button Content="Terminer l'échéance sélectionnée" Click="OnCompleteCalendar" Padding="10,6"/><Button Content="Reporter de 24 h" Click="OnSnoozeCalendar" Padding="10,6" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Notifications persistantes" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,16,0,6"/>
+                            <DataGrid x:Name="NotificationsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnNotificationSelected" CanUserSortColumns="True" Height="170">
+                                <DataGrid.Columns><DataGridTextColumn Header="Date UTC" Binding="{Binding DueAtUtc}" Width="*"/><DataGridTextColumn Header="Notification" Binding="{Binding Title}" Width="2*"/><DataGridTextColumn Header="État" Binding="{Binding Status}" Width="75"/></DataGrid.Columns>
+                            </DataGrid>
+                            <Button Content="Marquer comme lue" Click="OnMarkNotificationRead" Padding="10,6" Margin="0,6,0,0" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
         </TabControl>
         <TextBlock x:Name="BusinessFeedback" Grid.Row="2" Foreground="{StaticResource MutedBrush}" Margin="2,10,0,0" Text="Prêt."/>
     </Grid>
