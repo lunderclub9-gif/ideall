@@ -14,9 +14,9 @@
 | CI baseline | FAIL / rerun pending | Latest audit branch build passed but test step failed (77 passed, 5 failed); V1 merge commit run must complete green |
 | .NET restore/build/test | NOT VERIFIED on new head | Fresh CI build and full test run |
 | Reminder CRUD | PARTIAL | One-time create/update/list/archive and snooze/complete IPC exist; delete/restore, priority/category/labels and comprehensive tests remain |
-| Recurrence/time zones | NOT READY | RRULE is stored but no recurrence calculation or timezone/DST behavior exists |
-| Scheduler restart recovery | NOT READY | No reminder background scheduler or restart recovery worker |
-| Duplicate notification prevention | PARTIAL | Unique source/event generation prevents some duplicate business deadline rows; no delivery ledger/idempotent device delivery |
+| Recurrence/time zones | PARTIAL | RRULE subset calculator and DST policies are implemented and unit-tested; WPF/Android editing, full timezone migration behavior and scheduler integration tests remain |
+| Scheduler restart recovery | PARTIAL | Server scheduler materializes a 30-day catch-up / 90-day look-ahead window idempotently; native delivery recovery is not implemented |
+| Duplicate notification prevention | PARTIAL | Unique occurrence key prevents duplicate materialization; no per-device native-delivery ledger or acknowledgement |
 | Windows native toast | NOT READY / NOT VERIFIED | Current tray process shows only service-down balloon; native reminder toast host and activation absent |
 | Windows service/IPC security | PARTIAL / NOT VERIFIED | Windows service, ACL/SID, owner account and negative authorization tests |
 | Tasks | NOT READY | CRUD/history/attachment/reminder association tests |
@@ -65,3 +65,8 @@ The malformed IPC test initializer was corrected in the audit history and is inc
 ## Newly observed partial calendar implementation
 
 The latest incorporated commits add one-time manual reminders, update/archive, occurrence complete/snooze, a persistent notification inbox, date-range event queries, business deadline generation and a WPF agenda tab. They do not implement recurrence, due-time dispatch, Windows toast delivery, tasks, or month/week/day calendar views. The inbox is not a native notification system.
+
+
+## Phase 1 implementation evidence
+
+Migration 14, the recurrence parser/calculator, recurring occurrence materializer, and server-side periodic materialization loop are now present on the working branch. Automated tests cover daily/weekly/monthly/yearly schedules, DST edge cases, and repeated materialization. Native notification delivery remains unimplemented and no Windows/Android runtime verification has been performed.
