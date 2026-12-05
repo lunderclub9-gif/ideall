@@ -58,9 +58,9 @@
 
 ## Phase 4 — Tasks and calendar
 
-- Add task schema, domain service, IPC contracts and audit history.
-- Add task reminder association and attachment relationship.
-- Implement task CRUD, completion, archive, due/priority/category filters.
+- [x] Add task schema, domain service, IPC contracts and audit history.
+- [x] Add task-to-reminder association and generic encrypted attachment ownership.\n- [ ] Add WPF attachment picker and sync the task/attachment domain to Android.
+- [x] Implement task CRUD, completion, archive, soft delete/restore, due/priority/category filters.
 - Build month/week/day calendar projections from persisted reminder/task data.
 - Add quick create, navigation, overdue/upcoming and filters.
 - Test query boundaries, DST and recurrence projection.
