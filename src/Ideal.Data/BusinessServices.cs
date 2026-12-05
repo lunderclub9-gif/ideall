@@ -68,7 +68,7 @@ public sealed class ContractService(DatabaseFactory factory)
         Validate(title,status,amount,startDateUtc,endDateUtc,contractNumber);
         using var c=factory.Open();using var q=c.CreateCommand();
         q.CommandText="UPDATE contract SET contract_number=$no,client_id=$cl,project_id=$pr,site_id=$si,title=$ti,status=$st,amount=$am,currency=$cu,start_date=$sd,end_date=$ed,notes=$nt,updated_at=$now WHERE id=$id AND deleted_at IS NULL;";
-        Bind(q,id,contractNumber,title,clientId,projectId,siteId,status,amount,currency,startDateUtc,endDateUtc,notes,Now());
+        Bind(q,id,contractNumber,clientId,projectId,siteId,title,status,amount,currency,startDateUtc,endDateUtc,notes,Now());
         return q.ExecuteNonQuery()==0?null:Get(id);
     }
 
