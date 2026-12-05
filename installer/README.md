@@ -97,3 +97,22 @@ it, and nothing in this file claims the MSI installs or runs.
 - [ ] uninstall → program files and service gone, `%ProgramData%\IDEAL` and the database kept
 - [ ] reinstall → existing library opens with the same passphrase, no re-pairing
 - [ ] measured service RSS on a 4 GB VM
+
+
+## Encrypted backup verification and restore
+
+The server creates signed AES-GCM encrypted backups daily and on startup catch-up. Retention is 30 days by default. When a removable drive contains an `IDEAL-Backups` directory or a `.ideal-target` marker at its root, the scheduler copies each completed backup and verifies its SHA-256 after copying. A fixed external drive can be opted in with `IDEAL_BACKUP_EXTERNAL_PATH` pointing to an existing backup directory. External copies use the same 30-day retention.
+
+Verify a backup without changing the live database:
+
+```powershell
+& "C:\\Program Files\\IDEAL\\app\\Ideal.Server.exe" --verify-backup "E:\\IDEAL-Backups\\ideal-YYYYMMDD-HHMMSS.idealbackup"
+```
+
+Restore is deliberately offline to avoid replacing a database while the Windows service is writing to it. Use the helper script from an elevated PowerShell session:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\\restore-backup.ps1 -BackupFile "E:\\IDEAL-Backups\\backup.idealbackup"
+```
+
+The script stops `IDEALServer`, verifies the backup, performs the restore with an explicit confirmation flag, and restarts the service in a `finally` block. A safety copy of the current database is created before replacement. Physical Windows service/restore validation remains required.

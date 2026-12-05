@@ -40,6 +40,8 @@ public static class Program
             {
                 // Driven by the installer, the updater and the harness.
                 "--migrate" => RunMigrate(options),
+                "--verify-backup" => RunVerifyBackup(options,args),
+                "--restore-backup" => RunRestoreBackup(options,args),
                 "--healthcheck" => RunHealthCheck(options),
                 "--setup-status" => RunSetupStatus(options),
                 "--provision" => RunProvision(options, args),
@@ -113,6 +115,31 @@ public static class Program
 
         await ipc.RunAsync(cts.Token).ConfigureAwait(false);
         return setup.IsProvisioned;
+    }
+
+    private static int RunVerifyBackup(ServerOptions options,string[] args)
+    {
+        if(args.Length<2||string.IsNullOrWhiteSpace(args[1])){Console.Error.WriteLine("Usage: Ideal.Server --verify-backup <file.idealbackup>");return 64;}
+        using var bootstrap=ServerBootstrap.Open(options);
+        using var backups=new BackupManager(bootstrap.Factory,bootstrap.BackupsDirectory,bootstrap.ServerId,bootstrap.Signer,Path.Combine(bootstrap.DataDirectory,"blobs"));
+        var result=backups.VerifyRestore(Path.GetFullPath(args[1]),bootstrap.Dek,bootstrap.Signer.ExportPublicKey());
+        Console.WriteLine(JsonSerializer.Serialize(new{ok=result.Ok,error=result.Error,documents=result.DocumentCount,changes=result.ChangeCount,createdAtUtc=result.Manifest?.CreatedAtUtc},IpcFraming.JsonOptions));
+        return result.Ok?0:5;
+    }
+
+    private static int RunRestoreBackup(ServerOptions options,string[] args)
+    {
+        if(args.Length<3||args[2]!="--confirm-restore")
+        {
+            Console.Error.WriteLine("Restore is destructive. Stop IDEALServer and pass --confirm-restore after a verified backup.");
+            return 64;
+        }
+        if(args.Length<2||string.IsNullOrWhiteSpace(args[1])){Console.Error.WriteLine("Usage: Ideal.Server --restore-backup <file.idealbackup> --confirm-restore");return 64;}
+        using var bootstrap=ServerBootstrap.Open(options);
+        using var backups=new BackupManager(bootstrap.Factory,bootstrap.BackupsDirectory,bootstrap.ServerId,bootstrap.Signer,Path.Combine(bootstrap.DataDirectory,"blobs"));
+        var result=backups.Restore(Path.GetFullPath(args[1]),bootstrap.Dek,bootstrap.Signer.ExportPublicKey());
+        Console.WriteLine(JsonSerializer.Serialize(new{ok=result.Ok,error=result.Error,documents=result.DocumentCount,changes=result.ChangeCount,safetyCopyPath=result.SafetyCopyPath},IpcFraming.JsonOptions));
+        return result.Ok?0:5;
     }
 
     private static int RunMigrate(ServerOptions options)
