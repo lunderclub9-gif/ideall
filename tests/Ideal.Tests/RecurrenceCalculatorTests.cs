@@ -95,7 +95,7 @@ public sealed class RecurrenceCalculatorTests
             "FREQ=DAILY", zone);
 
         Assert.Equal(3, results.Count);
-        Assert.Equal(start, results[1]);
+        Assert.Equal(start.AddDays(1), results[1]);
         Assert.Equal(TimeSpan.FromHours(-4), zone.GetUtcOffset(results[1]));
     }
 
