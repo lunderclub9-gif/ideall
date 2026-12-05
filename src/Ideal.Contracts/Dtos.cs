@@ -324,3 +324,20 @@ public sealed class NotificationDto
     public string? Body { get; set; } public long DueAtUtc { get; set; } public string Status { get; set; } = "";
     public long? ReadAtUtc { get; set; } public long CreatedAtUtc { get; set; }
 }
+
+public sealed class TaskDto
+{
+    public string Id { get; set; } = ""; public string Title { get; set; } = "";
+    public string? Description { get; set; } public long? DueAtUtc { get; set; }
+    public string Priority { get; set; } = "normal"; public string? Category { get; set; }
+    public string Status { get; set; } = "open"; public string? ReminderId { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; }
+    public long? CompletedAtUtc { get; set; } public long? ArchivedAtUtc { get; set; }
+    public long? DeletedAtUtc { get; set; }
+}
+public sealed class TaskHistoryDto
+{
+    public string Id { get; set; } = ""; public string TaskId { get; set; } = "";
+    public string Action { get; set; } = ""; public string DetailsJson { get; set; } = "";
+    public long CreatedAtUtc { get; set; }
+}
