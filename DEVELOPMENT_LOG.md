@@ -47,3 +47,10 @@ External facts verified: .NET 8/9 EOL 2026-11-10, .NET 10 LTS to 2028-11-14; SQL
 Le dépôt a été inspecté sur la branche `audit-and-foundation`. Une découverte critique a été confirmée : `BlobStore` écrivait les pièces jointes en clair, contrairement à `SECURITY.md`. La correction utilise désormais AES-256-GCM chunké via `AesGcmStreamCipher`, des écritures atomiques, la vérification du hash, une migration paresseuse des blobs legacy et une compensation des références si l’insertion SQL échoue. `Ideal.Data` référence explicitement `Ideal.Security`, et les tests fournissent la DEK et vérifient le conteneur `IDL1`.
 
 Vérifications réellement exécutées : `dotnet restore Ideal.slnx` PASS ; `dotnet build Ideal.slnx --no-restore` PASS, 0 warning/0 erreur ; `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` PASS, 52/52. Windows, MSI, DPAPI réel, Android sur appareil, notifications natives et synchronisation distante restent non vérifiés.
+
+
+## 2026-12-05 — Durcissement BlobStore et flux IDL2
+
+Le format de flux AES-GCM produit par les nouveaux blobs et backups est passé à `IDL2`, avec une marque de fin explicite qui permet de rejeter une troncature exactement à la frontière d’un bloc. La lecture des anciens flux `IDL1` reste compatible. `BlobStore` refuse désormais un fichier existant qui échoue à l’authentification ou à la vérification de hash, expose la détection/collecte des blobs orphelins, et les tests couvrent migration legacy, corruption, troncature, orphelins et écritures concurrentes.
+
+Validation : build .NET PASS ; 57/57 tests PASS sous Linux.

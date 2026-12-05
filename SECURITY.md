@@ -72,3 +72,8 @@ The repository is public. Never commit: `keys/`, `*.pfx`, `*.token`, `*.idealbac
 ## Audit 2026-12-05 — pièces jointes
 
 `BlobStore` utilise désormais la DEK de 32 octets et `AesGcmStreamCipher` pour chaque fichier de pièce jointe. Les écritures sont atomiques, les anciens fichiers plaintext sont lus uniquement pour migration après vérification de leur hash, et chaque lecture vérifie l’identité SHA-256 du contenu déchiffré. Cette garantie est couverte par les tests Linux ; elle n’est pas encore validée par un test Windows de crash/interruption ou par un scénario de restauration complet sur machine de remplacement.
+
+
+## Flux IDL2 et intégrité finale
+
+Les nouveaux flux chiffrés utilisent `IDL2` et une marque de fin explicite. La lecture rejette un flux manquant de cette marque, y compris lorsqu’il est tronqué exactement après un chunk complet. Les flux `IDL1` historiques restent lisibles. Les fichiers existants dont l’authentification ou le hash échoue sont refusés et ne sont jamais réutilisés par déduplication.

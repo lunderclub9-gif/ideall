@@ -34,6 +34,8 @@ public sealed class BlobStore
 
         if (!File.Exists(path))
             WriteEncryptedAtomically(path, content);
+        else if (Read(hash) is null)
+            throw new CryptographicException("Existing attachment blob failed authentication or hash verification.");
 
         using var c = _factory.Open();
         using var cmd = c.CreateCommand();
@@ -61,7 +63,7 @@ public sealed class BlobStore
             }
 
             byte[] content;
-            if (prefix.AsSpan().SequenceEqual("IDL1"u8))
+            if (prefix.AsSpan().SequenceEqual("IDL1"u8) || prefix.AsSpan().SequenceEqual("IDL2"u8))
             {
                 using var input = File.OpenRead(path);
                 using var output = new MemoryStream();
@@ -117,6 +119,45 @@ public sealed class BlobStore
             try { File.Delete(GetBlobPath(hash)); } catch (IOException) { }
         }
         return true;
+    }
+
+    /// <summary>Returns content hashes that have no live attachment reference.</summary>
+    public IReadOnlyList<string> FindOrphanedHashes()
+    {
+        using var c = _factory.Open();
+        using var cmd = c.CreateCommand();
+        cmd.CommandText = "SELECT b.hash FROM blob b LEFT JOIN attachment a ON a.blob_hash = b.hash " +
+                          "WHERE a.id IS NULL ORDER BY b.hash;";
+        var result = new List<string>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read()) result.Add(reader.GetString(0));
+        return result;
+    }
+
+    /// <summary>Removes unreferenced blob rows and their files after a committed DB delete.</summary>
+    public int CollectOrphans()
+    {
+        var orphans = FindOrphanedHashes();
+        if (orphans.Count == 0) return 0;
+
+        using var c = _factory.Open();
+        using var tx = c.BeginTransaction();
+        foreach (var hash in orphans)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "DELETE FROM blob WHERE hash=$h AND NOT EXISTS " +
+                              "(SELECT 1 FROM attachment WHERE blob_hash=$h);";
+            cmd.Parameters.AddWithValue("$h", hash);
+            cmd.ExecuteNonQuery();
+        }
+        tx.Commit();
+
+        foreach (var hash in orphans)
+        {
+            try { File.Delete(GetBlobPath(hash)); } catch (IOException) { }
+        }
+        return orphans.Count;
     }
 
     private string GetBlobPath(string hash) => Path.Combine(BlobsDirectory, hash[..2], hash);

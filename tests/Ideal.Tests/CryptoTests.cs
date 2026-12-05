@@ -91,6 +91,20 @@ public sealed class CryptoTests
     }
 
     [Fact]
+    public void AesGcm_rejects_missing_final_marker()
+    {
+        var key = RandomNumberGenerator.GetBytes(32);
+        using var input = new MemoryStream(RandomNumberGenerator.GetBytes(64 * 1024));
+        using var cipher = new MemoryStream();
+        AesGcmStreamCipher.Encrypt(input, cipher, key);
+
+        var truncated = cipher.ToArray()[..^4];
+        using var s = new MemoryStream(truncated);
+        using var o = new MemoryStream();
+        Assert.ThrowsAny<CryptographicException>(() => AesGcmStreamCipher.Decrypt(s, o, key));
+    }
+
+    [Fact]
     public void Ed25519_signature_detects_tampering()
     {
         using var signer = Ed25519Signer.Create();

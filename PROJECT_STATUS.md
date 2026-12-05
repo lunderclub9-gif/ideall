@@ -34,3 +34,10 @@ See [`AUDIT_REPORT.md`](AUDIT_REPORT.md) for findings and exact verification bou
 ## Blockers before production
 
 Windows 11 validation, MSI/SCM/ACL/DPAPI tests, full WPF modules, Android device validation, attachment synchronization, conflict UI, notification lifecycle, update signing and clean-machine installation are still required. No production-ready claim is made.
+
+
+## 2026-12-05 — Lot sécurité BlobStore suivant
+
+- Format de flux AES-GCM `IDL2` avec marque de fin explicite ; lecture `IDL1` conservée pour compatibilité.
+- Troncature, corruption, migration plaintext, orphelins et écritures concurrentes couverts par les tests.
+- Vérification actuelle : 57 tests réussis sous Linux/.NET 10.

@@ -8,3 +8,11 @@
 - Écritures atomiques et validation de l’identité SHA-256 du contenu.
 - Migration paresseuse des anciens blobs plaintext avec conservation de la compatibilité.
 - Tests de stockage mis à jour ; 52 tests passent sous Linux.
+
+
+### Sécurité — lot suivant
+
+- Flux AES-GCM IDL2 avec marque de fin et compatibilité de lecture IDL1.
+- Rejet des blobs corrompus ou incomplets lors de la déduplication.
+- Détection et collecte des blobs orphelins.
+- Tests de concurrence et de migration legacy ajoutés.

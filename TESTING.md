@@ -61,3 +61,8 @@ FsCheck properties over merge/convergence; a sync simulator with 2–5 virtual d
 ## Audit 2026-12-05
 
 La suite exécutée dans cette branche compte 52 tests : 52 réussis, 0 échec, 0 ignoré sous Linux/.NET 10. Elle inclut maintenant l’assertion que les blobs de pièces jointes sont des conteneurs AES-GCM `IDL1` et non le contenu plaintext. La migration automatique d’un ancien blob plaintext, la corruption en cours d’écriture, le manque d’espace disque, le runtime Windows/DPAPI, l’appareil Android et les notifications natives restent à couvrir.
+
+
+## Couverture BlobStore ajoutée
+
+Les tests couvrent désormais la migration lazy d’un fichier plaintext, le rejet d’un ciphertext corrompu ou tronqué, l’absence de marque finale IDL2, le nettoyage des blobs sans référence et plusieurs écritures concurrentes dédupliquées. Les tests de crash réel, disque plein et interruption de processus restent à exécuter sur environnement dédié.
