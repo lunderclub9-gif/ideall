@@ -148,7 +148,7 @@ public partial class BusinessManagementWindow : Window
     private async void OnSaveSite(object sender,RoutedEventArgs e)
     {
         if(string.IsNullOrWhiteSpace(SiteName.Text)){BusinessFeedback.Text="Le nom du chantier est obligatoire.";return;}
-        if(!TryNullableDouble(SiteLatitude.Text,out var lat)||!TryNullableDouble(SiteLongitude.Text,out var lon)){BusinessFeedback.Text="Coordonn\u00E9es GPS invalides.";return;}
+        if(!TryNullableDouble(SiteLatitude.Text,out var lat)||!TryNullableDouble(SiteLongitude.Text,out var lon)||!int.TryParse(SiteProgress.Text,out var progress)||progress is <0 or >100){BusinessFeedback.Text="Coordinates or progress are invalid.";return;}
         if(lat.HasValue!=lon.HasValue){BusinessFeedback.Text="Renseignez latitude et longitude ensemble.";return;}
         try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=SiteName.Text.Trim(),["address"]=NullIfEmpty(SiteAddress.Text),["city"]=NullIfEmpty(SiteCity.Text),["postalCode"]=NullIfEmpty(SitePostal.Text),["latitude"]=lat.HasValue?JsonValue.Create(lat.Value):null,["longitude"]=lon.HasValue?JsonValue.Create(lon.Value):null,["notes"]=NullIfEmpty(SiteNotes.Text),["status"]=SelectedTag(SiteStatus,"active"),["progress"]=progress};
             if(_siteId is null)await c.CallAsync<ConstructionSiteDto>("site.create",a);else{a["id"]=_siteId;await c.CallAsync<ConstructionSiteDto>("site.update",a);}
