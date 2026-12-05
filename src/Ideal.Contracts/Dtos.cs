@@ -106,6 +106,27 @@ public sealed class SupplierDto
     public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
 }
 
+public sealed class EmployeeDto
+{
+    public string Id { get; set; } = ""; public string FirstName { get; set; } = ""; public string LastName { get; set; } = "";
+    public string? JobTitle { get; set; } public string? Email { get; set; } public string? Phone { get; set; } public string? Address { get; set; }
+    public string? EmergencyName { get; set; } public string? EmergencyPhone { get; set; } public string? BankDetails { get; set; }
+    public string? InsuranceDetails { get; set; } public string? PhotoBlobId { get; set; } public string Status { get; set; } = "active"; public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class ConstructionSiteDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? Address { get; set; } public string? City { get; set; } public string? PostalCode { get; set; }
+    public double? Latitude { get; set; } public double? Longitude { get; set; } public string? Notes { get; set; } public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class ProjectDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? ClientId { get; set; } public string? SiteId { get; set; } public string? ManagerEmployeeId { get; set; }
+    public long? StartDateUtc { get; set; } public long? EndDateUtc { get; set; } public double? Budget { get; set; } public string? Currency { get; set; } public string Status { get; set; } = "planned"; public int Progress { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class ProjectTeamMemberDto { public string ProjectId { get; set; } = ""; public string EmployeeId { get; set; } = ""; public string? Role { get; set; } public bool IsLeader { get; set; } }
+
 public sealed class ChangeDto
 {
     public long Seq { get; set; }

@@ -82,3 +82,10 @@ Validation : `dotnet build Ideal.slnx` PASS, `dotnet test tests/Ideal.Tests/Idea
 Les services `ClientService` et `SupplierService` ont été finalisés pour le CRUD courant avec validation des noms, horodatage et suppression logique. Le serveur IPC expose les listes, créations, mises à jour et suppressions des deux référentiels. Le dashboard WPF français affiche les listes issues du serveur et permet la création rapide sans accès direct à SQLite.
 
 Validation : `dotnet build Ideal.slnx --no-restore` réussi ; `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` réussi avec 61/61 tests. Les nouveaux tests couvrent validation, CRUD, suppression logique et persistance après réouverture de la base. Le runtime WPF/Windows, MSI, Android et appareils physiques restent non vérifiés sur l’hôte Linux.
+
+
+## 2026-12-05 — Employés, chantiers et projets
+
+Une migration v6 versionnée a été ajoutée. Elle crée les tables `employee`, `construction_site`, `project` et `project_team`, avec index de recherche, liens client/responsable et suppression logique. Les nouveaux services implémentent les profils employés, contacts d’urgence, informations banque/assurance, statut, photo/blob, archivage, sites géographiques, projets avec budget/dates/statut/progression, relations client et responsable, ainsi que les équipes et chefs d’équipe. Les endpoints IPC et les onglets WPF français listent et créent les employés et projets via le serveur sécurisé.
+
+Validation : `dotnet build Ideal.slnx --no-restore` réussi et `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` réussi avec 64/64 tests. Les tests couvrent validation, CRUD, recherche, archivage, équipes et persistance après réouverture SQLite. Aucun runtime Windows ou appareil Android n’a été prétendu validé.

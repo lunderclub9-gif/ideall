@@ -41,3 +41,12 @@ Le cycle de vie des blobs et des attachements est sérialisé afin d’empêcher
 - Endpoints IPC sécurisés pour les listes, créations, mises à jour et suppressions.
 - Panneau WPF français connecté aux données réelles et création rapide.
 - 61 tests automatisés réussis sous Linux, avec test de persistance après réouverture SQLite.
+
+
+### Employés, chantiers et projets
+
+- Migration v6 avec profils employés, contacts d’urgence, banque/CCP, assurance, photo/blob, statuts et archivage.
+- CRUD des chantiers et projets avec client, responsable, dates, budget, statut et progression.
+- Gestion des équipes de projet et chefs d’équipe.
+- Endpoints IPC et onglets WPF français connectés aux données réelles.
+- 64 tests automatisés réussis sous Linux.

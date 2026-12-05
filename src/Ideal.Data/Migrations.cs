@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -284,6 +284,42 @@ public static class Migrations
                 verified_at  INTEGER NULL
             );
             CREATE INDEX IF NOT EXISTS ix_backup_run_started ON backup_run(started_at);
+            """),
+
+        (6, "phase7-employees-projects-sites", """
+            CREATE TABLE IF NOT EXISTS employee (
+                id TEXT PRIMARY KEY, first_name TEXT NOT NULL, last_name TEXT NOT NULL,
+                job_title TEXT NULL, email TEXT NULL, phone TEXT NULL, address TEXT NULL,
+                emergency_name TEXT NULL, emergency_phone TEXT NULL, bank_details TEXT NULL,
+                insurance_details TEXT NULL, photo_blob_id TEXT NULL, status TEXT NOT NULL DEFAULT 'active',
+                notes TEXT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_employee_name ON employee(last_name, first_name);
+            CREATE INDEX IF NOT EXISTS ix_employee_status ON employee(status);
+
+            CREATE TABLE IF NOT EXISTS construction_site (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, address TEXT NULL, city TEXT NULL,
+                postal_code TEXT NULL, latitude REAL NULL, longitude REAL NULL, notes TEXT NULL,
+                created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_site_name ON construction_site(name);
+
+            CREATE TABLE IF NOT EXISTS project (
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, client_id TEXT NULL REFERENCES client(id),
+                site_id TEXT NULL REFERENCES construction_site(id), manager_employee_id TEXT NULL REFERENCES employee(id),
+                start_date INTEGER NULL, end_date INTEGER NULL, budget REAL NULL, currency TEXT NULL,
+                status TEXT NOT NULL DEFAULT 'planned', progress INTEGER NOT NULL DEFAULT 0, notes TEXT NULL,
+                created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_project_name ON project(name);
+            CREATE INDEX IF NOT EXISTS ix_project_status ON project(status);
+            CREATE INDEX IF NOT EXISTS ix_project_client ON project(client_id);
+
+            CREATE TABLE IF NOT EXISTS project_team (
+                project_id TEXT NOT NULL REFERENCES project(id) ON DELETE CASCADE,
+                employee_id TEXT NOT NULL REFERENCES employee(id), role TEXT NULL, is_leader INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY(project_id, employee_id)
+            );
             """)
     };
 

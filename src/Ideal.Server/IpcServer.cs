@@ -27,7 +27,10 @@ public sealed class IpcServer(
     SetupService? setup = null,
     PairingService? pairing = null,
     ClientService? clients = null,
-    SupplierService? suppliers = null)
+    SupplierService? suppliers = null,
+    EmployeeService? employees = null,
+    ConstructionSiteService? sites = null,
+    ProjectService? projects = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -182,6 +185,19 @@ public sealed class IpcServer(
                 "supplier.update" => JsonSerializer.SerializeToNode(ToDto(suppliers!.Update(
                     RequireArg(request,"id"), RequireArg(request,"name"), ArgString(request,"email"), ArgString(request,"phone"), ArgString(request,"address"), ArgString(request,"notes")) ?? throw new KeyNotFoundException("Fournisseur introuvable.")), IpcFraming.JsonOptions),
                 "supplier.delete" => JsonSerializer.SerializeToNode(new { deleted = suppliers!.SoftDelete(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "employee.list" => JsonSerializer.SerializeToNode(employees!.List(ArgString(request,"search"), ArgString(request,"status")), IpcFraming.JsonOptions),
+                "employee.create" => JsonSerializer.SerializeToNode(ToDto(employees!.Create(RequireArg(request,"firstName"),RequireArg(request,"lastName"),ArgString(request,"jobTitle"),ArgString(request,"email"),ArgString(request,"phone"),ArgString(request,"address"),ArgString(request,"emergencyName"),ArgString(request,"emergencyPhone"),ArgString(request,"bankDetails"),ArgString(request,"insuranceDetails"),ArgString(request,"photoBlobId"),ArgString(request,"status") ?? "active",ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "employee.update" => JsonSerializer.SerializeToNode(ToDto(employees!.Update(RequireArg(request,"id"),RequireArg(request,"firstName"),RequireArg(request,"lastName"),ArgString(request,"jobTitle"),ArgString(request,"email"),ArgString(request,"phone"),ArgString(request,"address"),ArgString(request,"emergencyName"),ArgString(request,"emergencyPhone"),ArgString(request,"bankDetails"),ArgString(request,"insuranceDetails"),ArgString(request,"photoBlobId"),ArgString(request,"status") ?? "active",ArgString(request,"notes")) ?? throw new KeyNotFoundException("Employé introuvable.")), IpcFraming.JsonOptions),
+                "employee.archive" => JsonSerializer.SerializeToNode(new { archived = employees!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "site.list" => JsonSerializer.SerializeToNode(sites!.List(ArgString(request,"search")), IpcFraming.JsonOptions),
+                "site.create" => JsonSerializer.SerializeToNode(ToDto(sites!.Create(RequireArg(request,"name"),ArgString(request,"address"),ArgString(request,"city"),ArgString(request,"postalCode"),ArgDouble(request,"latitude"),ArgDouble(request,"longitude"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "site.update" => JsonSerializer.SerializeToNode(ToDto(sites!.Update(RequireArg(request,"id"),RequireArg(request,"name"),ArgString(request,"address"),ArgString(request,"city"),ArgString(request,"postalCode"),ArgDouble(request,"latitude"),ArgDouble(request,"longitude"),ArgString(request,"notes")) ?? throw new KeyNotFoundException("Chantier introuvable.")), IpcFraming.JsonOptions),
+                "site.archive" => JsonSerializer.SerializeToNode(new { archived = sites!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "project.list" => JsonSerializer.SerializeToNode(projects!.List(ArgString(request,"search"),ArgString(request,"status")), IpcFraming.JsonOptions),
+                "project.create" => JsonSerializer.SerializeToNode(ToDto(projects!.Create(RequireArg(request,"name"),ArgString(request,"clientId"),ArgString(request,"siteId"),ArgString(request,"managerEmployeeId"),ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgDouble(request,"budget"),ArgString(request,"currency"),ArgString(request,"status") ?? "planned",ArgIntOptional(request,"progress") ?? 0,ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "project.update" => JsonSerializer.SerializeToNode(ToDto(projects!.Update(RequireArg(request,"id"),RequireArg(request,"name"),ArgString(request,"clientId"),ArgString(request,"siteId"),ArgString(request,"managerEmployeeId"),ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgDouble(request,"budget"),ArgString(request,"currency"),ArgString(request,"status") ?? "planned",ArgIntOptional(request,"progress") ?? 0,ArgString(request,"notes")) ?? throw new KeyNotFoundException("Projet introuvable.")), IpcFraming.JsonOptions),
+                "project.archive" => JsonSerializer.SerializeToNode(new { archived = projects!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
                 "document.count" => JsonSerializer.SerializeToNode(new { count = documents!.Count() }, IpcFraming.JsonOptions),
                 "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents!.CountConflicts() }, IpcFraming.JsonOptions),
                 "backup.create" => JsonSerializer.SerializeToNode(await backupCommand("create"), IpcFraming.JsonOptions),
@@ -312,9 +328,15 @@ public sealed class IpcServer(
 
     private static string? ArgString(IpcEnvelope request, string name) =>
         request.Args?[name]?.GetValue<string>();
+    private static int? ArgIntOptional(IpcEnvelope r,string n)=>r.Args?[n] is null?null:r.Args[n]!.GetValue<int>();
+    private static long? ArgLong(IpcEnvelope r,string n)=>r.Args?[n] is null?null:r.Args[n]!.GetValue<long>();
+    private static double? ArgDouble(IpcEnvelope r,string n)=>r.Args?[n] is null?null:r.Args[n]!.GetValue<double>();
 
     private static ClientDto ToDto(ClientRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static SupplierDto ToDto(SupplierRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private static EmployeeDto ToDto(EmployeeRecord r) => new() { Id=r.Id, FirstName=r.FirstName, LastName=r.LastName, JobTitle=r.JobTitle, Email=r.Email, Phone=r.Phone, Address=r.Address, EmergencyName=r.EmergencyName, EmergencyPhone=r.EmergencyPhone, BankDetails=r.BankDetails, InsuranceDetails=r.InsuranceDetails, PhotoBlobId=r.PhotoBlobId, Status=r.Status, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private static ConstructionSiteDto ToDto(ConstructionSiteRecord r) => new() { Id=r.Id, Name=r.Name, Address=r.Address, City=r.City, PostalCode=r.PostalCode, Latitude=r.Latitude, Longitude=r.Longitude, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private static ProjectDto ToDto(ProjectRecord r) => new() { Id=r.Id, Name=r.Name, ClientId=r.ClientId, SiteId=r.SiteId, ManagerEmployeeId=r.ManagerEmployeeId, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Budget=r.Budget, Currency=r.Currency, Status=r.Status, Progress=r.Progress, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static string RequireArg(IpcEnvelope request, string name) =>
         ArgString(request, name) is { Length: > 0 } value
             ? value

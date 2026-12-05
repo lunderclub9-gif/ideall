@@ -45,6 +45,8 @@ public partial class MainWindow : Window
             var documents = await client.CallAsync<List<DocumentDto>>("document.list") ?? new List<DocumentDto>();
             DocumentsList.ItemsSource = documents;
             await RefreshPartiesAsync(client);
+            EmployeesList.ItemsSource = await client.CallAsync<List<EmployeeDto>>("employee.list") ?? new List<EmployeeDto>();
+            ProjectsList.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list") ?? new List<ProjectDto>();
             FeedbackText.Text = $"Dernière actualisation : {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
@@ -146,6 +148,33 @@ public partial class MainWindow : Window
             PartyNameInput.Clear(); FeedbackText.Text = $"{label} créé avec succès."; await RefreshPartiesAsync(client);
         }
         catch (Exception ex) { FeedbackText.Text = $"Création du {label.ToLowerInvariant()} impossible : " + ex.Message; }
+    }
+
+    private async void OnRefreshEmployeesClick(object sender, RoutedEventArgs e)
+    {
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); EmployeesList.ItemsSource = await client.CallAsync<List<EmployeeDto>>("employee.list") ?? new List<EmployeeDto>(); FeedbackText.Text = "Employés actualisés."; }
+        catch (Exception ex) { FeedbackText.Text = "Actualisation des employés impossible : " + ex.Message; }
+    }
+
+    private async void OnCreateEmployeeClick(object sender, RoutedEventArgs e)
+    {
+        var first = EmployeeFirstNameInput.Text.Trim(); var last = EmployeeLastNameInput.Text.Trim();
+        if (first.Length == 0 || last.Length == 0) { FeedbackText.Text = "Le prénom et le nom sont obligatoires."; return; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await client.CallAsync<EmployeeDto>("employee.create", new JsonObject { ["firstName"] = first, ["lastName"] = last }); EmployeeFirstNameInput.Clear(); EmployeeLastNameInput.Clear(); FeedbackText.Text = "Employé créé avec succès."; await RefreshAsync(); }
+        catch (Exception ex) { FeedbackText.Text = "Création de l’employé impossible : " + ex.Message; }
+    }
+
+    private async void OnRefreshProjectsClick(object sender, RoutedEventArgs e)
+    {
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); ProjectsList.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list") ?? new List<ProjectDto>(); FeedbackText.Text = "Projets actualisés."; }
+        catch (Exception ex) { FeedbackText.Text = "Actualisation des projets impossible : " + ex.Message; }
+    }
+
+    private async void OnCreateProjectClick(object sender, RoutedEventArgs e)
+    {
+        var name = ProjectNameInput.Text.Trim(); if (name.Length == 0) { FeedbackText.Text = "Le nom du projet est obligatoire."; return; }
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await client.CallAsync<ProjectDto>("project.create", new JsonObject { ["name"] = name }); ProjectNameInput.Clear(); FeedbackText.Text = "Projet créé avec succès."; await RefreshAsync(); }
+        catch (Exception ex) { FeedbackText.Text = "Création du projet impossible : " + ex.Message; }
     }
 
     private async void OnBackupClick(object sender, RoutedEventArgs e)
