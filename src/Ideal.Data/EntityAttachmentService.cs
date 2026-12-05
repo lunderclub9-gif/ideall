@@ -98,7 +98,7 @@ public sealed class EntityAttachmentService(DatabaseFactory factory,BlobStore bl
 
     private static void ValidateOwner(string type,string id)
     {
-        if(type is not("employee" or "project" or "site"))throw new ArgumentException("Unsupported attachment owner type.",nameof(type));
+        if(type is not("employee" or "project" or "site" or "contract" or "vehicle" or "equipment"))throw new ArgumentException("Unsupported attachment owner type.",nameof(type));
         if(string.IsNullOrWhiteSpace(id))throw new ArgumentException("Attachment owner ID is required.",nameof(id));
     }
 
