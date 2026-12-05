@@ -29,7 +29,7 @@
 ## Still incomplete — do not report the milestone as fully delivered
 
 1. The entity-scoped attachment service and authenticated IPC endpoints support encrypted add/list/download/delete for employees, projects and sites. The WPF screens now provide file pickers, download/save and delete controls.
-2. Image attachments (.jpg/.jpeg/.png) added to an employee profile automatically update its photo blob reference. A rendered thumbnail/preview and camera capture are not yet implemented.
+2. Image attachments (.jpg/.jpeg/.png) added to an employee profile automatically update its photo blob reference. Employee image attachments are previewed in the profile. Camera capture is not implemented.
 3. Client/site/manager references in the project editor are currently entered as IDs, not friendly searchable selectors.
 4. End-to-end IPC tests for team and attachment operations, Windows 11 WPF runtime verification, keyboard/accessibility review, and print/export validation remain outstanding.
 
@@ -42,3 +42,10 @@ dotnet restore Ideal.slnx
 dotnet build Ideal.slnx --no-restore
 dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore
 ```
+
+
+## Document interaction in WPF
+
+- Attachments can be added from a file picker (5 MB maximum), downloaded to a chosen path, deleted, or opened in the operating system's default application. Printing is then available from that associated application.
+- JPEG/PNG attachments automatically become the employee photo reference and are rendered in the employee profile.
+- A dedicated in-app PDF viewer and direct print dialog are not included; the operating-system default viewer is used.

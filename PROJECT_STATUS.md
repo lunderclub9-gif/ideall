@@ -25,7 +25,7 @@
 | Sync | PARTIAL | Core push/pull/idempotence/conflict refusal exist; attachment transfer and complete conflict UX remain. |
 | Windows desktop | PARTIAL | Current WPF shell is primarily server status/backup, not the required full document app. |
 | Android | PARTIAL | Scaffold and data/sync dependencies exist; device runtime workflow not verified. |
-| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites now have dedicated WPF CRUD editors and team assignment, with encrypted entity-scoped attachments and employee image upload; preview and friendly relationship selectors remain open. |
+| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites now have dedicated WPF CRUD editors and team assignment, with encrypted entity-scoped attachments and employee image upload; friendly relationship selectors and a dedicated in-app PDF viewer remain open. |
 | Reminders | PARTIAL | Data model/service exist; native notification lifecycle remains unverified. |
 | Installer/updates | PARTIAL/MISSING | WiX sources exist; MSI build/install, signing and complete updater are not verified. |
 
