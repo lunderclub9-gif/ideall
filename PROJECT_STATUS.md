@@ -98,3 +98,10 @@ Implemented schema migrations v10–v13 on `audit-and-foundation`: contract numb
 ## Contracts / Finance / Fleet / Calendar — CI confirmation
 
 Latest confirmed workflow on `audit-and-foundation`, commit `1e4d4d0198d280b8d6f289150fa8156f9e915e81`: build passed, **83/83 tests passed**, Phase 1 verification passed, and the no-French-literals source check passed. This validates the Linux CI build/test path, not physical Windows 11 PDF printing or Android execution. No merge to `main`.
+
+
+## Android / backup / update implementation
+
+The Android companion now has an offline SQLCipher Room store, Android Keystore protected pairing credentials, fingerprint-pinned one-time pairing and mutual-TLS sync. WorkManager schedules sync every 15 minutes when connected. The Windows tray refreshes business deadlines hourly and surfaces unread persistent notifications. Encrypted backups are copied to connected removable USB drives and external copies are verified/retained. Offline restore CLI/script and an Ed25519 signed update manifest verifier/installer path are implemented. Release blockers and required physical checks: `docs/RELEASE_READINESS.md`.
+
+Latest confirmed .NET CI: 85/85 tests passed, build, Phase 1 verification and source localization check passed on `084a4981c8d12473b9321cd37cc99f8c1dab2c39`. Android APK compilation runs in the separate Android CI job; see latest Actions run before distributing the artifact.

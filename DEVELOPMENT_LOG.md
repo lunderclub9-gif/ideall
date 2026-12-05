@@ -134,3 +134,13 @@ Migration v8/v9 ajoute le statut (`planned/active/paused/completed`) et l'avance
 ## 2026-12-06 — CI confirmation des quatre modules métier
 
 Le workflow GitHub Actions sur `1e4d4d0198d280b8d6f289150fa8156f9e915e81` est entièrement vert : build réussi, **83/83 tests**, Phase 1 verification réussie et contrôle des littéraux français dans les sources réussi. La validation runtime WPF/Windows et Android reste distincte.
+
+
+## 2026-12-06 — Android, backup, notifications and updates
+
+- Android companion: encrypted SQLCipher Room database, Android Keystore secret protection, fingerprint-pinned pairing claim, mTLS client certificate storage, paginated sync, local outbox and 15-minute WorkManager scheduling.
+- Desktop pairing: one-time session ID/code/SAS and TLS fingerprint are displayed in French WPF; HTTPS pairing claim returns the client PFX and local CA.
+- Backup: every completed encrypted backup is copied to detected removable USB drives; copy SHA-256 is checked and external retention is applied. Added offline verification/restore CLI and PowerShell stop/verify/confirm/restore/restart workflow.
+- Notifications: Windows tray checks unread persistent notifications, refreshes business deadlines hourly and displays balloon alerts.
+- Updates: Ed25519 manifest verifier, key generation/signing CLI, background tray checker and verified MSI install via UAC; signed release workflow added. Automatic updates remain intentionally disabled until the repository owner provisions the private signing seed secret and public key variable.
+- Installer: win-x64 publishing changed to self-contained. MSI must still be built and physically tested on Windows 11.

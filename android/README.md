@@ -40,3 +40,8 @@ The pairing endpoint is a one-time, code/SAS protected HTTPS endpoint. The ordin
 - The current Android app has no document/photo attachment capture workflow.
 - Background sync is best-effort and depends on Android battery/network scheduling.
 - Physical Android 16 device validation, local Wi-Fi/mDNS discovery, certificate rotation, process-death and offline/online transition testing remain required.
+
+
+## CI build artifact
+
+The GitHub Actions job `Android companion build` compiles `app:assembleDebug` and uploads the APK as `ideal-companion-debug-apk`. Download it from the successful workflow run's Artifacts section. This artifact is a debug build, not a signed Play Store release.

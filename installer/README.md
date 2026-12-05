@@ -134,3 +134,8 @@ One-time maintainer setup:
 3. Run the **Publish signed IDEAL release** workflow with a semantic version. It builds the self-contained Windows MSI, embeds the public key, signs the manifest and publishes both assets.
 
 The release workflow cannot publish signed releases until those two repository settings are provisioned. The private key is not included in the repository.
+
+
+## Backup restore and update readiness
+
+See `restore-backup.ps1` for offline restore. The tray verifies signed GitHub update manifests and MSI SHA-256 before launching Windows Installer. To enable releases, configure the GitHub Actions secret `IDEAL_UPDATE_SIGNING_SEED` and variable `IDEAL_UPDATE_PUBLIC_KEY`; the private seed must remain outside Git. The signed release workflow builds the self-contained MSI on Windows and uploads the MSI plus manifest. See `../docs/RELEASE_READINESS.md` for all physical validation blockers.
