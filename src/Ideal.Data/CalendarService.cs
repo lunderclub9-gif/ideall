@@ -4,6 +4,7 @@ namespace Ideal.Data;
 
 public sealed record CalendarEventRecord(string OccurrenceId,string RuleId,string Title,string? Description,long DueAtUtc,string Status,long? SnoozedUntilUtc,string? SourceType,string? SourceId,string? EventType,string? NotificationId,string? NotificationStatus);
 public sealed record NotificationRecord(string Id,string OccurrenceId,string Title,string? Body,long DueAtUtc,string Status,long? ReadAtUtc,long CreatedAtUtc);
+public sealed record ReminderHistoryRecord(string Id,string RuleId,string? OccurrenceId,string Action,string DetailsJson,long CreatedAtUtc);
 public sealed record CalendarReminderRecord(string Id,string Title,string? Description,long StartAtUtc,long? EndAtUtc,string? SourceType,string? SourceId,string? EventType,long CreatedAtUtc,long UpdatedAtUtc,long? DeletedAtUtc,string Rrule="ONCE",string TimeZoneId="UTC",string Priority="normal",string? Category=null,string LabelsJson="[]");
 
 /// <summary>Persistent agenda, notification inbox and reminders derived from business deadlines.</summary>
@@ -20,7 +21,7 @@ public sealed class CalendarService(DatabaseFactory factory)
         q.CommandText="INSERT INTO reminder_rule(id,title,description,rrule,start_at,end_at,created_at,updated_at) VALUES($id,$title,$description,'ONCE',$start,$end,$now,$now);";
         q.Parameters.AddWithValue("$id",id);q.Parameters.AddWithValue("$title",title.Trim());q.Parameters.AddWithValue("$description",(object?)Blank(description)??DBNull.Value);
         q.Parameters.AddWithValue("$start",startAtUtc);q.Parameters.AddWithValue("$end",(object?)endAtUtc??DBNull.Value);q.Parameters.AddWithValue("$now",now);q.ExecuteNonQuery();
-        AddOccurrenceAndNotification(c,tx,id,title,description,startAtUtc,now);tx.Commit();return Get(id)!;
+        AddOccurrenceAndNotification(c,tx,id,title,description,startAtUtc,now);AddHistory(c,tx,id,null,"created",new{title=title.Trim(),startAtUtc},now);tx.Commit();return Get(id)!;
     }
  
     public CalendarReminderRecord CreateRecurring(
@@ -46,7 +47,9 @@ public sealed class CalendarService(DatabaseFactory factory)
         var labelsJson = System.Text.Json.JsonSerializer.Serialize((labels ?? Array.Empty<string>())
             .Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray());
         using var c = factory.Open();
+        using var tx = c.BeginTransaction();
         using var q = c.CreateCommand();
+        q.Transaction = tx;
         q.CommandText = "INSERT INTO reminder_rule(id,title,description,rrule,start_at,end_at,time_zone_id,priority,category,labels_json,created_at,updated_at) VALUES($id,$title,$description,$rule,$start,$end,$zone,$priority,$category,$labels,$now,$now);";
         q.Parameters.AddWithValue("$id", id);
         q.Parameters.AddWithValue("$title", title.Trim());
@@ -60,6 +63,8 @@ public sealed class CalendarService(DatabaseFactory factory)
         q.Parameters.AddWithValue("$labels", labelsJson);
         q.Parameters.AddWithValue("$now", now);
         q.ExecuteNonQuery();
+        AddHistory(c, tx, id, null, "created", new { title = title.Trim(), startAtUtc, recurrenceRule, timeZoneId, priority, category }, now);
+        tx.Commit();
         return Get(id)!;
     }
 
@@ -116,6 +121,7 @@ public sealed class CalendarService(DatabaseFactory factory)
         update.Parameters.AddWithValue("$due",startAtUtc);update.Parameters.AddWithValue("$id",id);update.ExecuteNonQuery();
         using var notification=c.CreateCommand();notification.Transaction=tx;notification.CommandText="UPDATE notification SET title=$title,body=$body,due_at=$due WHERE occurrence_id IN (SELECT id FROM reminder_occurrence WHERE rule_id=$id);";
         notification.Parameters.AddWithValue("$title",title.Trim());notification.Parameters.AddWithValue("$body",(object?)Blank(description)??DBNull.Value);notification.Parameters.AddWithValue("$due",startAtUtc);notification.Parameters.AddWithValue("$id",id);notification.ExecuteNonQuery();
+        AddHistory(c,tx,id,null,"updated",new{title=title.Trim(),startAtUtc,endAtUtc},now);
         tx.Commit();return Get(id);
     }
 
@@ -139,7 +145,7 @@ public sealed class CalendarService(DatabaseFactory factory)
         using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_rule SET deleted_at=$now,updated_at=$now WHERE id=$id AND deleted_at IS NULL AND source_type IS NULL;";
         q.Parameters.AddWithValue("$now",now);q.Parameters.AddWithValue("$id",id);if(q.ExecuteNonQuery()==0)return false;
         using var occ=c.CreateCommand();occ.Transaction=tx;occ.CommandText="UPDATE reminder_occurrence SET status='completed',completed_at=$now WHERE rule_id=$id AND status IN ('pending','snoozed');";
-        occ.Parameters.AddWithValue("$now",now);occ.Parameters.AddWithValue("$id",id);occ.ExecuteNonQuery();tx.Commit();return true;
+        occ.Parameters.AddWithValue("$now",now);occ.Parameters.AddWithValue("$id",id);occ.ExecuteNonQuery();AddHistory(c,tx,id,null,"archived",new{archivedAtUtc=now},now);tx.Commit();return true;
     }
 
     public IReadOnlyList<CalendarEventRecord> ListEvents(long fromUtc,long toUtc,string? status=null)
@@ -167,20 +173,47 @@ public sealed class CalendarService(DatabaseFactory factory)
     public bool Complete(string occurrenceId)
     {
         var now=Now();using var c=factory.Open();using var tx=c.BeginTransaction();
+        using var lookup=c.CreateCommand();lookup.Transaction=tx;lookup.CommandText="SELECT rule_id FROM reminder_occurrence WHERE id=$id;";
+        lookup.Parameters.AddWithValue("$id",occurrenceId);var ruleId=lookup.ExecuteScalar() as string;if(ruleId is null)return false;
         using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_occurrence SET status='completed',completed_at=$now WHERE id=$id AND status IN ('pending','snoozed');";
         q.Parameters.AddWithValue("$now",now);q.Parameters.AddWithValue("$id",occurrenceId);if(q.ExecuteNonQuery()==0)return false;
         using var n=c.CreateCommand();n.Transaction=tx;n.CommandText="UPDATE notification SET status='read',read_at=$now WHERE occurrence_id=$id AND status='unread';";
-        n.Parameters.AddWithValue("$now",now);n.Parameters.AddWithValue("$id",occurrenceId);n.ExecuteNonQuery();tx.Commit();return true;
+        n.Parameters.AddWithValue("$now",now);n.Parameters.AddWithValue("$id",occurrenceId);n.ExecuteNonQuery();
+        AddHistory(c,tx,ruleId,occurrenceId,"completed",new{completedAtUtc=now},now);tx.Commit();return true;
     }
 
     public bool Snooze(string occurrenceId,long untilUtc)
     {
         if(untilUtc<=Now())throw new ArgumentOutOfRangeException(nameof(untilUtc),"La nouvelle échéance doit être dans le futur.");
         using var c=factory.Open();using var tx=c.BeginTransaction();
+        using var lookup=c.CreateCommand();lookup.Transaction=tx;lookup.CommandText="SELECT rule_id FROM reminder_occurrence WHERE id=$id;";
+        lookup.Parameters.AddWithValue("$id",occurrenceId);var ruleId=lookup.ExecuteScalar() as string;if(ruleId is null)return false;
         using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_occurrence SET status='snoozed',snoozed_until=$until WHERE id=$id AND status IN ('pending','snoozed');";
         q.Parameters.AddWithValue("$until",untilUtc);q.Parameters.AddWithValue("$id",occurrenceId);if(q.ExecuteNonQuery()==0)return false;
         using var n=c.CreateCommand();n.Transaction=tx;n.CommandText="UPDATE notification SET due_at=$until WHERE occurrence_id=$id;";
-        n.Parameters.AddWithValue("$until",untilUtc);n.Parameters.AddWithValue("$id",occurrenceId);n.ExecuteNonQuery();tx.Commit();return true;
+        n.Parameters.AddWithValue("$until",untilUtc);n.Parameters.AddWithValue("$id",occurrenceId);n.ExecuteNonQuery();
+        AddHistory(c,tx,ruleId,occurrenceId,"snoozed",new{snoozedUntilUtc=untilUtc},Now());tx.Commit();return true;
+    }
+
+    public bool Dismiss(string occurrenceId)
+    {
+        var now=Now();using var c=factory.Open();using var tx=c.BeginTransaction();
+        using var lookup=c.CreateCommand();lookup.Transaction=tx;lookup.CommandText="SELECT rule_id FROM reminder_occurrence WHERE id=$id;";
+        lookup.Parameters.AddWithValue("$id",occurrenceId);var ruleId=lookup.ExecuteScalar() as string;if(ruleId is null)return false;
+        using var q=c.CreateCommand();q.Transaction=tx;q.CommandText="UPDATE reminder_occurrence SET status='dismissed' WHERE id=$id AND status IN ('pending','snoozed');";
+        q.Parameters.AddWithValue("$id",occurrenceId);if(q.ExecuteNonQuery()==0)return false;
+        using var n=c.CreateCommand();n.Transaction=tx;n.CommandText="UPDATE notification SET status='dismissed',read_at=$now WHERE occurrence_id=$id;";
+        n.Parameters.AddWithValue("$now",now);n.Parameters.AddWithValue("$id",occurrenceId);n.ExecuteNonQuery();
+        AddHistory(c,tx,ruleId,occurrenceId,"dismissed",new{dismissedAtUtc=now},now);tx.Commit();return true;
+    }
+
+    public IReadOnlyList<ReminderHistoryRecord> History(string ruleId)
+    {
+        using var c=factory.Open();using var q=c.CreateCommand();
+        q.CommandText="SELECT id,rule_id,occurrence_id,action,details_json,created_at FROM reminder_history WHERE rule_id=$id ORDER BY created_at,id;";
+        q.Parameters.AddWithValue("$id",ruleId);using var r=q.ExecuteReader();var rows=new List<ReminderHistoryRecord>();
+        while(r.Read())rows.Add(new ReminderHistoryRecord(r.GetString(0),r.GetString(1),N(r,2),r.GetString(3),r.GetString(4),r.GetInt64(5)));
+        return rows;
     }
 
     /// <summary>Idempotently materializes contract, invoice and fleet deadlines within the look-ahead window.</summary>
@@ -238,6 +271,15 @@ public sealed class CalendarService(DatabaseFactory factory)
         using var n=c.CreateCommand();n.Transaction=tx;n.CommandText="INSERT INTO notification(id,occurrence_id,title,body,due_at,status,created_at) VALUES($id,$occ,$title,$body,$due,'unread',$now);";
         n.Parameters.AddWithValue("$id",Guid.NewGuid().ToString("N"));n.Parameters.AddWithValue("$occ",occurrenceId);n.Parameters.AddWithValue("$title",title);n.Parameters.AddWithValue("$body",(object?)Blank(body)??DBNull.Value);n.Parameters.AddWithValue("$due",due);n.Parameters.AddWithValue("$now",now);n.ExecuteNonQuery();
         return true;
+    }
+
+    private static void AddHistory(SqliteConnection c,SqliteTransaction tx,string ruleId,string? occurrenceId,string action,object details,long now)
+    {
+        using var q=c.CreateCommand();q.Transaction=tx;
+        q.CommandText="INSERT INTO reminder_history(id,rule_id,occurrence_id,action,details_json,created_at) VALUES($id,$rule,$occurrence,$action,$details,$now);";
+        q.Parameters.AddWithValue("$id",Guid.NewGuid().ToString("N"));q.Parameters.AddWithValue("$rule",ruleId);
+        q.Parameters.AddWithValue("$occurrence",(object?)occurrenceId??DBNull.Value);q.Parameters.AddWithValue("$action",action);
+        q.Parameters.AddWithValue("$details",System.Text.Json.JsonSerializer.Serialize(details));q.Parameters.AddWithValue("$now",now);q.ExecuteNonQuery();
     }
 
     private static void Validate(string title,long start,long? end){if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du rappel est obligatoire (200 caractères maximum).",nameof(title));if(end.HasValue&&end.Value<start)throw new ArgumentException("La fin du rappel doit suivre son début.");}
