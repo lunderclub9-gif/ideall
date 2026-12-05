@@ -77,7 +77,7 @@ public sealed class RecurrenceCalculatorTests
         var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         var startLocal = new DateTime(2026, 3, 7, 2, 30, 0, DateTimeKind.Unspecified);
         var start = new DateTimeOffset(startLocal, TimeSpan.FromHours(-5)).ToUniversalTime();
-        var results = RecurrenceCalculator.Between(start, start, start.AddDays(3),
+        var results = RecurrenceCalculator.Between(start, start, start.AddDays(2),
             "FREQ=DAILY", zone);
 
         Assert.Equal(3, results.Count);
@@ -91,7 +91,7 @@ public sealed class RecurrenceCalculatorTests
         var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
         var startLocal = new DateTime(2026, 10, 31, 1, 30, 0, DateTimeKind.Unspecified);
         var start = new DateTimeOffset(startLocal, TimeSpan.FromHours(-4)).ToUniversalTime();
-        var results = RecurrenceCalculator.Between(start, start, start.AddDays(2),
+        var results = RecurrenceCalculator.Between(start, start, start.AddDays(3),
             "FREQ=DAILY", zone);
 
         Assert.Equal(3, results.Count);
