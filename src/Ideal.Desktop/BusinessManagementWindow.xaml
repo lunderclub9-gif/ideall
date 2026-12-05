@@ -66,7 +66,7 @@
                         <TextBlock Text="Notes"/><TextBox x:Name="SiteNotes" Padding="7" Height="80" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
                         <TextBlock Text="Documents du chantier" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,10,0,0"/>
                         <ListBox x:Name="SiteAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
-                        <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddSiteAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Ouvrir / imprimer" Click="OnOpenSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteSiteAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                        <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddSiteAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteSiteAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Content="Nouveau" Click="OnNewSite" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveSite" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveSite" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
                     </StackPanel>
                 </Grid>
@@ -93,7 +93,7 @@
                             <Button Content="Enregistrer l'équipe" Click="OnSaveTeam" Padding="12,7" Margin="0,8,0,0"/>
                             <TextBlock Text="Documents du projet" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,0"/>
                             <ListBox x:Name="ProjectAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
-                            <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddProjectAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Ouvrir / imprimer" Click="OnOpenProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteProjectAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                            <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddProjectAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteProjectAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
