@@ -89,3 +89,53 @@ public sealed class ContractsTests
         Assert.Equal("Sablage dépôt",service.List(sortBy:"title",descending:false).First().Title);
     }
 }
+
+
+public sealed class InvoiceFinancialServiceTests
+{
+    [Fact]
+    public void Vat_quotations_invoices_partial_payments_and_balances_are_exact_and_persistent()
+    {
+        using var db=new TempDatabase();
+        var client=new ClientService(db.Factory).Create("Client financier");
+        var finance=new InvoiceFinancialService(db.Factory);
+        Assert.Equal(19m,finance.GetTaxRate());
+        var invoice=finance.Create("invoice",client.Id,htAmount:1000m);
+        Assert.StartsWith($"FAC-{DateTime.UtcNow.Year}-",invoice.InvoiceNumber);
+        Assert.Equal(190m,invoice.TvaAmount);
+        Assert.Equal(1190m,invoice.TtcAmount);
+        Assert.True(finance.Issue(invoice.Id));
+        finance.AddPayment(invoice.Id,500m,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),"virement");
+        var partial=finance.Get(invoice.Id)!;
+        Assert.Equal("partial",partial.Status);
+        Assert.Equal(500m,partial.PaidAmount);
+        Assert.Equal(690m,partial.OutstandingAmount);
+        Assert.Throws<InvalidOperationException>(()=>finance.AddPayment(invoice.Id,700m,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+        finance.AddPayment(invoice.Id,690m,DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),"espèces");
+        var paid=finance.Get(invoice.Id)!;
+        Assert.Equal("paid",paid.Status);
+        Assert.Equal(0m,paid.OutstandingAmount);
+        Assert.Equal(2,finance.Payments(invoice.Id).Count);
+        var quote=finance.Create("quotation",client.Id,htAmount:200m,tvaRate:9m);
+        Assert.StartsWith($"DEV-{DateTime.UtcNow.Year}-",quote.InvoiceNumber);
+        Assert.Equal(18m,quote.TvaAmount);
+        Assert.Throws<ArgumentOutOfRangeException>(()=>finance.SetTaxRate(101m));
+        finance.SetTaxRate(9m);
+        Assert.Equal(9m,new InvoiceFinancialService(new DatabaseFactory(db.DatabasePath,db.Key)).GetTaxRate());
+    }
+
+    [Fact]
+    public void Invoice_lines_recalculate_totals_and_prevent_invalid_financial_data()
+    {
+        using var db=new TempDatabase();
+        var client=new ClientService(db.Factory).Create("Client lignes");
+        var service=new InvoiceFinancialService(db.Factory);
+        var invoice=service.Create("invoice",client.Id);
+        var line=service.AddLine(invoice.Id,"Prestation epoxy",2m,500m);
+        Assert.Equal(1000m,line.LineTotalHt);
+        Assert.Equal(1190m,service.Get(invoice.Id)!.TtcAmount);
+        Assert.Throws<ArgumentOutOfRangeException>(()=>service.AddLine(invoice.Id,"Quantité négative",-1m,10m));
+        Assert.Throws<ArgumentException>(()=>service.Create("invoice",client.Id,htAmount:-10m));
+        Assert.Throws<ArgumentException>(()=>service.Create("unknown",client.Id));
+    }
+}

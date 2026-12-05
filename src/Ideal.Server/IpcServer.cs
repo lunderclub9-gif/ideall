@@ -203,7 +203,7 @@ public sealed class IpcServer(
                 "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
                 "project.team.set" => JsonSerializer.SerializeToNode(SetProjectTeam(request), IpcFraming.JsonOptions),
                 "finance.tax.get" => JsonSerializer.SerializeToNode(new { rate=finance!.GetTaxRate() }, IpcFraming.JsonOptions),
-                "finance.tax.set" => SetFinanceTax(request),
+                "finance.tax.set" => JsonSerializer.SerializeToNode(new { rate=SetFinanceTax(request) }, IpcFraming.JsonOptions),
                 "finance.list" => JsonSerializer.SerializeToNode(finance!.List(ArgString(request,"search"),ArgString(request,"type"),ArgString(request,"status")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
                 "finance.create" => JsonSerializer.SerializeToNode(ToDto(finance!.Create(RequireArg(request,"type"),RequireArg(request,"clientId"),ArgString(request,"contractId"),ArgString(request,"projectId"),ArgDecimal(request,"htAmount")??0m,ArgDecimal(request,"tvaRate"),ArgString(request,"currency")??"DZD",ArgLong(request,"issuedAtUtc"),ArgLong(request,"dueAtUtc"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
                 "finance.update" => JsonSerializer.SerializeToNode(ToDto(finance!.Update(RequireArg(request,"id"),RequireArg(request,"clientId"),ArgString(request,"contractId"),ArgString(request,"projectId"),ArgDecimal(request,"htAmount")??0m,ArgDecimal(request,"tvaRate"),ArgString(request,"currency")??"DZD",ArgLong(request,"issuedAtUtc"),ArgLong(request,"dueAtUtc"),ArgString(request,"notes")) ?? throw new KeyNotFoundException("Document financier introuvable.")), IpcFraming.JsonOptions),
@@ -393,7 +393,7 @@ public sealed class IpcServer(
         return new { projectId, memberCount = members.Count, updated = true };
     }
 
-    private IpcReply SetFinanceTax(IpcEnvelope request){finance!.SetTaxRate(ArgDecimal(request,"rate")??throw new ArgumentException("Taux TVA requis."));return Ok(request,new{rate=finance.GetTaxRate()});}
+    private decimal SetFinanceTax(IpcEnvelope request){finance!.SetTaxRate(ArgDecimal(request,"rate")??throw new ArgumentException("Taux TVA requis."));return finance.GetTaxRate();}
     private static FinancialInvoiceDto ToDto(FinancialInvoiceRecord r)=>new(){Id=r.Id,InvoiceType=r.InvoiceType,InvoiceNumber=r.InvoiceNumber,ClientId=r.ClientId,ContractId=r.ContractId,ProjectId=r.ProjectId,Status=r.Status,HtAmount=r.HtAmount,TvaRate=r.TvaRate,TvaAmount=r.TvaAmount,TtcAmount=r.TtcAmount,PaidAmount=r.PaidAmount,OutstandingAmount=r.OutstandingAmount,Currency=r.Currency,IssuedAtUtc=r.IssuedAtUtc,DueAtUtc=r.DueAtUtc,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc,UpdatedAtUtc=r.UpdatedAtUtc,DeletedAtUtc=r.DeletedAtUtc};
     private static InvoicePaymentDto ToDto(InvoicePaymentRecord r)=>new(){Id=r.Id,InvoiceId=r.InvoiceId,Amount=r.Amount,PaidAtUtc=r.PaidAtUtc,Method=r.Method,Reference=r.Reference,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc};
     private static InvoiceLineDto ToDto(InvoiceLineRecord r)=>new(){Id=r.Id,InvoiceId=r.InvoiceId,Description=r.Description,Quantity=r.Quantity,UnitPriceHt=r.UnitPriceHt,LineTotalHt=r.LineTotalHt,Position=r.Position};
