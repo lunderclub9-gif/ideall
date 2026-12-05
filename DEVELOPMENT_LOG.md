@@ -89,3 +89,8 @@ Validation : `dotnet build Ideal.slnx --no-restore` réussi ; `dotnet test tests
 Une migration v6 versionnée a été ajoutée. Elle crée les tables `employee`, `construction_site`, `project` et `project_team`, avec index de recherche, liens client/responsable et suppression logique. Les nouveaux services implémentent les profils employés, contacts d’urgence, informations banque/assurance, statut, photo/blob, archivage, sites géographiques, projets avec budget/dates/statut/progression, relations client et responsable, ainsi que les équipes et chefs d’équipe. Les endpoints IPC et les onglets WPF français listent et créent les employés et projets via le serveur sécurisé.
 
 Validation : `dotnet build Ideal.slnx --no-restore` réussi et `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` réussi avec 64/64 tests. Les tests couvrent validation, CRUD, recherche, archivage, équipes et persistance après réouverture SQLite. Aucun runtime Windows ou appareil Android n’a été prétendu validé.
+
+
+## 2026-12-06 — Durcissement Employees / Projects / Sites
+
+Le premier audit du code a confirmé que les services et IPC existaient déjà, mais que les interfaces WPF étaient encore limitées à des listes et formulaires de création rapide. Durcissement métier : validation e-mail/employé, coordonnées géographiques, budget/devise/progression/dates, et affectation d'équipe transactionnelle avec un chef unique et uniquement des employés actifs. Ajout de tests ciblés pour les règles et la persistance. Les écrans de profil complets, les opérations documentaires/attachments attachées aux entités, la gestion dédiée des chantiers et la validation runtime Windows demeurent explicitement ouverts.

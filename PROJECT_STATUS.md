@@ -56,3 +56,13 @@ Les services Clients/Fournisseurs couvrent désormais création, mise à jour, l
 ## 2026-12-05 — Employés, chantiers et projets
 
 La migration v6 ajoute les profils employés (coordonnées, contact d’urgence, banque/CCP, assurance, photo/blob, statut et archivage), les chantiers, les projets et les équipes. Les services métier couvrent CRUD, recherche, filtres, tri, progression, budgets, relations client/responsable, archivage et affectation d’équipe avec chef d’équipe. Le serveur IPC expose les opérations correspondantes et le dashboard WPF français propose les onglets Employés et Projets/Chantiers avec listes et création réelle. Validation : build réussi et 64/64 tests réussis sous Linux, dont tests de persistance et de validation. Windows WPF réel, MSI et Android restent non vérifiés.
+
+
+## 2026-12-06 — Hardening métier des équipes et référentiels
+
+- Validation des e-mails et longueur des noms employés.
+- Validation des coordonnées GPS (paire latitude/longitude et plages géographiques), des budgets finis/non négatifs, des codes devise, de la progression et de l'ordre des dates.
+- Affectation d'équipe désormais atomique et protégée : projet actif, employés actifs, membres uniques et exactement un chef pour toute équipe non vide. Une validation échouée conserve l'équipe précédente.
+- Audit explicite des limites restantes : les onglets WPF employés/projets sont encore des listes et créations rapides ; le CRUD visuel complet, l'éditeur de chantier, les pièces jointes liées aux entités et les tests IPC de bout en bout restent à réaliser. Ne pas annoncer le jalon complet avant ces travaux.
+
+Validation automatisée ajoutée dans `EmployeeProjectHardeningTests.cs`; exécution réelle à confirmer par CI/Windows avant approbation du jalon.
