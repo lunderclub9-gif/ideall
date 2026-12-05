@@ -51,8 +51,13 @@ public sealed class EmployeeProjectHardeningTests
         Assert.Throws<ArgumentException>(() => sites.Create("Site test", latitude: 36.7));
         Assert.Throws<ArgumentOutOfRangeException>(() => sites.Create("Site test", latitude: 120, longitude: 3));
         var site = sites.Create("Site test", latitude: 36.7, longitude: 4.9);
-        var updated = sites.Update(site.Id, "Site rénové", city: "Béjaïa", latitude: 36.75, longitude: 4.95);
+        var updated = sites.Update(site.Id, "Site rénové", city: "Béjaïa", latitude: 36.75, longitude: 4.95, status: "paused", progress: 40);
         Assert.Equal("Béjaïa", updated!.City);
+        Assert.Equal("paused", updated.Status);
+        Assert.Equal(40, updated.Progress);
+        Assert.Throws<ArgumentException>(() => sites.Update(site.Id, "Site rénové", status: "unknown"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => sites.Update(site.Id, "Site rénové", progress: 101));
+        Assert.Single(sites.List(status: "paused"));
         Assert.True(sites.Archive(site.Id));
         Assert.Empty(sites.List());
         Assert.Single(sites.List(includeDeleted: true));

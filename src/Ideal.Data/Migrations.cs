@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 9;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -336,6 +336,17 @@ public static class Migrations
             );
             CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type, entity_id, created_at);
             CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
+            """),
+
+        (8, "phase9-site-status-progress", """
+            ALTER TABLE construction_site ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+            ALTER TABLE construction_site ADD COLUMN progress INTEGER NOT NULL DEFAULT 0;
+            CREATE INDEX IF NOT EXISTS ix_site_status ON construction_site(status);
+            """),
+
+        (9, "phase10-site-status-normalization", """
+            UPDATE construction_site SET status='active' WHERE status IS NULL OR trim(status)='';
+            UPDATE construction_site SET progress=0 WHERE progress IS NULL OR progress < 0 OR progress > 100;
             """)
     };
 

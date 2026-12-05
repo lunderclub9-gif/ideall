@@ -70,7 +70,7 @@ public partial class BusinessManagementWindow : Window
     private async Task LoadSitesAsync(IpcClient client)
     {
         SiteGrid.ItemsSource = await client.CallAsync<List<ConstructionSiteDto>>("site.list",
-            new JsonObject { ["search"] = SiteSearch.Text.Trim() }) ?? new();
+            new JsonObject { ["search"] = SiteSearch.Text.Trim(), ["status"] = SelectedTag(SiteFilter, "") }) ?? new();
     }
 
     private async Task LoadProjectsAsync(IpcClient client)
@@ -137,12 +137,12 @@ public partial class BusinessManagementWindow : Window
     private async void OnRefreshSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
     private async void OnSearchSites(object sender, RoutedEventArgs e) => await RefreshSitesAsync();
     private async Task RefreshSitesAsync(){try{using var c=await ConnectAsync();await LoadSitesAsync(c);BusinessFeedback.Text="Chantiers actualis\u00E9s.";}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
-    private void OnNewSite(object sender,RoutedEventArgs e){_siteId=null;SiteGrid.SelectedItem=null;foreach(var b in new[]{SiteName,SiteAddress,SiteCity,SitePostal,SiteLatitude,SiteLongitude,SiteNotes})b.Clear();}
+    private void OnNewSite(object sender,RoutedEventArgs e){_siteId=null;SiteGrid.SelectedItem=null;foreach(var b in new[]{SiteName,SiteAddress,SiteCity,SitePostal,SiteLatitude,SiteLongitude,SiteNotes})b.Clear();SiteStatus.SelectedIndex=1;SiteProgress.Text="0";}
     private async void OnSiteSelected(object sender,System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if(SiteGrid.SelectedItem is not ConstructionSiteDto x)return;
         _siteId=x.Id;SiteName.Text=x.Name;SiteAddress.Text=x.Address??"";SiteCity.Text=x.City??"";SitePostal.Text=x.PostalCode??"";
-        SiteLatitude.Text=x.Latitude?.ToString(CultureInfo.InvariantCulture)??"";SiteLongitude.Text=x.Longitude?.ToString(CultureInfo.InvariantCulture)??"";SiteNotes.Text=x.Notes??"";
+        SiteLatitude.Text=x.Latitude?.ToString(CultureInfo.InvariantCulture)??"";SiteLongitude.Text=x.Longitude?.ToString(CultureInfo.InvariantCulture)??"";SiteNotes.Text=x.Notes??"";SelectTag(SiteStatus,x.Status);SiteProgress.Text=x.Progress.ToString(CultureInfo.InvariantCulture);
         await LoadAttachmentsAsync("site", x.Id, SiteAttachments);
     }
     private async void OnSaveSite(object sender,RoutedEventArgs e)
@@ -150,7 +150,7 @@ public partial class BusinessManagementWindow : Window
         if(string.IsNullOrWhiteSpace(SiteName.Text)){BusinessFeedback.Text="Le nom du chantier est obligatoire.";return;}
         if(!TryNullableDouble(SiteLatitude.Text,out var lat)||!TryNullableDouble(SiteLongitude.Text,out var lon)){BusinessFeedback.Text="Coordonn\u00E9es GPS invalides.";return;}
         if(lat.HasValue!=lon.HasValue){BusinessFeedback.Text="Renseignez latitude et longitude ensemble.";return;}
-        try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=SiteName.Text.Trim(),["address"]=NullIfEmpty(SiteAddress.Text),["city"]=NullIfEmpty(SiteCity.Text),["postalCode"]=NullIfEmpty(SitePostal.Text),["latitude"]=lat.HasValue?JsonValue.Create(lat.Value):null,["longitude"]=lon.HasValue?JsonValue.Create(lon.Value):null,["notes"]=NullIfEmpty(SiteNotes.Text)};
+        try{using var c=await ConnectAsync();var a=new JsonObject{["name"]=SiteName.Text.Trim(),["address"]=NullIfEmpty(SiteAddress.Text),["city"]=NullIfEmpty(SiteCity.Text),["postalCode"]=NullIfEmpty(SitePostal.Text),["latitude"]=lat.HasValue?JsonValue.Create(lat.Value):null,["longitude"]=lon.HasValue?JsonValue.Create(lon.Value):null,["notes"]=NullIfEmpty(SiteNotes.Text),["status"]=SelectedTag(SiteStatus,"active"),["progress"]=progress};
             if(_siteId is null)await c.CallAsync<ConstructionSiteDto>("site.create",a);else{a["id"]=_siteId;await c.CallAsync<ConstructionSiteDto>("site.update",a);}
             await LoadSitesAsync(c);BusinessFeedback.Text="Chantier enregistr\u00E9.";
         }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}

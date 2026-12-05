@@ -117,7 +117,8 @@ public sealed class EmployeeDto
 public sealed class ConstructionSiteDto
 {
     public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? Address { get; set; } public string? City { get; set; } public string? PostalCode { get; set; }
-    public double? Latitude { get; set; } public double? Longitude { get; set; } public string? Notes { get; set; } public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+    public double? Latitude { get; set; } public double? Longitude { get; set; } public string? Notes { get; set; } public string Status { get; set; } = "active"; public int Progress { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
 }
 public sealed class ProjectDto
 {
