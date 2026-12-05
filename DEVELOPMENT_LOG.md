@@ -94,3 +94,8 @@ Validation : `dotnet build Ideal.slnx --no-restore` réussi et `dotnet test test
 ## 2026-12-06 — Durcissement Employees / Projects / Sites
 
 Le premier audit du code a confirmé que les services et IPC existaient déjà, mais que les interfaces WPF étaient encore limitées à des listes et formulaires de création rapide. Durcissement métier : validation e-mail/employé, coordonnées géographiques, budget/devise/progression/dates, et affectation d'équipe transactionnelle avec un chef unique et uniquement des employés actifs. Ajout de tests ciblés pour les règles et la persistance. Les écrans de profil complets, les opérations documentaires/attachments attachées aux entités, la gestion dédiée des chantiers et la validation runtime Windows demeurent explicitement ouverts.
+
+
+## 2026-12-06 — IPC équipe projet et réparation CI
+
+Ajout de l'endpoint authentifié `project.team.set`, qui passe par les règles métier de validation et conserve l'affectation existante si la nouvelle équipe est invalide. Le premier cycle CI sur les changements a compilé la solution sans avertissement et exécuté 68/68 tests avec succès. Le job de vérification Phase 1 échouait ensuite car son script cherchait les DLL dans `bin/Debug` alors que le pipeline ne construit que `Release`; les chemins du script ont été alignés sur `Release`. Le dernier endpoint IPC doit encore être inclus dans le prochain cycle CI.
