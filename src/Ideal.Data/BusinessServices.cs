@@ -98,11 +98,11 @@ public sealed class ContractService(DatabaseFactory factory)
     }
     private static void Validate(string title,string status,double? amount,long? start,long? end,string? number)
     {
-        if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du contrat est obligatoire (200 caractères maximum).",nameof(title));
+        if(string.IsNullOrWhiteSpace(title)||title.Trim().Length>200)throw new ArgumentException("Le titre du contrat est obligatoire (200 caract\u00E8res maximum).",nameof(title));
         if(!Statuses.Contains(status))throw new ArgumentException("Statut de contrat invalide.",nameof(status));
-        if(amount is <0||amount.HasValue&&!double.IsFinite(amount.Value))throw new ArgumentOutOfRangeException(nameof(amount),"Le montant doit être positif et fini.");
-        if(start.HasValue&&end.HasValue&&end.Value<start.Value)throw new ArgumentException("La date de fin doit être postérieure à la date de début.");
-        if(number?.Trim().Length>64)throw new ArgumentException("Le numéro de contrat est limité à 64 caractères.",nameof(number));
+        if(amount is <0||amount.HasValue&&!double.IsFinite(amount.Value))throw new ArgumentOutOfRangeException(nameof(amount),"Le montant doit \u00EAtre positif et fini.");
+        if(start.HasValue&&end.HasValue&&end.Value<start.Value)throw new ArgumentException("La date de fin doit \u00EAtre post\u00E9rieure \u00E0 la date de d\u00E9but.");
+        if(number?.Trim().Length>64)throw new ArgumentException("Le num\u00E9ro de contrat est limit\u00E9 \u00E0 64 caract\u00E8res.",nameof(number));
     }
     private static void Bind(Microsoft.Data.Sqlite.SqliteCommand q,string id,string? number,string? client,string? project,string? site,string title,string status,double? amount,string? currency,long? start,long? end,string? notes,long now)
     {q.Parameters.AddWithValue("$id",id);q.Parameters.AddWithValue("$no",(object?)BlankNull(number)??DBNull.Value);q.Parameters.AddWithValue("$cl",(object?)BlankNull(client)??DBNull.Value);q.Parameters.AddWithValue("$pr",(object?)BlankNull(project)??DBNull.Value);q.Parameters.AddWithValue("$si",(object?)BlankNull(site)??DBNull.Value);q.Parameters.AddWithValue("$ti",title.Trim());q.Parameters.AddWithValue("$st",status);q.Parameters.AddWithValue("$am",(object?)amount??DBNull.Value);q.Parameters.AddWithValue("$cu",(object?)BlankNull(currency)??DBNull.Value);q.Parameters.AddWithValue("$sd",(object?)start??DBNull.Value);q.Parameters.AddWithValue("$ed",(object?)end??DBNull.Value);q.Parameters.AddWithValue("$nt",(object?)BlankNull(notes)??DBNull.Value);q.Parameters.AddWithValue("$now",now);}
