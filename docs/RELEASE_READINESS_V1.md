@@ -19,7 +19,7 @@
 | Duplicate notification prevention | PARTIAL | Unique occurrence key prevents duplicate materialization; no per-device native-delivery ledger or acknowledgement |
 | Windows native toast | NOT READY / NOT VERIFIED | Current tray process shows only service-down balloon; native reminder toast host and activation absent |
 | Windows service/IPC security | PARTIAL / NOT VERIFIED | Windows service, ACL/SID, owner account and negative authorization tests |
-| Tasks | NOT READY | CRUD/history/attachment/reminder association tests |
+| Tasks | PARTIAL | Task schema/service/history, authenticated IPC and WPF tab exist; Android support, task attachment UI, full calendar projection and CI verification remain |
 | Calendar | PARTIAL | Bounded event list and WPF agenda tab exist; true month/week/day views and calendar tests absent |
 | Documents and attachments | PARTIAL | Existing document services/BlobStore; full UI, preview/export/print and reminder/task links remain |
 | Android UI | NOT READY | MainActivity remains a static “IDEAL Companion” label; no V1 reminder/task screens |
@@ -70,3 +70,8 @@ The latest incorporated commits add one-time manual reminders, update/archive, o
 ## Phase 1 implementation evidence
 
 Migration 14, the recurrence parser/calculator, recurring occurrence materializer, and server-side periodic materialization loop are now present on the working branch. Automated tests cover daily/weekly/monthly/yearly schedules, DST edge cases, and repeated materialization. Native notification delivery remains unimplemented and no Windows/Android runtime verification has been performed.
+
+
+## Task milestone evidence
+
+Migration 15, TaskService, authenticated `task.*` IPC methods, and a French WPF task tab have been added. The tab supports list/edit/complete/archive/restore/soft-delete. Reminder association and encrypted attachment owner types are supported in the data layer. Android integration and WPF attachment selection are still not implemented; wait for latest CI before marking the automated tests green.
