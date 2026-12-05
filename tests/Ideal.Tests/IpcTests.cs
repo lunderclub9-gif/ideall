@@ -25,6 +25,7 @@ public sealed class IpcTests : IDisposable
     private readonly ProjectService _projects;
     private readonly EntityAttachmentService _attachments;
     private readonly ContractService _contracts;
+    private readonly InvoiceFinancialService _finance;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -41,6 +42,7 @@ public sealed class IpcTests : IDisposable
         var blobs = new BlobStore(_db.Factory, _db.Directory, _db.Key);
         _attachments = new EntityAttachmentService(_db.Factory, blobs);
         _contracts = new ContractService(_db.Factory);
+        _finance = new InvoiceFinancialService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
@@ -51,7 +53,8 @@ public sealed class IpcTests : IDisposable
             sites: _sites,
             projects: _projects,
             entityAttachments: _attachments,
-            contracts: _contracts);
+            contracts: _contracts,
+            finance: _finance);
 
         _serverTask = server.RunAsync(_cts.Token);
     }

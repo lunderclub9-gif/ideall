@@ -261,3 +261,26 @@ public sealed class ContractDto
     public long? StartDateUtc { get; set; } public long? EndDateUtc { get; set; } public string? Notes { get; set; }
     public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
 }
+
+
+public sealed class FinancialInvoiceDto
+{
+    public string Id { get; set; } = ""; public string InvoiceType { get; set; } = ""; public string? InvoiceNumber { get; set; }
+    public string? ClientId { get; set; } public string? ContractId { get; set; } public string? ProjectId { get; set; }
+    public string Status { get; set; } = ""; public decimal HtAmount { get; set; } public decimal TvaRate { get; set; }
+    public decimal TvaAmount { get; set; } public decimal TtcAmount { get; set; } public decimal PaidAmount { get; set; }
+    public decimal OutstandingAmount { get; set; } public string Currency { get; set; } = "DZD";
+    public long? IssuedAtUtc { get; set; } public long? DueAtUtc { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class InvoicePaymentDto
+{
+    public string Id { get; set; } = ""; public string InvoiceId { get; set; } = ""; public decimal Amount { get; set; }
+    public long PaidAtUtc { get; set; } public string? Method { get; set; } public string? Reference { get; set; }
+    public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
+}
+public sealed class InvoiceLineDto
+{
+    public string Id { get; set; } = ""; public string InvoiceId { get; set; } = ""; public string Description { get; set; } = "";
+    public decimal Quantity { get; set; } public decimal UnitPriceHt { get; set; } public decimal LineTotalHt { get; set; } public int Position { get; set; }
+}

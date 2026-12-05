@@ -32,7 +32,8 @@ public sealed class IpcServer(
     ConstructionSiteService? sites = null,
     ProjectService? projects = null,
     EntityAttachmentService? entityAttachments = null,
-    ContractService? contracts = null)
+    ContractService? contracts = null,
+    InvoiceFinancialService? finance = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -201,6 +202,17 @@ public sealed class IpcServer(
                 "project.archive" => JsonSerializer.SerializeToNode(new { archived = projects!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "project.team" => JsonSerializer.SerializeToNode(projects!.Team(RequireArg(request,"projectId")), IpcFraming.JsonOptions),
                 "project.team.set" => JsonSerializer.SerializeToNode(SetProjectTeam(request), IpcFraming.JsonOptions),
+                "finance.tax.get" => JsonSerializer.SerializeToNode(new { rate=finance!.GetTaxRate() }, IpcFraming.JsonOptions),
+                "finance.tax.set" => SetFinanceTax(request),
+                "finance.list" => JsonSerializer.SerializeToNode(finance!.List(ArgString(request,"search"),ArgString(request,"type"),ArgString(request,"status")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "finance.create" => JsonSerializer.SerializeToNode(ToDto(finance!.Create(RequireArg(request,"type"),RequireArg(request,"clientId"),ArgString(request,"contractId"),ArgString(request,"projectId"),ArgDecimal(request,"htAmount")??0m,ArgDecimal(request,"tvaRate"),ArgString(request,"currency")??"DZD",ArgLong(request,"issuedAtUtc"),ArgLong(request,"dueAtUtc"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "finance.update" => JsonSerializer.SerializeToNode(ToDto(finance!.Update(RequireArg(request,"id"),RequireArg(request,"clientId"),ArgString(request,"contractId"),ArgString(request,"projectId"),ArgDecimal(request,"htAmount")??0m,ArgDecimal(request,"tvaRate"),ArgString(request,"currency")??"DZD",ArgLong(request,"issuedAtUtc"),ArgLong(request,"dueAtUtc"),ArgString(request,"notes")) ?? throw new KeyNotFoundException("Document financier introuvable.")), IpcFraming.JsonOptions),
+                "finance.issue" => JsonSerializer.SerializeToNode(new { issued=finance!.Issue(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "finance.payment.add" => JsonSerializer.SerializeToNode(ToDto(finance!.AddPayment(RequireArg(request,"invoiceId"),ArgDecimal(request,"amount")??0m,ArgLong(request,"paidAtUtc")??DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),ArgString(request,"method"),ArgString(request,"reference"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "finance.payment.list" => JsonSerializer.SerializeToNode(finance!.Payments(RequireArg(request,"invoiceId")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "finance.line.add" => JsonSerializer.SerializeToNode(ToDto(finance!.AddLine(RequireArg(request,"invoiceId"),RequireArg(request,"description"),ArgDecimal(request,"quantity")??0m,ArgDecimal(request,"unitPriceHt")??0m,ArgIntOptional(request,"position")??0)), IpcFraming.JsonOptions),
+                "finance.line.list" => JsonSerializer.SerializeToNode(finance!.Lines(RequireArg(request,"invoiceId")).Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "finance.archive" => JsonSerializer.SerializeToNode(new { archived=finance!.Archive(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "contract.list" => JsonSerializer.SerializeToNode(contracts!.List(ArgString(request,"search"),ArgString(request,"status"),sortBy:ArgString(request,"sortBy")??"created",descending:ArgBool(request,"descending")??true).Select(ToDto).ToList(), IpcFraming.JsonOptions),
                 "contract.create" => JsonSerializer.SerializeToNode(ToDto(contracts!.Create(RequireArg(request,"title"),ArgString(request,"clientId"),ArgString(request,"projectId"),ArgString(request,"siteId"),ArgString(request,"contractNumber"),ArgString(request,"status")??"draft",ArgDouble(request,"amount"),ArgString(request,"currency")??"DZD",ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgString(request,"notes"))), IpcFraming.JsonOptions),
                 "contract.update" => JsonSerializer.SerializeToNode(ToDto(contracts!.Update(RequireArg(request,"id"),RequireArg(request,"title"),ArgString(request,"clientId"),ArgString(request,"projectId"),ArgString(request,"siteId"),ArgString(request,"contractNumber"),ArgString(request,"status")??"draft",ArgDouble(request,"amount"),ArgString(request,"currency")??"DZD",ArgLong(request,"startDateUtc"),ArgLong(request,"endDateUtc"),ArgString(request,"notes")) ?? throw new KeyNotFoundException("Contrat introuvable.")), IpcFraming.JsonOptions),
@@ -381,6 +393,10 @@ public sealed class IpcServer(
         return new { projectId, memberCount = members.Count, updated = true };
     }
 
+    private IpcReply SetFinanceTax(IpcEnvelope request){finance!.SetTaxRate(ArgDecimal(request,"rate")??throw new ArgumentException("Taux TVA requis."));return Ok(request,new{rate=finance.GetTaxRate()});}
+    private static FinancialInvoiceDto ToDto(FinancialInvoiceRecord r)=>new(){Id=r.Id,InvoiceType=r.InvoiceType,InvoiceNumber=r.InvoiceNumber,ClientId=r.ClientId,ContractId=r.ContractId,ProjectId=r.ProjectId,Status=r.Status,HtAmount=r.HtAmount,TvaRate=r.TvaRate,TvaAmount=r.TvaAmount,TtcAmount=r.TtcAmount,PaidAmount=r.PaidAmount,OutstandingAmount=r.OutstandingAmount,Currency=r.Currency,IssuedAtUtc=r.IssuedAtUtc,DueAtUtc=r.DueAtUtc,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc,UpdatedAtUtc=r.UpdatedAtUtc,DeletedAtUtc=r.DeletedAtUtc};
+    private static InvoicePaymentDto ToDto(InvoicePaymentRecord r)=>new(){Id=r.Id,InvoiceId=r.InvoiceId,Amount=r.Amount,PaidAtUtc=r.PaidAtUtc,Method=r.Method,Reference=r.Reference,Notes=r.Notes,CreatedAtUtc=r.CreatedAtUtc};
+    private static InvoiceLineDto ToDto(InvoiceLineRecord r)=>new(){Id=r.Id,InvoiceId=r.InvoiceId,Description=r.Description,Quantity=r.Quantity,UnitPriceHt=r.UnitPriceHt,LineTotalHt=r.LineTotalHt,Position=r.Position};
     private static ContractDto ToDto(ContractRecord r) => new() { Id=r.Id, ContractNumber=r.ContractNumber, ClientId=r.ClientId, ProjectId=r.ProjectId, SiteId=r.SiteId, Title=r.Title, Status=r.Status, Amount=r.Amount, Currency=r.Currency, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static ConstructionSiteDto ToDto(ConstructionSiteRecord r) => new() { Id=r.Id, Name=r.Name, Address=r.Address, City=r.City, PostalCode=r.PostalCode, Latitude=r.Latitude, Longitude=r.Longitude, Notes=r.Notes, Status=r.Status, Progress=r.Progress, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static ProjectDto ToDto(ProjectRecord r) => new() { Id=r.Id, Name=r.Name, ClientId=r.ClientId, SiteId=r.SiteId, ManagerEmployeeId=r.ManagerEmployeeId, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Budget=r.Budget, Currency=r.Currency, Status=r.Status, Progress=r.Progress, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
@@ -390,6 +406,7 @@ public sealed class IpcServer(
             : throw new ArgumentException($"Argument requis : {name}");
 
     private static bool? ArgBool(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<bool>();
+    private static decimal? ArgDecimal(IpcEnvelope request,string name)=>request.Args?[name] is null?null:request.Args[name]!.GetValue<decimal>();
 
     private static int ArgInt(IpcEnvelope request, string name) =>
         request.Args?[name]?.GetValue<int>() ?? throw new ArgumentException($"Argument requis : {name}");

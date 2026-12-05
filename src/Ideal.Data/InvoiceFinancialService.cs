@@ -15,7 +15,7 @@ public sealed record InvoiceLineRecord(string Id,string InvoiceId,string Descrip
 public sealed class InvoiceFinancialService(DatabaseFactory factory)
 {
     private const string DefaultRate = "19.00";
-    private const string InvoiceColumns = "id,invoice_type,invoice_number,client_id,contract_id,project_id,status,ht_amount,tva_rate,tva_amount,ttc_amount,currency,issued_at,due_at,notes,created_at,updated_at,deleted_at";
+    private const string InvoiceColumns = "id,invoice_type,invoice_number,client_id,contract_id,project_id,status,ht_amount,tva_rate,tva_amount,ttc_amount,currency,issued_at,due_at,notes,created_at,updated_at,deleted_at,(SELECT COALESCE(SUM(CAST(p.amount AS REAL)),0) FROM invoice_payment p WHERE p.invoice_id=invoice.id)";
     private static long Now()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     private static string Money(decimal value)=>decimal.Round(value,2,MidpointRounding.AwayFromZero).ToString("0.00",CultureInfo.InvariantCulture);
     private static decimal Parse(SqliteDataReader r,int i)=>decimal.Parse(r.GetString(i),CultureInfo.InvariantCulture);
@@ -176,8 +176,8 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
     {
         var ht=decimal.Parse(r.GetString(7),CultureInfo.InvariantCulture);var rate=decimal.Parse(r.GetString(8),CultureInfo.InvariantCulture);
         var tva=decimal.Parse(r.GetString(9),CultureInfo.InvariantCulture);var ttc=decimal.Parse(r.GetString(10),CultureInfo.InvariantCulture);
-        using var cPaidConnection=null;
-        return new FinancialInvoiceRecord(r.GetString(0),r.GetString(1),N(r,2),N(r,3),N(r,4),N(r,5),r.GetString(6),ht,rate,tva,ttc,0,ttc,N(r,11),r.IsDBNull(12)?null:r.GetInt64(12),r.IsDBNull(13)?null:r.GetInt64(13),N(r,14),r.GetInt64(15),r.GetInt64(16),r.IsDBNull(17)?null:r.GetInt64(17));
+        var paid=decimal.Round(Convert.ToDecimal(r.GetDouble(18)),2,MidpointRounding.AwayFromZero);
+        return new FinancialInvoiceRecord(r.GetString(0),r.GetString(1),N(r,2),N(r,3),N(r,4),N(r,5),r.GetString(6),ht,rate,tva,ttc,paid,Math.Max(0m,ttc-paid),N(r,11),r.IsDBNull(12)?null:r.GetInt64(12),r.IsDBNull(13)?null:r.GetInt64(13),N(r,14),r.GetInt64(15),r.GetInt64(16),r.IsDBNull(17)?null:r.GetInt64(17));
     }
     private static void ValidateType(string type){if(type is not("invoice" or "quotation"))throw new ArgumentException("Le type doit être invoice ou quotation.",nameof(type));}
     private static void ValidateAmounts(decimal ht,decimal rate){if(ht<0||ht>999999999999m)throw new ArgumentOutOfRangeException(nameof(ht));if(rate<0||rate>100)throw new ArgumentOutOfRangeException(nameof(rate));}
