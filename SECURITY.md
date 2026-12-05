@@ -82,3 +82,8 @@ Les nouveaux flux chiffrés utilisent `IDL2` et une marque de fin explicite. La 
 ## Authentification de fin de flux
 
 Le format IDL2 termine chaque flux par une trame de longueur nulle accompagnée d’un tag AES-GCM authentifié avec un compteur et une AAD distincts. Une trame absente, modifiée, dupliquée ou suivie d’octets supplémentaires est rejetée. Le format IDL1 reste accepté uniquement en lecture pour les données historiques.
+
+
+## Cycle de vie blob et collecte concurrente
+
+Le cycle création → référence d’attachement → suppression → collecte est sérialisé dans le processus serveur. La collecte supprime d’abord les lignes SQL après contrôle `NOT EXISTS`, puis les fichiers ; le verrou partagé empêche qu’un `Store` ou un `AttachmentService` recrée/référence un fichier entre ces deux étapes.

@@ -21,3 +21,8 @@
 ### Sécurité — framing IDL2
 
 La marque de fin des nouveaux flux est désormais authentifiée par AES-GCM, avec rejet des trames finales falsifiées et des octets supplémentaires.
+
+
+### Intégrité des données — concurrence
+
+Le cycle de vie des blobs et des attachements est sérialisé afin d’empêcher une collecte concurrente de supprimer un fichier qui vient d’être référencé.

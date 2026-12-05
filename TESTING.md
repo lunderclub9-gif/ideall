@@ -69,3 +69,6 @@ Les tests couvrent désormais la migration lazy d’un fichier plaintext, le rej
 
 
 Les tests de framing IDL2 couvrent également la falsification du tag final, la troncature avant/après la trame finale et les octets supplémentaires après la fin authentifiée.
+
+
+La collecte d’orphelins et les opérations d’attachement sont maintenant protégées par un verrou de cycle de vie partagé, avec tests de déduplication concurrente et vérification de l’intégrité du blob conservé.

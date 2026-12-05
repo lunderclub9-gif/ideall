@@ -11,6 +11,8 @@ namespace Ideal.Data;
 /// </summary>
 public sealed class BlobStore
 {
+    // The server is the single writer; this also serializes the DB/file lifecycle.
+    internal static readonly object LifecycleLock = new();
     private readonly DatabaseFactory _factory;
     private readonly byte[] _key;
     private readonly string _dataDirectory;
@@ -28,6 +30,8 @@ public sealed class BlobStore
     public string Store(byte[] content)
     {
         ArgumentNullException.ThrowIfNull(content);
+        lock (LifecycleLock)
+        {
         var hash = Convert.ToHexString(SHA256.HashData(content)).ToLowerInvariant();
         var path = GetBlobPath(hash);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -46,6 +50,7 @@ public sealed class BlobStore
         cmd.Parameters.AddWithValue("$now", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         cmd.ExecuteNonQuery();
         return hash;
+        }
     }
 
     public byte[]? Read(string hash)
@@ -90,6 +95,8 @@ public sealed class BlobStore
     public bool Delete(string hash)
     {
         if (!IsValidHash(hash)) return false;
+        lock (LifecycleLock)
+        {
         using var c = _factory.Open();
         using var tx = c.BeginTransaction();
         using var cmd = c.CreateCommand();
@@ -119,6 +126,7 @@ public sealed class BlobStore
             try { File.Delete(GetBlobPath(hash)); } catch (IOException) { }
         }
         return true;
+        }
     }
 
     /// <summary>Returns content hashes that have no live attachment reference.</summary>
@@ -137,6 +145,8 @@ public sealed class BlobStore
     /// <summary>Removes unreferenced blob rows and their files after a committed DB delete.</summary>
     public int CollectOrphans()
     {
+        lock (LifecycleLock)
+        {
         var orphans = FindOrphanedHashes();
         if (orphans.Count == 0) return 0;
 
@@ -158,6 +168,7 @@ public sealed class BlobStore
             try { File.Delete(GetBlobPath(hash)); } catch (IOException) { }
         }
         return orphans.Count;
+        }
     }
 
     private string GetBlobPath(string hash) => Path.Combine(BlobsDirectory, hash[..2], hash);
@@ -214,6 +225,8 @@ public sealed class AttachmentService(DatabaseFactory factory, BlobStore blobs)
 {
     public string Add(string documentId, string name, byte[] content, string? mime = null, string? createdByDevice = null)
     {
+        lock (BlobStore.LifecycleLock)
+        {
         var hash = blobs.Store(content);
         var id = Guid.NewGuid().ToString("N");
         try
@@ -238,6 +251,7 @@ public sealed class AttachmentService(DatabaseFactory factory, BlobStore blobs)
             blobs.Delete(hash);
             throw;
         }
+        }
     }
 
     public IReadOnlyList<(string Id, string Name, string Hash, long Size, string? Mime)> List(string documentId)
@@ -254,6 +268,8 @@ public sealed class AttachmentService(DatabaseFactory factory, BlobStore blobs)
 
     public bool Delete(string attachmentId)
     {
+        lock (BlobStore.LifecycleLock)
+        {
         string? hash = null;
         using (var c = factory.Open())
         {
@@ -269,5 +285,6 @@ public sealed class AttachmentService(DatabaseFactory factory, BlobStore blobs)
         }
         if (hash is not null) blobs.Delete(hash);
         return true;
+        }
     }
 }

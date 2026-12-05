@@ -61,3 +61,10 @@ Validation : build .NET PASS ; 57/57 tests PASS sous Linux.
 La trame finale IDL2 est maintenant une vraie trame AES-GCM authentifiée : compteur dédié, nonce dérivé unique, AAD distinct, tag obligatoire et rejet des octets après la fin. Les contrôles de dépassement de compteur et de trames finales falsifiées sont couverts par les tests. La lecture IDL1 historique reste disponible.
 
 Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
+
+
+## 2026-12-05 — Cycle blob/attachement sérialisé
+
+La course identifiée dans `CollectOrphans()` a été corrigée au niveau du cycle complet. Un verrou partagé par toutes les instances de `BlobStore` protège la création, l’insertion d’attachement, la suppression, la découverte des orphelins et la suppression physique. Cette décision respecte l’architecture serveur single-writer ; la vérification SQL `NOT EXISTS` reste conservée comme défense supplémentaire.
+
+Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
