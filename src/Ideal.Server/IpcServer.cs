@@ -266,7 +266,7 @@ public sealed class IpcServer(
         catch (Exception ex)
         {
             log.LogError(ex, "IPC method {Method} failed", request.Method);
-            return new IpcReply { Id = request.Id, Ok = false, Code = ErrorCodes.Internal, Error = ex.Message };
+            return new IpcReply { Id = request.Id, Ok = false, Code = ErrorCodes.Internal, Error = $"{ex.GetType().Name}: {ex.Message}" };
         }
     }
 

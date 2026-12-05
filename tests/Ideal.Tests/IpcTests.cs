@@ -20,6 +20,7 @@ public sealed class IpcTests : IDisposable
     private readonly string _dataDir;
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _serverTask;
+    private readonly ClientService _clients;
     private readonly EmployeeService _employees;
     private readonly ConstructionSiteService _sites;
     private readonly ProjectService _projects;
@@ -38,6 +39,7 @@ public sealed class IpcTests : IDisposable
         Environment.SetEnvironmentVariable("IDEAL_DATA_DIR", _dataDir);
 
         _db.Documents.Create("doc-1", "Contrat A", "Clients", "Contrat", "device-a");
+        _clients = new ClientService(_db.Factory);
         _employees = new EmployeeService(_db.Factory);
         _sites = new ConstructionSiteService(_db.Factory);
         _projects = new ProjectService(_db.Factory);
@@ -53,6 +55,7 @@ public sealed class IpcTests : IDisposable
             () => Encoding.UTF8.GetBytes(Token),
             _ => Task.FromResult<object?>(null),
             NullLogger<IpcServer>.Instance,
+            clients: _clients,
             employees: _employees,
             sites: _sites,
             projects: _projects,
