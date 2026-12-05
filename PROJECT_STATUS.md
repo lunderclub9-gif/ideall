@@ -93,3 +93,8 @@ Migration v9 adds construction-site status and progress fields. WPF, service val
 ## 2026-12-06 — Contracts, Finance, Fleet and Calendar implementation
 
 Implemented schema migrations v10–v13 on `audit-and-foundation`: contract numbering/relations; VAT-aware quotations/invoices with line and payment ledgers; vehicle/equipment assets and expenses; source-linked business reminders and persistent notifications. Added business services, authenticated IPC, French WPF workspaces, encrypted attachment support, and service/IPC tests. Detailed contracts and remaining release boundaries: `docs/CONTRACTS_FINANCE_FLEET_CALENDAR.md`. CI verification for the newest commit is tracked in GitHub Actions; do not infer Windows runtime or PDF printer verification from Linux CI.
+
+
+## Contracts / Finance / Fleet / Calendar — CI confirmation
+
+Latest confirmed workflow on `audit-and-foundation`, commit `1e4d4d0198d280b8d6f289150fa8156f9e915e81`: build passed, **83/83 tests passed**, Phase 1 verification passed, and the no-French-literals source check passed. This validates the Linux CI build/test path, not physical Windows 11 PDF printing or Android execution. No merge to `main`.

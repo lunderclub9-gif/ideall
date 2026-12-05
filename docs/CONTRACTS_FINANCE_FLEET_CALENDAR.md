@@ -60,7 +60,7 @@ The WPF Agenda & rappels tab displays a date-range agenda, manual reminders, and
 
 ## Verification and remaining boundaries
 
-- Automated service and authenticated IPC tests cover contract numbering/relations/attachments, VAT arithmetic, line totals, partial payments, fleet assignments/expenses/attachments, reminder persistence, notification state and business deadline generation.
+- Latest confirmed CI at commit `1e4d4d0198d280b8d6f289150fa8156f9e915e81`: build passed, **83/83 tests passed**, Phase 1 verification passed, and source localization check passed. Tests cover contract numbering/relations/attachments, VAT arithmetic, line totals, partial payments, fleet assignments/expenses/attachments, reminder persistence, notification state and business deadline generation.
 - Windows PDF output depends on the Microsoft Print to PDF feature being present and enabled on the target PC.
 - The current agenda is a date-range agenda, not a month-cell calendar.
 - Business reminders are materialized when the calendar is refreshed/opened; a dedicated background scheduler and native Windows toast delivery are not included yet.

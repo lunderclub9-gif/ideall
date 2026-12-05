@@ -129,3 +129,8 @@ Migration v8/v9 ajoute le statut (`planned/active/paused/completed`) et l'avance
 - Migration v13: agenda, notifications persistantes et génération idempotente des échéances contrats/factures/parc.
 - Interfaces WPF françaises et IPC authentifié ajoutés pour chaque module. Les aperçus contractuels/financiers s'impriment via Windows PrintDialog; l'export PDF passe par Microsoft Print to PDF.
 - Limites : pas encore de toast Windows natif ni de scheduler de fond; agenda date-range (pas grille mensuelle); validation physique Windows/Android requise; documents imprimés à faire vérifier pour conformité juridique/fiscale.
+
+
+## 2026-12-06 — CI confirmation des quatre modules métier
+
+Le workflow GitHub Actions sur `1e4d4d0198d280b8d6f289150fa8156f9e915e81` est entièrement vert : build réussi, **83/83 tests**, Phase 1 verification réussie et contrôle des littéraux français dans les sources réussi. La validation runtime WPF/Windows et Android reste distincte.
