@@ -26,3 +26,10 @@ La marque de fin des nouveaux flux est désormais authentifiée par AES-GCM, ave
 ### Intégrité des données — concurrence
 
 Le cycle de vie des blobs et des attachements est sérialisé afin d’empêcher une collecte concurrente de supprimer un fichier qui vient d’être référencé.
+
+
+### Desktop et IPC
+
+- Dashboard WPF français relié aux données réelles du serveur.
+- Liste, création et suppression confirmée des documents via IPC.
+- Endpoints `document.create`, `document.update` et `document.delete` ajoutés au serveur.

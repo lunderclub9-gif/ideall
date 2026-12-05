@@ -150,6 +150,24 @@ public sealed class IpcServer(
                 "status" => JsonSerializer.SerializeToNode(state.ToDto(), IpcFraming.JsonOptions),
                 "document.list" => JsonSerializer.SerializeToNode(
                     documents!.List().Select(DocumentService.ToDto).ToList(), IpcFraming.JsonOptions),
+                "document.create" => JsonSerializer.SerializeToNode(
+                    DocumentService.ToDto(documents!.Create(
+                        ArgString(request, "id") ?? Guid.NewGuid().ToString("N"),
+                        RequireArg(request, "title"),
+                        ArgString(request, "folder"),
+                        ArgString(request, "docType"),
+                        "local").ServerDocument), IpcFraming.JsonOptions),
+                "document.update" => JsonSerializer.SerializeToNode(
+                    DocumentService.ToDto(documents!.Update(
+                        RequireArg(request, "id"),
+                        ArgString(request, "title"),
+                        ArgString(request, "folder"),
+                        ArgString(request, "docType"),
+                        ArgInt(request, "baseRev"),
+                        "local").ServerDocument), IpcFraming.JsonOptions),
+                "document.delete" => JsonSerializer.SerializeToNode(
+                    DocumentService.ToDto(documents!.Delete(
+                        RequireArg(request, "id"), ArgInt(request, "baseRev"), "local").ServerDocument), IpcFraming.JsonOptions),
                 "document.count" => JsonSerializer.SerializeToNode(new { count = documents!.Count() }, IpcFraming.JsonOptions),
                 "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents!.CountConflicts() }, IpcFraming.JsonOptions),
                 "backup.create" => JsonSerializer.SerializeToNode(await backupCommand("create"), IpcFraming.JsonOptions),
@@ -280,6 +298,14 @@ public sealed class IpcServer(
 
     private static string? ArgString(IpcEnvelope request, string name) =>
         request.Args?[name]?.GetValue<string>();
+
+    private static string RequireArg(IpcEnvelope request, string name) =>
+        ArgString(request, name) is { Length: > 0 } value
+            ? value
+            : throw new ArgumentException($"Argument requis : {name}");
+
+    private static int ArgInt(IpcEnvelope request, string name) =>
+        request.Args?[name]?.GetValue<int>() ?? throw new ArgumentException($"Argument requis : {name}");
 
     private static IpcReply Ok(IpcEnvelope request, object result) => new()
     {

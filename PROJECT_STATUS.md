@@ -41,3 +41,8 @@ Windows 11 validation, MSI/SCM/ACL/DPAPI tests, full WPF modules, Android device
 - Format de flux AES-GCM `IDL2` avec marque de fin explicite ; lecture `IDL1` conservée pour compatibilité.
 - Troncature, corruption, migration plaintext, orphelins et écritures concurrentes couverts par les tests.
 - Vérification actuelle : 57 tests réussis sous Linux/.NET 10.
+
+
+## 2026-12-05 — Dashboard et documents WPF
+
+Le desktop n’est plus limité à l’état du serveur : un dashboard français liste les documents et réalise la création/suppression via IPC sécurisé. Les endpoints serveur correspondants sont implémentés. Build et 58 tests passent sous Linux ; la validation visuelle/runtime reste Windows-only.

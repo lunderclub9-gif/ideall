@@ -73,3 +73,8 @@ Dependency direction is one-way: `Server → {Sync, Backup} → Data → Contrac
 ## Audit 2026-12-05 — frontière des pièces jointes
 
 Les blobs sont stockés sous forme de fichiers content-addressed dont le nom est le SHA-256 du plaintext, mais dont le contenu est un flux AES-256-GCM `IDL1` chiffré avec la DEK. `BlobStore` reçoit explicitement la clé et ne doit jamais être construit sans elle. La couche WPF actuelle reste un shell d’état/sauvegarde ; les modules documentaires doivent être ajoutés au-dessus de l’IPC existant sans donner à l’UI un accès direct à la base.
+
+
+## Desktop WPF — premier module fonctionnel
+
+`Ideal.Desktop` utilise exclusivement `Ideal.IpcClient` pour le dashboard et les opérations documentaires. Les méthodes IPC `document.list`, `document.create`, `document.update` et `document.delete` délèguent au `DocumentService` côté serveur ; le desktop ne référence toujours pas `Ideal.Data`.

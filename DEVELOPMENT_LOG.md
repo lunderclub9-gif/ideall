@@ -68,3 +68,10 @@ Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
 La course identifiée dans `CollectOrphans()` a été corrigée au niveau du cycle complet. Un verrou partagé par toutes les instances de `BlobStore` protège la création, l’insertion d’attachement, la suppression, la découverte des orphelins et la suppression physique. Cette décision respecte l’architecture serveur single-writer ; la vérification SQL `NOT EXISTS` reste conservée comme défense supplémentaire.
 
 Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
+
+
+## 2026-12-05 — Premier module WPF fonctionnel
+
+Le shell desktop a été remplacé par un dashboard français branché à l’IPC réel. Il affiche les compteurs de documents/appareils, la synchronisation et la sauvegarde, liste les documents, permet de créer un document avec titre/dossier et de supprimer le document sélectionné avec confirmation. Le serveur expose désormais `document.create`, `document.update` et `document.delete` en plus de `document.list`, sans accès direct de l’UI à SQLite.
+
+Validation : `dotnet build Ideal.slnx` PASS, `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj` PASS avec 58/58 tests. Le runtime WPF, l’accessibilité et l’impression restent à valider sur Windows 11 réel.

@@ -1,5 +1,5 @@
+using System.Text.Json.Nodes;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Ideal.Contracts;
@@ -7,14 +7,9 @@ using Ideal.Ipc;
 
 namespace Ideal.Desktop;
 
-/// <summary>
-/// Phase 0 shell. Deliberately thin: it renders server state obtained over IPC and never
-/// touches the database (spec v2 §2.3). All labels are French; the .resx extraction is
-/// Phase 1 work and is recorded as such in docs/PHASE0_RESULTS.md.
-/// </summary>
 public partial class MainWindow : Window
 {
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2) };
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(5) };
     private bool _refreshing;
 
     public MainWindow()
@@ -23,101 +18,103 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await RefreshAsync();
         _timer.Tick += async (_, _) => await RefreshAsync();
         _timer.Start();
+        Closed += (_, _) => _timer.Stop();
     }
 
     private async Task RefreshAsync()
     {
         if (_refreshing) return;
         _refreshing = true;
-
         try
         {
             using var client = new IpcClient();
-            await client.ConnectAsync(1200);
+            await client.ConnectAsync(1500);
             var status = await client.StatusAsync();
             if (status is null)
             {
-                ShowOffline(Strings.Serveur_arr_t_43, Strings.Aucune_r_ponse_du_service_IDEAL_44);
+                ShowOffline("Serveur indisponible", "Le service IDEAL ne répond pas.");
                 return;
             }
 
             ServerStateText.Text = "Serveur actif";
             ServerStateText.Foreground = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
-            ServerDetailText.Text = $"Version {status.Version} · protocole {status.ProtocolVersion} · port {status.HttpsPort} · serveur {status.ServerId}";
-
-            StatusPanel.Children.Clear();
-            AddRow("Documents", status.DocumentCount.ToString());
-            AddRow("Appareils connectes", status.DeviceCount.ToString());
-            AddRow("Demarre depuis", FormatUptime(status.UptimeSeconds));
-            AddRow("Derniere synchronisation", FormatTimestamp(status.LastSyncAtUtc));
-            AddRow("Synchronisation en attente", $"{status.PendingSyncOperations} operation(s)");
-            AddRow("Etat de la base de donnees", status.DatabaseState);
-            AddRow("Derniere sauvegarde", status.LastBackupAtUtc == 0
-                ? "aucune"
-                : $"{FormatTimestamp(status.LastBackupAtUtc)} — {status.LastBackupState}");
-            AddRow("Acces a distance", status.RemoteAccessConfigured ? "configure" : "non configure");
-            AddRow("Dossier de donnees", status.DataDirectory);
+            DocumentCountText.Text = status.DocumentCount.ToString();
+            DeviceCountText.Text = status.DeviceCount.ToString();
+            SyncText.Text = FormatTimestamp(status.LastSyncAtUtc);
+            BackupText.Text = status.LastBackupAtUtc <= 0 ? "Aucune" : FormatTimestamp(status.LastBackupAtUtc);
+            var documents = await client.CallAsync<List<DocumentDto>>("document.list") ?? new List<DocumentDto>();
+            DocumentsList.ItemsSource = documents;
+            FeedbackText.Text = $"Dernière actualisation : {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
         {
-            ShowOffline(Strings.Serveur_arr_t_43, ex.Message);
+            ShowOffline("Serveur indisponible", ex.Message);
         }
-        finally
-        {
-            _refreshing = false;
-        }
+        finally { _refreshing = false; }
     }
 
     private void ShowOffline(string title, string detail)
     {
         ServerStateText.Text = title;
         ServerStateText.Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
-        ServerDetailText.Text = detail;
-
-        StatusPanel.Children.Clear();
-        AddRow("Conseil", "Le service IDEAL demarre automatiquement avec Windows.");
+        DocumentCountText.Text = "—";
+        DeviceCountText.Text = "—";
+        SyncText.Text = "—";
+        BackupText.Text = "—";
+        FeedbackText.Text = detail;
+        DocumentsList.ItemsSource = null;
     }
 
-    private void AddRow(string label, string value)
+    private async void OnCreateDocumentClick(object sender, RoutedEventArgs e)
     {
-        var row = new Grid { Margin = new Thickness(0, 0, 0, 10) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(240) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var l = new TextBlock
+        var title = TitleInput.Text.Trim();
+        if (title.Length == 0)
         {
-            Text = label,
-            Foreground = (Brush)FindResource("MutedBrush"),
-            FontSize = 13,
-            VerticalAlignment = VerticalAlignment.Top
-        };
-        var v = new TextBlock
+            FeedbackText.Text = "Le titre du document est obligatoire.";
+            TitleInput.Focus();
+            return;
+        }
+
+        try
         {
-            Text = value,
-            Foreground = (Brush)FindResource("TextBrush"),
-            FontSize = 13,
-            TextWrapping = TextWrapping.Wrap
-        };
-
-        Grid.SetColumn(l, 0);
-        Grid.SetColumn(v, 1);
-        row.Children.Add(l);
-        row.Children.Add(v);
-        StatusPanel.Children.Add(row);
+            using var client = new IpcClient();
+            await client.ConnectAsync(1500);
+            await client.CallAsync<DocumentDto>("document.create", new JsonObject
+            {
+                ["title"] = title,
+                ["folder"] = string.IsNullOrWhiteSpace(FolderInput.Text) ? null : FolderInput.Text.Trim()
+            });
+            TitleInput.Clear();
+            FolderInput.Clear();
+            FeedbackText.Text = "Document créé avec succès.";
+            await RefreshAsync();
+        }
+        catch (Exception ex) { FeedbackText.Text = "Création impossible : " + ex.Message; }
     }
 
-    private static string FormatUptime(long seconds)
+    private async void OnDeleteDocumentClick(object sender, RoutedEventArgs e)
     {
-        var t = TimeSpan.FromSeconds(seconds);
-        return t.TotalHours >= 1
-            ? $"{(int)t.TotalHours} h {t.Minutes} min"
-            : $"{t.Minutes} min {t.Seconds} s";
-    }
+        if (DocumentsList.SelectedItem is not DocumentDto document)
+        {
+            FeedbackText.Text = "Sélectionnez un document à supprimer.";
+            return;
+        }
+        if (MessageBox.Show($"Supprimer « {document.Title} » ?", "Confirmation", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
 
-    private static string FormatTimestamp(long unixMs)
-    {
-        if (unixMs <= 0) return "jamais";
-        return DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToLocalTime().ToString("dd/MM/yyyy HH:mm");
+        try
+        {
+            using var client = new IpcClient();
+            await client.ConnectAsync(1500);
+            await client.CallAsync<DocumentDto>("document.delete", new JsonObject
+            {
+                ["id"] = document.Id,
+                ["baseRev"] = document.Rev
+            });
+            FeedbackText.Text = "Document supprimé.";
+            await RefreshAsync();
+        }
+        catch (Exception ex) { FeedbackText.Text = "Suppression impossible : " + ex.Message; }
     }
 
     private async void OnRefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync();
@@ -130,15 +127,15 @@ public partial class MainWindow : Window
             using var client = new IpcClient();
             await client.ConnectAsync(1500);
             var result = await client.CallAsync<BackupResultDto>("backup.create");
-            FeedbackText.Text = result is null
-                ? "Sauvegarde terminee."
-                : $"Sauvegarde {(result.Verified ? Strings.v_rifi_e_45 : Strings.non_v_rifi_e_26)} — {result.DocumentCount} document(s), {result.SizeBytes / 1024} Ko";
+            FeedbackText.Text = result is null || !result.Verified
+                ? "La sauvegarde n’a pas pu être vérifiée."
+                : $"Sauvegarde vérifiée — {result.DocumentCount} document(s), {result.SizeBytes / 1024} Ko.";
+            await RefreshAsync();
         }
-        catch (Exception ex)
-        {
-            FeedbackText.Text = "Echec de la sauvegarde : " + ex.Message;
-        }
-
-        await RefreshAsync();
+        catch (Exception ex) { FeedbackText.Text = "Échec de la sauvegarde : " + ex.Message; }
     }
+
+    private static string FormatTimestamp(long unixMs) => unixMs <= 0
+        ? "Jamais"
+        : DateTimeOffset.FromUnixTimeMilliseconds(unixMs).ToLocalTime().ToString("dd/MM HH:mm");
 }
