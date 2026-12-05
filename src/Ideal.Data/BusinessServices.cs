@@ -4,6 +4,8 @@ namespace Ideal.Data;
 
 public sealed record ClientRecord(string Id, string Name, string? Email, string? Phone, string? Address, string? Notes, long CreatedAtUtc, long UpdatedAtUtc, long? DeletedAtUtc);
 public sealed record SupplierRecord(string Id, string Name, string? Email, string? Phone, string? Address, string? Notes, long CreatedAtUtc, long UpdatedAtUtc, long? DeletedAtUtc);
+public sealed record InvoiceRecord(string Id,string? Number,string? ClientId,string? SupplierId,string Status,double Amount,string? Currency,long? IssuedAtUtc,long? DueAtUtc,long? PaidAtUtc,string? Notes,long CreatedAtUtc,long UpdatedAtUtc,long? DeletedAtUtc);
+public sealed record VehicleRecord(string Id,string? ClientId,string Plate,string? Make,string? Model,int? Year,long? InsuranceExpiryUtc,long? InspectionExpiryUtc,string? Notes,long CreatedAtUtc,long UpdatedAtUtc,long? DeletedAtUtc);
 public sealed record ContractRecord(string Id,string? ContractNumber,string? ClientId,string? ProjectId,string? SiteId,string Title,string Status,double? Amount,string? Currency,long? StartDateUtc,long? EndDateUtc,string? Notes,long CreatedAtUtc,long UpdatedAtUtc,long? DeletedAtUtc);
 
 public sealed class ContractService(DatabaseFactory factory)
