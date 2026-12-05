@@ -343,3 +343,10 @@ public sealed class TaskHistoryDto
     public string Action { get; set; } = ""; public string DetailsJson { get; set; } = "";
     public long CreatedAtUtc { get; set; }
 }
+
+public sealed class ReminderHistoryDto
+{
+    public string Id { get; set; } = ""; public string RuleId { get; set; } = "";
+    public string? OccurrenceId { get; set; } public string Action { get; set; } = "";
+    public string DetailsJson { get; set; } = ""; public long CreatedAtUtc { get; set; }
+}
