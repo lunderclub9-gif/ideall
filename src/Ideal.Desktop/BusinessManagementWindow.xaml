@@ -133,6 +133,47 @@
                     </ScrollViewer>
                 </Grid>
             </TabItem>
+            <TabItem Header="Devis &amp; Factures">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="FinanceSearch" Padding="7" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="FinanceTypeFilter" Width="125" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous" Tag=""/><ComboBoxItem Content="Factures" Tag="invoice"/><ComboBoxItem Content="Devis" Tag="quotation"/></ComboBox>
+                                <ComboBox x:Name="FinanceStatusFilter" Width="125" SelectedIndex="0" Padding="5" Margin="6,0,0,0"><ComboBoxItem Content="Tous statuts" Tag=""/><ComboBoxItem Content="Brouillon" Tag="draft"/><ComboBoxItem Content="Émise" Tag="issued"/><ComboBoxItem Content="Partielle" Tag="partial"/><ComboBoxItem Content="Payée" Tag="paid"/></ComboBox>
+                                <Button Content="Filtrer" Click="OnSearchFinance" Margin="6,0,0,0" Padding="10,5"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <DataGrid x:Name="FinanceGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnFinanceSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="N°" Binding="{Binding InvoiceNumber}" Width="125"/><DataGridTextColumn Header="Type" Binding="{Binding InvoiceType}" Width="80"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="80"/><DataGridTextColumn Header="TTC" Binding="{Binding TtcAmount}" Width="90"/><DataGridTextColumn Header="Solde" Binding="{Binding OutstandingAmount}" Width="90"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Gestion financière" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Type"/><ComboBox x:Name="FinanceType" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Facture" Tag="invoice"/><ComboBoxItem Content="Devis" Tag="quotation"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Numéro automatique"/><TextBox x:Name="FinanceNumber" IsReadOnly="True" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="ID Client *"/><TextBox x:Name="FinanceClient" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Contrat"/><TextBox x:Name="FinanceContract" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Projet"/><TextBox x:Name="FinanceProject" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Total HT"/><TextBox x:Name="FinanceHt" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="TVA (%)"/><TextBox x:Name="FinanceTvaRate" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Devise"/><TextBox x:Name="FinanceCurrency" Text="DZD" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Date émission (AAAA-MM-JJ)"/><TextBox x:Name="FinanceIssued" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Date échéance (AAAA-MM-JJ)"/><TextBox x:Name="FinanceDue" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Notes"/><TextBox x:Name="FinanceNotes" Padding="7" Height="55" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewFinance" Padding="11,7"/><Button Content="Enregistrer" Click="OnSaveFinance" Padding="11,7" Margin="5,0,0,0"/><Button Content="Émettre" Click="OnIssueFinance" Padding="11,7" Margin="5,0,0,0"/><Button Content="Aperçu / PDF / Imprimer" Click="OnPreviewFinance" Padding="11,7" Margin="5,0,0,0"/><Button Content="Archiver" Click="OnArchiveFinance" Padding="11,7" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Lignes du devis / facture" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="FinanceLineDescription" Grid.Column="0" Padding="6" ToolTip="Description"/><TextBox x:Name="FinanceLineQuantity" Grid.Column="1" Padding="6" Margin="4,0" Text="1" ToolTip="Quantité"/><TextBox x:Name="FinanceLinePrice" Grid.Column="2" Padding="6" ToolTip="Prix unitaire HT"/></Grid>
+                            <Button Content="Ajouter une ligne" Click="OnAddFinanceLine" Padding="10,6" Margin="0,5,0,5" HorizontalAlignment="Left"/>
+                            <DataGrid x:Name="FinanceLinesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" Height="95"><DataGrid.Columns><DataGridTextColumn Header="Désignation" Binding="{Binding Description}" Width="*"/><DataGridTextColumn Header="Qté" Binding="{Binding Quantity}" Width="55"/><DataGridTextColumn Header="PU HT" Binding="{Binding UnitPriceHt}" Width="80"/><DataGridTextColumn Header="Total HT" Binding="{Binding LineTotalHt}" Width="85"/></DataGrid.Columns></DataGrid>
+                            <TextBlock Text="Paiements partiels" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="FinancePaymentAmount" Grid.Column="0" Padding="6" ToolTip="Montant du paiement"/><TextBox x:Name="FinancePaymentMethod" Grid.Column="1" Padding="6" Margin="5,0,0,0" ToolTip="Mode de paiement"/></Grid>
+                            <Button Content="Enregistrer le paiement" Click="OnAddFinancePayment" Padding="10,6" Margin="0,5,0,5" HorizontalAlignment="Left"/>
+                            <DataGrid x:Name="FinancePaymentsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" Height="90"><DataGrid.Columns><DataGridTextColumn Header="Date UTC" Binding="{Binding PaidAtUtc}" Width="*"/><DataGridTextColumn Header="Montant" Binding="{Binding Amount}" Width="100"/><DataGridTextColumn Header="Mode" Binding="{Binding Method}" Width="100"/></DataGrid.Columns></DataGrid>
+                            <TextBlock Text="Paramètres fiscaux algériens" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="FinanceDefaultTva" Grid.Column="0" Padding="7"/><Button Grid.Column="1" Content="Enregistrer TVA" Click="OnSaveFinanceTax" Padding="10,6" Margin="6,0,0,0"/></Grid>
+                            <TextBlock Text="Taux standard initial : 19 %. Modifiez-le selon le régime fiscal applicable ; le taux est enregistré localement." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
         </TabControl>
         <TextBlock x:Name="BusinessFeedback" Grid.Row="2" Foreground="{StaticResource MutedBrush}" Margin="2,10,0,0" Text="Prêt."/>
     </Grid>

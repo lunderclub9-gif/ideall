@@ -29,6 +29,7 @@ public partial class BusinessManagementWindow : Window
     private string? _siteId;
     private string? _projectId;
     private string? _contractId;
+    private string? _financeId;
     private List<EmployeeDto> _employees = new();
     private readonly ObservableCollection<TeamMemberEditorRow> _teamRows = new();
 
@@ -55,6 +56,8 @@ public partial class BusinessManagementWindow : Window
             await LoadSitesAsync(client);
             await LoadProjectsAsync(client);
             await LoadContractsAsync(client);
+            await LoadFinanceAsync(client);
+            await LoadFinanceTaxAsync(client);
             BusinessFeedback.Text = "Donn\u00E9es actualis\u00E9es depuis la base locale.";
         }
         catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
@@ -81,6 +84,115 @@ public partial class BusinessManagementWindow : Window
     {
         ProjectGrid.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list",
             new JsonObject { ["search"] = ProjectSearch.Text.Trim(), ["status"] = SelectedTag(ProjectFilter, "") }) ?? new();
+    }
+
+    private async Task LoadFinanceAsync(IpcClient client)
+    {
+        FinanceGrid.ItemsSource=await client.CallAsync<List<FinancialInvoiceDto>>("finance.list",new JsonObject
+        {["search"]=FinanceSearch.Text.Trim(),["type"]=SelectedTag(FinanceTypeFilter,""),["status"]=SelectedTag(FinanceStatusFilter,"")})??new();
+    }
+    private async Task LoadFinanceTaxAsync(IpcClient client)
+    {
+        var setting=await client.CallAsync<JsonObject>("finance.tax.get");
+        FinanceDefaultTva.Text=setting?["rate"]?.ToString()??"19";
+    }
+    private async Task LoadFinanceDetailsAsync(IpcClient client,string id)
+    {
+        FinanceLinesGrid.ItemsSource=await client.CallAsync<List<InvoiceLineDto>>("finance.line.list",new JsonObject{["invoiceId"]=id})??new();
+        FinancePaymentsGrid.ItemsSource=await client.CallAsync<List<InvoicePaymentDto>>("finance.payment.list",new JsonObject{["invoiceId"]=id})??new();
+    }
+    private async void OnSearchFinance(object s,RoutedEventArgs e)
+    {try{using var c=await ConnectAsync();await LoadFinanceAsync(c);}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private void OnNewFinance(object s,RoutedEventArgs e)
+    {
+        _financeId=null;FinanceGrid.SelectedItem=null;
+        foreach(var box in new[]{FinanceNumber,FinanceClient,FinanceContract,FinanceProject,FinanceHt,FinanceIssued,FinanceDue,FinanceNotes,FinancePaymentAmount,FinancePaymentMethod,FinanceLineDescription,FinanceLinePrice})box.Clear();
+        FinanceLineQuantity.Text="1";FinanceCurrency.Text="DZD";FinanceType.SelectedIndex=0;FinanceLinesGrid.ItemsSource=null;FinancePaymentsGrid.ItemsSource=null;
+        BusinessFeedback.Text="Nouveau document financier.";
+    }
+    private async void OnFinanceSelected(object s,SelectionChangedEventArgs e)
+    {
+        if(FinanceGrid.SelectedItem is not FinancialInvoiceDto item)return;
+        _financeId=item.Id;FinanceNumber.Text=item.InvoiceNumber??"";FinanceClient.Text=item.ClientId??"";FinanceContract.Text=item.ContractId??"";
+        FinanceProject.Text=item.ProjectId??"";FinanceHt.Text=item.HtAmount.ToString(CultureInfo.InvariantCulture);FinanceTvaRate.Text=item.TvaRate.ToString(CultureInfo.InvariantCulture);
+        FinanceCurrency.Text=item.Currency;FinanceIssued.Text=FormatDate(item.IssuedAtUtc);FinanceDue.Text=FormatDate(item.DueAtUtc);FinanceNotes.Text=item.Notes??"";
+        SelectTag(FinanceType,item.InvoiceType);
+        try{using var c=await ConnectAsync();await LoadFinanceDetailsAsync(c,item.Id);}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private JsonObject BuildFinanceArgs()
+    {
+        if(!decimal.TryParse(FinanceHt.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var ht)||ht<0)throw new ArgumentException("Montant HT invalide.");
+        if(!decimal.TryParse(FinanceTvaRate.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)||rate<0||rate>100)throw new ArgumentException("Taux TVA invalide (0 à 100).");
+        if(!TryDate(FinanceIssued.Text,out var issued)||!TryDate(FinanceDue.Text,out var due))throw new ArgumentException("Dates invalides. Format AAAA-MM-JJ.");
+        if(issued.HasValue&&due.HasValue&&due.Value<issued.Value)throw new ArgumentException("L'échéance précède la date d'émission.");
+        return new JsonObject{["type"]=SelectedTag(FinanceType,"invoice"),["clientId"]=FinanceClient.Text.Trim(),["contractId"]=NullIfEmpty(FinanceContract.Text),["projectId"]=NullIfEmpty(FinanceProject.Text),
+            ["htAmount"]=JsonValue.Create(ht),["tvaRate"]=JsonValue.Create(rate),["currency"]=NullIfEmpty(FinanceCurrency.Text)??"DZD",
+            ["issuedAtUtc"]=issued.HasValue?JsonValue.Create(issued.Value):null,["dueAtUtc"]=due.HasValue?JsonValue.Create(due.Value):null,["notes"]=NullIfEmpty(FinanceNotes.Text)};
+    }
+    private async void OnSaveFinance(object s,RoutedEventArgs e)
+    {
+        try
+        {
+            var args=BuildFinanceArgs();using var c=await ConnectAsync();
+            if(_financeId is null){var created=await c.CallAsync<FinancialInvoiceDto>("finance.create",args);_financeId=created?.Id;FinanceNumber.Text=created?.InvoiceNumber??"";}
+            else{args["id"]=_financeId;await c.CallAsync<FinancialInvoiceDto>("finance.update",args);}
+            await LoadFinanceAsync(c);if(_financeId is not null)await LoadFinanceDetailsAsync(c,_financeId);
+            BusinessFeedback.Text="Document financier enregistré.";
+        }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
+    }
+    private async void OnIssueFinance(object s,RoutedEventArgs e)
+    {
+        if(_financeId is null){BusinessFeedback.Text="Enregistrez d'abord le document.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("finance.issue",new JsonObject{["id"]=_financeId});await LoadFinanceAsync(c);BusinessFeedback.Text="Document émis."; }
+        catch(Exception ex){BusinessFeedback.Text="Émission impossible : "+ex.Message;}
+    }
+    private async void OnAddFinanceLine(object s,RoutedEventArgs e)
+    {
+        if(_financeId is null){BusinessFeedback.Text="Enregistrez d'abord le devis ou la facture.";return;}
+        if(!decimal.TryParse(FinanceLineQuantity.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var qty)||!decimal.TryParse(FinanceLinePrice.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var price)){BusinessFeedback.Text="Quantité ou prix invalide.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<InvoiceLineDto>("finance.line.add",new JsonObject{["invoiceId"]=_financeId,["description"]=FinanceLineDescription.Text.Trim(),["quantity"]=qty,["unitPriceHt"]=price});
+            await LoadFinanceDetailsAsync(c,_financeId);var fresh=await c.CallAsync<List<FinancialInvoiceDto>>("finance.list",new JsonObject{["search"]=FinanceNumber.Text});
+            var item=fresh?.FirstOrDefault(x=>x.Id==_financeId);if(item is not null)FinanceHt.Text=item.HtAmount.ToString(CultureInfo.InvariantCulture);
+            BusinessFeedback.Text="Ligne ajoutée et totaux recalculés.";
+        }catch(Exception ex){BusinessFeedback.Text="Ajout de ligne impossible : "+ex.Message;}
+    }
+    private async void OnAddFinancePayment(object s,RoutedEventArgs e)
+    {
+        if(_financeId is null){BusinessFeedback.Text="Sélectionnez une facture.";return;}
+        if(!decimal.TryParse(FinancePaymentAmount.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var amount)||amount<=0){BusinessFeedback.Text="Montant du paiement invalide.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<InvoicePaymentDto>("finance.payment.add",new JsonObject{["invoiceId"]=_financeId,["amount"]=amount,["paidAtUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),["method"]=NullIfEmpty(FinancePaymentMethod.Text)});
+            await LoadFinanceAsync(c);await LoadFinanceDetailsAsync(c,_financeId);FinancePaymentAmount.Clear();BusinessFeedback.Text="Paiement enregistré.";
+        }catch(Exception ex){BusinessFeedback.Text="Paiement refusé : "+ex.Message;}
+    }
+    private async void OnSaveFinanceTax(object s,RoutedEventArgs e)
+    {
+        if(!decimal.TryParse(FinanceDefaultTva.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var rate)){BusinessFeedback.Text="Taux TVA invalide.";return;}
+        try{using var c=await ConnectAsync();var result=await c.CallAsync<JsonObject>("finance.tax.set",new JsonObject{["rate"]=rate});FinanceTvaRate.Text=result?["rate"]?.ToString()??FinanceDefaultTva.Text;BusinessFeedback.Text="Taux TVA local enregistré.";}
+        catch(Exception ex){BusinessFeedback.Text="Paramètre fiscal non enregistré : "+ex.Message;}
+    }
+    private async void OnArchiveFinance(object s,RoutedEventArgs e)
+    {
+        if(_financeId is null){BusinessFeedback.Text="Sélectionnez un document.";return;}
+        if(MessageBox.Show("Archiver ce document financier ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("finance.archive",new JsonObject{["id"]=_financeId});OnNewFinance(s,e);await LoadFinanceAsync(c);BusinessFeedback.Text="Document archivé.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnPreviewFinance(object s,RoutedEventArgs e)
+    {
+        if(FinanceGrid.SelectedItem is not FinancialInvoiceDto item){BusinessFeedback.Text="Sélectionnez ou enregistrez un document financier.";return;}
+        var doc=new FlowDocument{PagePadding=new Thickness(55),FontFamily=new FontFamily("Arial"),FontSize=12};
+        doc.Blocks.Add(new Paragraph(new Run(item.InvoiceType=="quotation"?"DEVIS":"FACTURE")){FontSize=24,FontWeight=FontWeights.Bold,TextAlignment=TextAlignment.Center,Margin=new Thickness(0,0,0,24)});
+        void Add(string label,string value)=>doc.Blocks.Add(new Paragraph(new Run(label+" : "+value)){Margin=new Thickness(0,3,0,3)});
+        Add("Numéro",item.InvoiceNumber??"");Add("Client (ID)",item.ClientId??"");Add("Contrat / Projet",(item.ContractId??"—")+" / "+(item.ProjectId??"—"));
+        Add("Date d'émission",FormatDate(item.IssuedAtUtc));Add("Échéance",FormatDate(item.DueAtUtc));Add("Total HT",item.HtAmount.ToString("N2",CultureInfo.GetCultureInfo("fr-FR"))+" "+item.Currency);
+        Add("TVA ("+item.TvaRate.ToString(CultureInfo.InvariantCulture)+" %)",item.TvaAmount.ToString("N2",CultureInfo.GetCultureInfo("fr-FR"))+" "+item.Currency);
+        Add("TOTAL TTC",item.TtcAmount.ToString("N2",CultureInfo.GetCultureInfo("fr-FR"))+" "+item.Currency);Add("Déjà payé",item.PaidAmount.ToString("N2",CultureInfo.GetCultureInfo("fr-FR"))+" "+item.Currency);
+        Add("Solde restant",item.OutstandingAmount.ToString("N2",CultureInfo.GetCultureInfo("fr-FR"))+" "+item.Currency);
+        doc.Blocks.Add(new Paragraph(new Run("Notes : "+(item.Notes??"—"))){Margin=new Thickness(0,18,0,4)});
+        var viewer=new FlowDocumentScrollViewer{Document=doc,IsToolBarVisible=true};
+        new Window{Title="Aperçu — "+item.InvoiceNumber,Width=850,Height=900,Owner=this,Content=viewer,Background=Brushes.White}.ShowDialog();
+        if(MessageBox.Show("Choisissez « Microsoft Print to PDF » pour exporter un PDF, ou une imprimante pour imprimer.","PDF / Impression",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+        {var dialog=new PrintDialog();if(dialog.ShowDialog()==true)dialog.PrintDocument(((IDocumentPaginatorSource)doc).DocumentPaginator,item.InvoiceNumber??"Document financier");}
     }
 
     private async Task LoadContractsAsync(IpcClient client)
