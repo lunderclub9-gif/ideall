@@ -57,6 +57,7 @@ fun IdealScreen(app: IdealApp) {
     val db = app.database
     val documents by db.documentDao().observeAll().collectAsState(initial = emptyList())
     val pending by db.syncOpDao().observePendingCount().collectAsState(initial = 0)
+    val conflicts by db.syncOpDao().observeConflictCount().collectAsState(initial = 0)
     val scope = rememberCoroutineScope()
     val pairingStore = remember { PairingStore(app) }
     var credentials by remember { mutableStateOf(pairingStore.load()) }
@@ -81,7 +82,7 @@ fun IdealScreen(app: IdealApp) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text(if (credentials == null) "Appareil non appairé" else "Connecté : " + credentials!!.serverHost)
-                    Text("Documents locaux : " + documents.size + " • Opérations en attente : " + pending)
+                    Text("Documents locaux : " + documents.size + " • En attente : " + pending + " • Conflits : " + conflicts)
                     Text(feedback, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { showPair = true }) { Text(if (credentials == null) "Appairer" else "Changer de serveur") }

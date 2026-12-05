@@ -153,18 +153,22 @@ class SyncClient(
                 if (!resp.isSuccessful) throw IllegalStateException("Sync pull failed (" + resp.code + ").")
                 val parsed = json.decodeFromString(PullResultDto.serializer(), raw)
                 for (change in parsed.changes) {
-                    if (change.entityType == "document" && change.document != null) {
-                        val d = change.document
-                        documentDao.upsert(DocumentEntity(
-                            id = d.id,
-                            title = d.title,
-                            folder = d.folder,
-                            docType = d.docType,
-                            rev = d.rev.toLong(),
-                            seq = change.seq,
-                            deletedAt = d.deletedAtUtc,
-                            updatedAt = d.updatedAtUtc
-                        ))
+                    if (change.entityType == "document" && !syncOpDao.hasLocalUnresolvedOperation(change.entityId)) {
+                        if (change.op == "delete") {
+                            documentDao.delete(change.entityId)
+                        } else if (change.document != null) {
+                            val d = change.document
+                            documentDao.upsert(DocumentEntity(
+                                id = d.id,
+                                title = d.title,
+                                folder = d.folder,
+                                docType = d.docType,
+                                rev = d.rev.toLong(),
+                                seq = change.seq,
+                                deletedAt = d.deletedAtUtc,
+                                updatedAt = d.updatedAtUtc
+                            ))
+                        }
                     }
                 }
                 keepGoing = parsed.hasMore && parsed.nextSeq > cursor

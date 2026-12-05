@@ -23,4 +23,10 @@ interface SyncOpDao {
 
     @Query("SELECT COUNT(*) FROM sync_op WHERE status = 'pending'")
     fun observePendingCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM sync_op WHERE status = 'conflict'")
+    fun observeConflictCount(): Flow<Int>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_op WHERE entityId = :entityId AND status IN ('pending','conflict'))")
+    suspend fun hasLocalUnresolvedOperation(entityId: String): Boolean
 }
