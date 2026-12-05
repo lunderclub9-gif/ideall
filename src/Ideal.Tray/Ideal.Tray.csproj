@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Ideal.Tray</AssemblyName>
+    <RootNamespace>Ideal.Tray</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ideal.Contracts/Ideal.Contracts.csproj" />
+    <ProjectReference Include="../Ideal.IpcClient/Ideal.IpcClient.csproj" />
+  </ItemGroup>
+</Project>

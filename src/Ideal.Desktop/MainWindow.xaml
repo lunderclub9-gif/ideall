@@ -1,0 +1,45 @@
+<Window x:Class="Ideal.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IDEAL" Height="620" Width="880"
+        Background="{StaticResource SurfaceBrush}"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="IDEAL" FontSize="30" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+            <TextBlock Text="Poste central — état du serveur"
+                       FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="10"
+                Padding="18" Margin="0,20,0,0">
+            <StackPanel>
+                <TextBlock x:Name="ServerStateText" Text="Connexion au serveur…"
+                           FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" />
+                <TextBlock x:Name="ServerDetailText" Text=""
+                           FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="2" Background="{StaticResource CardBrush}" CornerRadius="10"
+                Padding="18" Margin="0,16,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="StatusPanel" />
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,16,0,0">
+            <Button Content="Actualiser" Click="OnRefreshClick" Padding="18,9" Margin="0,0,10,0" />
+            <Button Content="Créer une sauvegarde" Click="OnBackupClick" Padding="18,9" Margin="0,0,10,0" />
+            <TextBlock x:Name="FeedbackText" Foreground="{StaticResource MutedBrush}"
+                       VerticalAlignment="Center" FontSize="12" />
+        </StackPanel>
+    </Grid>
+</Window>

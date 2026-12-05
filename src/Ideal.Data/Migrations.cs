@@ -1,0 +1,138 @@
+using Microsoft.Data.Sqlite;
+
+namespace Ideal.Data;
+
+/// <summary>
+/// Forward-only, numbered migrations recorded in schema_version (spec v2 §4.7).
+/// Phase 0 ships schema v1 only; the runner is the thing under test.
+/// </summary>
+public static class Migrations
+{
+    public const int CurrentVersion = 1;
+
+    private static readonly (int Version, string Description, string Sql)[] Steps =
+    {
+        (1, "phase0-core", """
+            CREATE TABLE IF NOT EXISTS document (
+                id                TEXT PRIMARY KEY,
+                title             TEXT NOT NULL,
+                folder            TEXT NULL,
+                doc_type          TEXT NULL,
+                rev               INTEGER NOT NULL DEFAULT 1,
+                seq               INTEGER NOT NULL DEFAULT 0,
+                updated_at        INTEGER NOT NULL,
+                deleted_at        INTEGER NULL,
+                created_by_device TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_document_seq ON document(seq);
+            CREATE INDEX IF NOT EXISTS ix_document_folder ON document(folder);
+
+            CREATE TABLE IF NOT EXISTS change_log (
+                seq         INTEGER PRIMARY KEY AUTOINCREMENT,
+                entity_type TEXT NOT NULL,
+                entity_id   TEXT NOT NULL,
+                op          TEXT NOT NULL,
+                rev         INTEGER NOT NULL,
+                device_id   TEXT NOT NULL,
+                payload     TEXT NOT NULL,
+                created_at  INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_change_entity ON change_log(entity_type, entity_id);
+
+            CREATE TABLE IF NOT EXISTS applied_op (
+                op_id      TEXT PRIMARY KEY,
+                device_id  TEXT NOT NULL,
+                applied_at INTEGER NOT NULL,
+                seq        INTEGER NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS conflict (
+                id             TEXT PRIMARY KEY,
+                entity_type    TEXT NOT NULL,
+                entity_id      TEXT NOT NULL,
+                base_rev       INTEGER NOT NULL,
+                local_payload  TEXT NULL,
+                remote_payload TEXT NULL,
+                device_id      TEXT NOT NULL,
+                created_at     INTEGER NOT NULL,
+                resolved_at    INTEGER NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS device (
+                id            TEXT PRIMARY KEY,
+                name          TEXT NOT NULL,
+                fingerprint   TEXT NOT NULL,
+                status        TEXT NOT NULL,
+                paired_at     INTEGER NOT NULL,
+                last_seen_at  INTEGER NULL,
+                last_sync_at  INTEGER NULL,
+                app_version   TEXT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS app_setting (
+                key        TEXT PRIMARY KEY,
+                value      TEXT NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            """)
+    };
+
+    public static int GetVersion(SqliteConnection connection)
+    {
+        using var exists = connection.CreateCommand();
+        exists.CommandText = "SELECT count(*) FROM sqlite_master WHERE type='table' AND name='schema_version';";
+        if (Convert.ToInt64(exists.ExecuteScalar()) == 0) return 0;
+
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT COALESCE(MAX(version), 0) FROM schema_version;";
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    /// <summary>Applies every pending migration inside a transaction. Returns versions applied.</summary>
+    public static IReadOnlyList<int> Migrate(SqliteConnection connection)
+    {
+        using (var bootstrap = connection.CreateCommand())
+        {
+            bootstrap.CommandText =
+                "CREATE TABLE IF NOT EXISTS schema_version (" +
+                "version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL, description TEXT NOT NULL);";
+            bootstrap.ExecuteNonQuery();
+        }
+
+        var current = GetVersion(connection);
+        var applied = new List<int>();
+
+        foreach (var (version, description, sql) in Steps.Where(s => s.Version > current).OrderBy(s => s.Version))
+        {
+            using var tx = connection.BeginTransaction();
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+
+            using (var record = connection.CreateCommand())
+            {
+                record.Transaction = tx;
+                record.CommandText =
+                    "INSERT INTO schema_version(version, applied_at, description) VALUES ($v, $t, $d);";
+                record.Parameters.AddWithValue("$v", version);
+                record.Parameters.AddWithValue("$t", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                record.Parameters.AddWithValue("$d", description);
+                record.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+            applied.Add(version);
+        }
+
+        return applied;
+    }
+
+    public static void Migrate(DatabaseFactory factory)
+    {
+        using var connection = factory.Open();
+        Migrate(connection);
+    }
+}

@@ -1,0 +1,42 @@
+# IDEAL — Development Log
+
+Newest entries first. One entry per session: what was done, files, tests, known bugs, next action.
+
+---
+
+## 2026-12-05 — Session 1: specification audit, then Phase 0 spike
+
+**Owner instructions:** perform an audit of the master specification (no code); then, after explicit authorization, execute only the Phase 0 risk spike.
+
+### Part A — Audit (no code)
+
+Produced a full technical audit (feasibility per requirement, 10 internal contradictions, 18 critical problems C1–C18, stack comparison, threat model, backup/DR plan, update strategy, missing-feature classification, 8-phase roadmap, testing plan, 13 owner decisions, effort realism) and a complete rewritten specification `docs/IDEAL_Master_Project_Specification_v2_EN.md` (v2.0, 1,026 lines, Parts 0–19).
+
+Key corrections delivered: single-writer desktop architecture; remote access as a capability matrix (no free commercial relay exists — verified); recoverable key hierarchy; incremental deduplicated backups with a storage model; two-stage Windows updater; normative sync protocol; performance budgets; effort estimate (≈31–39 developer-weeks).
+
+External facts verified: .NET 8/9 EOL 2026-11-10, .NET 10 LTS to 2028-11-14; SQLCipher Community Edition free for commercial closed-source with attribution; Android 14 denies `SCHEDULE_EXACT_ALARM` by default; Android 15 caps `dataSync` FGS at 6 h/24 h; Tailscale/ZeroTier free tiers are non-commercial only; Cloudflare Tunnel requires a paid domain.
+
+### Part B — Phase 0 spike (authorized)
+
+**Created** (10 projects): `Ideal.Contracts`, `Ideal.Data`, `Ideal.Security`, `Ideal.Sync`, `Ideal.Backup`, `Ideal.Server`, `Ideal.IpcClient`, `Ideal.Client`, `Ideal.Desktop` (WPF), `Ideal.Tray` (WinForms), plus `tests/Ideal.Tests` and `scripts/phase0-verify.sh`.
+
+**Implemented:** SQLCipher factory with hex-literal key and pragmas; migrations v1 (`document`, `change_log`, `applied_op`, `conflict`, `device`, `app_setting`); change-log `seq` + per-record `rev` with conflict insertion; Argon2id (m=64MiB, t=3, p=4) key wrapping with passphrase and recovery-code wraps; chunked AES-256-GCM (64 KB chunks, index-bound AAD); local PKI (P-384 CA, server cert, device certs, custom-root-trust validation, SHA-256 pinning); Ed25519 manifest/backup signing; pairing code with TTL, attempts and lockout; backup container (magic + manifest + signature + ciphertext) with streaming sign/verify; Kestrel mTLS host; named-pipe IPC with constant-time token check; daily backup scheduler with startup catch-up; `--migrate`/`--healthcheck`/`--provision` modes; Windows service hook (`UseWindowsService`, no-op off Windows); WPF status shell; tray supervisor; CLI harness with `sync-probe` and passphrase-only `restore`.
+
+**Tests:** 28/28 pass (`dotnet test tests/Ideal.Tests`).
+
+**End-to-end (`scripts/phase0-verify.sh`):** `SYNC_PROBE_PASS` (11/11), backup verified (3 documents, 69,967 bytes), restore into a separate data directory `ok:true` with 3 documents and a safety copy.
+
+**Memory (Release, 4 GB Linux host):** workstation GC 168 MB idle / 189 MB after sync; server GC 174 / 198 MB.
+
+**Bugs found and fixed this session:**
+
+1. `Microsoft.Data.Sqlite` bundle silently replaced the SQLCipher provider — database was plain SQLite (fixed by `Microsoft.Data.Sqlite.Core` + `bundle_e_sqlcipher`).
+2. AES-GCM header buffer 8 bytes for a 12-byte header — all encryption threw.
+3. Recovery-code alphabet (30 symbols) with a 5-bit mask plus negative modulo — every code generation threw.
+4. Provisioning wrapped a fresh random DEK instead of the server data key — backups unrestorable; only the end-to-end restore caught it.
+
+**Known bugs / debt:** see `PROJECT_STATUS.md` (data key file without DPAPI wrap, probe certificate instead of pairing, no blob transfer, no `.resx`, no conflict UI, no field merge).
+
+**Not verified:** everything Windows-specific, and the WPF/tray at runtime. Host is Linux.
+
+**Next action:** owner answers D-01, D-02, D-04, D-10 → Phase 1 (MSI + service registration, first-run key setup with DPAPI wrap, pairing with SAS, `.resx`, CI with end-to-end restore).

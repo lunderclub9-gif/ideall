@@ -1,0 +1,53 @@
+# IDEAL — Architecture (implemented state)
+
+Normative detail lives in `docs/IDEAL_Master_Project_Specification_v2_EN.md`. This file describes what the code actually does today.
+
+## Processes
+
+```
+IDEAL.Server  (Kestrel + IPC + scheduler)   — owns the database and blobs, only writer
+IDEAL.Desktop (WPF)                         — IPC client only, no database reference
+IDEAL.Tray    (WinForms)                    — health polling, user-session notifications
+IDEAL.Client  (CLI)                         — Phase 0 harness: status, backup, restore, sync-probe
+IDEAL.Updater                               — planned (Phase 7)
+```
+
+## Layers
+
+```
+Ideal.Contracts  protocol version, DTOs, 4-byte length-prefixed JSON framing (zero deps)
+Ideal.Data       SQLCipher factory, migrations, change log, rev/conflict rules, document queries
+Ideal.Security   Argon2id, AES-256-GCM streaming, key hierarchy, local PKI, Ed25519, pairing codes
+Ideal.Sync       sync authority + /v1 endpoints + device certificate authentication
+Ideal.Backup     backup container, verify, restore, retention
+Ideal.Server     host wiring, IPC dispatch, backup scheduler, service/CLI modes
+Ideal.IpcClient  pipe client (desktop, tray, CLI)
+```
+
+Dependency direction is one-way: `Server → {Sync, Backup} → Data → Contracts`; `Security → Contracts`. The desktop references only `Contracts` and `IpcClient`, which is what mechanically enforces the single-writer rule.
+
+## Data flow
+
+- **Local change (desktop):** desktop → IPC `document.create` → `DocumentService` writes the row, appends `change_log` with a new `seq`, sets the record's `seq`, commits.
+- **Remote change (Android):** `POST /v1/sync/push` (mTLS) → certificate validated against the local CA → device id taken from the certificate (never from the body) → per-op `opId` duplicate check → `baseRev` comparison → apply or record `conflict`.
+- **Pull:** `GET /v1/sync/changes?since=<seq>` returns ordered changes; the device persists `nextSeq` as its cursor.
+- **Backup:** snapshot (`VACUUM INTO`, falling back to checkpointed copy) → AES-256-GCM → Ed25519 over `SHA-256(manifest ‖ ciphertext)` → `.idealbackup`.
+- **Restore:** verify signature → decrypt with the passphrase-unwrapped DEK → prove the snapshot opens → count rows → keep a safety copy → replace → reopen and verify.
+
+## Security boundaries
+
+| Boundary | Control |
+|---|---|
+| LAN/WAN → data endpoints | mTLS, device certificate signed by the local CA, server cert pinned by SHA-256 |
+| `/v1/health` | anonymous by design, no data |
+| Local process → server | named-pipe token (constant-time), Windows ACL (Phase 1) |
+| Disk at rest | SQLCipher AES-256 + AES-256-GCM blobs; key never in a connection string or log |
+| Backup file | AES-256-GCM + Ed25519 signature + Argon2id-wrapped DEK |
+| Update artifacts | Ed25519-signed manifest with the public key compiled in (Phase 7) |
+
+## Deliberate Phase 0 shortcuts (do not ship)
+
+- DEK is a `0600` file, not a DPAPI wrap plus passphrase gate.
+- Device certificates come from `--provision`, not the pairing flow.
+- French strings are literals; no `.resx`.
+- No blob storage, no conflict UI, no field-level merge.

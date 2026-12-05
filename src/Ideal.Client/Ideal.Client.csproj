@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Ideal.Client</AssemblyName>
+    <RootNamespace>Ideal.Client</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ideal.Contracts/Ideal.Contracts.csproj" />
+    <ProjectReference Include="../Ideal.IpcClient/Ideal.IpcClient.csproj" />
+    <ProjectReference Include="../Ideal.Security/Ideal.Security.csproj" />
+    <ProjectReference Include="../Ideal.Data/Ideal.Data.csproj" />
+    <ProjectReference Include="../Ideal.Backup/Ideal.Backup.csproj" />
+  </ItemGroup>
+</Project>

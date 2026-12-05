@@ -1,0 +1,16 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.idea/
+*.log
+
+# Runtime data and keys — never committed
+data/
+artifacts/
+*.idealbackup
+*.pfx
+*.key
+*.token
+ideal.dev.env

@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ideal.Backup/Ideal.Backup.csproj" />
+    <Project Path="src/Ideal.Client/Ideal.Client.csproj" />
+    <Project Path="src/Ideal.Contracts/Ideal.Contracts.csproj" />
+    <Project Path="src/Ideal.Data/Ideal.Data.csproj" />
+    <Project Path="src/Ideal.Desktop/Ideal.Desktop.csproj" />
+    <Project Path="src/Ideal.IpcClient/Ideal.IpcClient.csproj" />
+    <Project Path="src/Ideal.Security/Ideal.Security.csproj" />
+    <Project Path="src/Ideal.Server/Ideal.Server.csproj" />
+    <Project Path="src/Ideal.Sync/Ideal.Sync.csproj" />
+    <Project Path="src/Ideal.Tray/Ideal.Tray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ideal.Tests/Ideal.Tests.csproj" />
+  </Folder>
+</Solution>

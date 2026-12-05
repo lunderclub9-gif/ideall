@@ -1,0 +1,27 @@
+# IDEAL — Roadmap
+
+Derived from the audit; Phase 0 is complete. Effort figures are developer-weeks for one experienced developer.
+
+| Phase | Content | Weeks | Gate |
+|---|---|---|---|
+| **0 — Risk spike** ✅ | Service process, IPC, SQLCipher, mTLS sync round-trip, backup/restore, memory | 2 | **Conditional GO** (see `docs/PHASE0_RESULTS.md`) |
+| **1 — Foundation** | MSI + service registration, first-run passphrase + recovery code, DPAPI wrap, pairing with SAS, `.resx` + French gate, CI with end-to-end restore, Windows verification of Phase 0 | 3 | Install on clean Win 11 → owner set up → service auto-starts → one device paired; uninstall/reinstall keeps data |
+| **2 — Document core** | Folders (depth ≤ 32), categories, document types, custom fields, attachments with content-addressed blobs, versions, trash, FTS5 with accent folding, dashboard skeleton | 5 | 5,000-document fixture; search < 200 ms; blob GC correct; flat memory while browsing |
+| **3 — Business modules** | Contracts, invoices (tracking), vehicles, clients, suppliers, archive, CSV/print export | 4 | Contract with PDF + expiry reminders; invoice due dates; vehicle insurance/inspection |
+| **4 — Reminders & calendar** | Rules + materialised occurrences, snooze, completion, history, month/week/day views, tray toasts, Android alarms with reboot rescheduling | 4 | Fires with the PC off (phone) and phone offline (PC); no duplicates after reboot; DST safe |
+| **5 — Android + sync hardening** | Compose app, outbox, resumable blob transfer, conflict inbox, device management | 5 | 3 clients converge; interrupted upload resumes; conflict resolved without loss; revoked device refused |
+| **6 — Backup & migration** | Snapshot + incremental blobs, external drive, 30-day retention, restore-verify, replacement PC | 3 | Full restore on a clean VM with matching counts and hashes; devices resume without re-pairing |
+| **7 — Updates** | Release manifest, Ed25519, two-stage updater, rollback, Android `PackageInstaller` flow | 2 | N → N+1 with data intact; tampered artifact rejected; failed migration rolls back |
+| **8 — Hardening & release** | Performance gates on 4 GB VM, accessibility, French proofreading, security review, docs | 3 | All Phase 0/Windows/Android criteria demonstrated |
+
+**Total:** ≈ 31 developer-weeks (~7 months). A cut-down MVP (0–2, 4–6) lands near 18–20 weeks (~4.5 months).
+
+## Rules
+
+- No phase starts before the previous exit criteria are demonstrated on a real Windows 11 machine and a real Android device.
+- Never delete or recreate a database; never reset user data during an update.
+- Every release runs the end-to-end restore.
+
+## Blocked on the owner
+
+D-01 remote access model · D-02 single-writer acceptance · D-04 mandatory passphrase/recovery code · D-10 stack approval. Remaining decisions (D-03, D-05 … D-09, D-11 … D-13) block their own phases only.

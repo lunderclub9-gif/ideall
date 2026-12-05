@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- 4 GB Windows target: workstation GC avoids the per-core heap pre-allocation
+         that server GC performs. Measured impact is recorded in docs/PHASE0_RESULTS.md. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ideal.Contracts/Ideal.Contracts.csproj" />
+    <ProjectReference Include="../Ideal.Data/Ideal.Data.csproj" />
+    <ProjectReference Include="../Ideal.Security/Ideal.Security.csproj" />
+    <ProjectReference Include="../Ideal.Sync/Ideal.Sync.csproj" />
+    <ProjectReference Include="../Ideal.Backup/Ideal.Backup.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+  </ItemGroup>
+</Project>

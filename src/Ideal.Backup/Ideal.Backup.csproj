@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Ideal.Contracts/Ideal.Contracts.csproj" />
+    <ProjectReference Include="../Ideal.Data/Ideal.Data.csproj" />
+    <ProjectReference Include="../Ideal.Security/Ideal.Security.csproj" />
+  </ItemGroup>
+</Project>

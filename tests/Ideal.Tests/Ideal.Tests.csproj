@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Ideal.Contracts/Ideal.Contracts.csproj" />
+    <ProjectReference Include="../../src/Ideal.Data/Ideal.Data.csproj" />
+    <ProjectReference Include="../../src/Ideal.Security/Ideal.Security.csproj" />
+    <ProjectReference Include="../../src/Ideal.Backup/Ideal.Backup.csproj" />
+    <ProjectReference Include="../../src/Ideal.Sync/Ideal.Sync.csproj" />
+    <ProjectReference Include="../../src/Ideal.Server/Ideal.Server.csproj" />
+    <ProjectReference Include="../../src/Ideal.IpcClient/Ideal.IpcClient.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

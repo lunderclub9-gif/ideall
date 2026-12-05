@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- DTOs and framing shared by server, desktop, tray and CLI. No dependencies by design. -->
+</Project>
