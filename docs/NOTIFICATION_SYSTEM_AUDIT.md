@@ -47,7 +47,7 @@ Status definitions: **Implemented** means code path exists and is integrated; **
 | Document CRUD | Partial | DocumentService and IPC list/create/update/delete exist; WPF offers basic document list/create/delete only |
 | Folders/categories/types/fields/versions/search | Partial | Data services and schema exist; complete WPF workflows and coverage need confirmation |
 | Encrypted BlobStore | Implemented in code; runtime caveats | AES-GCM chunk framing and attachment services exist; test large files, interruption and Windows file permissions |
-| Entity attachments | Partial | EntityAttachmentService and IPC used by legacy entity windows; V1 reminder/task attachment relations absent |
+| Entity attachments | Partial | EntityAttachmentService now supports reminder/task owners; migration 15 extends the owner constraint while preserving existing attachment rows. WPF reminder/task attachment pickers and resumable sync remain missing |
 | Reminder rule/occurrence tables | Partial | ReminderService can create/list rules, add/list occurrences, complete and snooze |
 | Reminder editing/archive/deletion | Partial | CalendarService supports manual reminder create/update/archive; hard delete/recovery is not exposed |
 | Recurrence calculations | Missing | RRULE remains stored as text; current calendar creation writes `ONCE`; no recurrence parser/materializer found |
@@ -57,7 +57,7 @@ Status definitions: **Implemented** means code path exists and is integrated; **
 | Windows native reminder toasts | Missing | Ideal.Tray only checks server health and shows a service-down balloon; persistent DB notifications are not native reminder toasts |
 | Toast deep-link/actions | Missing | No reminder activation/action integration found |
 | WPF reminder screens | Partial | A French “Agenda & rappels” tab, manual reminder editor, business deadline list and unread notification inbox exist inside the legacy business window; no true month/week/day calendar or V1 top-level navigation |
-| Tasks | Missing | No task domain/table/service/IPC found |
+| Tasks | Partial | Migration 15 adds task/task_history; TaskService supports CRUD, complete, archive, soft delete/restore, priority/category/reminder association and history; authenticated IPC and a French WPF tab are wired. Android task storage/UI and full task calendar projection remain missing |
 | Calendar | Missing | No calendar UI/query service found |
 | Android app shell | Placeholder | MainActivity displays static text |
 | Android local reminder/task data | Missing | Room currently includes document/client/sync operation structures, not reminder/task lifecycle |
@@ -133,3 +133,15 @@ Latest `audit-and-foundation` CI build passed, but its test step failed (77 pass
 - Automated recurrence and calendar lifecycle tests were added. They remain subject to the latest CI result.
 
 The scheduler currently materializes persistent records only. It is not a Windows toast delivery engine. Recurrence timezone/priority/category fields are persisted but are not yet exposed in the WPF editor or Android app.
+
+
+## 9. Task domain milestone
+
+- Migration 15 creates `task` and `task_history`, with reminder association and lifecycle timestamps.
+- `TaskService` implements create/update/list/get/complete/archive/soft-delete/restore/history.
+- Authenticated IPC exposes `task.*` operations; the server wires one TaskService instance.
+- EntityAttachmentService accepts `reminder` and `task` owner types; existing attachment records are copied into the expanded owner table during migration.
+- A French WPF “Tâches” tab is connected to the IPC for listing, editing, completion, archive, restore and soft deletion.
+- Unit and IPC tests were added; verify latest CI before declaring them passing.
+
+The task UI is currently a tab in the legacy business window, not yet the final clean V1 navigation shell. The task module is not yet synced to Android, and task attachment selection is not yet exposed in WPF.
