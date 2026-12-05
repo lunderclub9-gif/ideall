@@ -5,7 +5,8 @@
 **Audit branch reviewed:** `audit-and-foundation`  
 **New work branch:** `notification-system-v1`  
 **Baseline on main:** `1a04d44845b4892561b1c31516b42134279802f7`  
-**Audit branch head:** `7faf5aad09f01d736d61108ad9909550a1eac3fb`
+**Audit branch head at follow-up review:** `261fccfb5581ada3085a4cd66bb2d912fbbea769`  
+**V1 branch merge commit:** `609e2c83369b3766d7504698f3201e5c958c326b`
 
 ## 1. Git and repository findings
 
@@ -48,14 +49,14 @@ Status definitions: **Implemented** means code path exists and is integrated; **
 | Encrypted BlobStore | Implemented in code; runtime caveats | AES-GCM chunk framing and attachment services exist; test large files, interruption and Windows file permissions |
 | Entity attachments | Partial | EntityAttachmentService and IPC used by legacy entity windows; V1 reminder/task attachment relations absent |
 | Reminder rule/occurrence tables | Partial | ReminderService can create/list rules, add/list occurrences, complete and snooze |
-| Reminder editing/archive/deletion | Missing/partial | ReminderService has no full update/archive/delete API |
-| Recurrence calculations | Missing | RRULE is stored as text; no recurrence parser/materializer found |
-| Reminder scheduler | Missing | No due-reminder background scheduler or durable dispatch ledger found |
-| Duplicate delivery prevention | Missing | No reminder occurrence delivery idempotency/acknowledgement ledger found |
-| Overdue/upcoming/history queries | Partial | Due occurrence query exists; full lifecycle queries and history semantics absent |
-| Windows native reminder toasts | Missing | Ideal.Tray only checks server health and shows a balloon when service stops |
+| Reminder editing/archive/deletion | Partial | CalendarService supports manual reminder create/update/archive; hard delete/recovery is not exposed |
+| Recurrence calculations | Missing | RRULE remains stored as text; current calendar creation writes `ONCE`; no recurrence parser/materializer found |
+| Reminder scheduler | Missing | No background due-time scheduler or native delivery worker found; `calendar.refresh` is invoked by the UI to materialize business deadlines |
+| Duplicate delivery prevention | Partial | Business deadline generation has a unique source/event index and pre-check; there is no delivery-attempt ledger, per-device idempotency or toast acknowledgement |
+| Overdue/upcoming/history queries | Partial | CalendarService supports bounded date-range events and notification inbox; dedicated overdue/upcoming/history semantics are absent |
+| Windows native reminder toasts | Missing | Ideal.Tray only checks server health and shows a service-down balloon; persistent DB notifications are not native reminder toasts |
 | Toast deep-link/actions | Missing | No reminder activation/action integration found |
-| WPF reminder screens | Missing | Current WPF shell focuses on documents and older business modules |
+| WPF reminder screens | Partial | A French “Agenda & rappels” tab, manual reminder editor, business deadline list and unread notification inbox exist inside the legacy business window; no true month/week/day calendar or V1 top-level navigation |
 | Tasks | Missing | No task domain/table/service/IPC found |
 | Calendar | Missing | No calendar UI/query service found |
 | Android app shell | Placeholder | MainActivity displays static text |
@@ -93,6 +94,30 @@ The compiler reported syntax errors in `tests/Ideal.Tests/IpcTests.cs` around th
 
 ## 6. Immediate audit conclusion
 
-The repository is a useful foundation, not a complete notification/reminder/task/document product. The strongest reusable parts are the service-owned SQLite boundary, authenticated IPC, SQLCipher/key vault, encrypted BlobStore, basic document services, pairing primitives, sync sequencing/conflict records and encrypted backup container.
+The repository is a useful foundation, not a complete notification/reminder/task/document product. Follow-up commits on `audit-and-foundation` add a persistent one-time reminder/editor path, a bounded calendar-events query, a database notification inbox, business-deadline generation and a WPF agenda tab. These are partial implementations, not a recurrence engine or native notification delivery system.
 
-The largest V1 gaps are the reminder scheduler/recurrence/delivery ledger, native Windows toasts, complete WPF workflows, task/calendar domain, Android product UI/local domain/notification handling, sync expansion and platform validation.
+The strongest reusable parts remain the service-owned SQLite boundary, authenticated IPC, SQLCipher/key vault, encrypted BlobStore, document services, pairing primitives, sync sequencing/conflict records and encrypted backup container. The largest V1 gaps are recurrence/time-zone correctness, a durable scheduler and delivery ledger, Windows native toasts, true month/week/day calendar, tasks, Android product UI/local domain/native notifications, entity sync expansion, resumable attachment transfer and platform validation.
+
+## 7. Follow-up review of the six newer calendar commits
+
+The audit branch advanced from `7faf5aa` to `261fccf` while the V1 branch was being initialized. The six commits were preserved in `notification-system-v1` by a two-parent merge commit (`609e2c8`); no main merge occurred.
+
+Observed additions:
+- Migration 13 adds reminder source metadata and a persistent `notification` table.
+- `CalendarService` creates, updates, lists and archives one-time manual reminders; it creates linked occurrences and unread inbox rows transactionally.
+- It exposes date-range events, notification inbox/read, occurrence complete and snooze.
+- `RefreshBusinessReminders` creates idempotent contract, invoice and fleet deadline reminders using a unique source/event index.
+- Authenticated IPC exposes `calendar.*` operations.
+- A French WPF agenda/rappel editor and persistent notification inbox were added.
+
+Limitations still visible in code:
+- No recurring rule calculation; `ONCE` is currently used for new manual/system reminders.
+- No background scheduler dispatches notifications when their due time arrives.
+- Notification rows are inbox records only; no Windows toast API is called.
+- The UI refresh action generates business deadlines; there is no independent timer/worker for that generation.
+- No task entity or month/week/day calendar projection exists.
+- No dedicated CalendarService tests were present in the inspected test tree.
+- The business deadline generator creates each source/event only once; it does not yet reconcile changed source due dates or restore archived generated reminders.
+
+Latest `audit-and-foundation` CI build passed, but its test step failed (77 passed, 5 failed). The new V1 merge commit has a separate CI run in progress; do not infer success until it completes.
+
