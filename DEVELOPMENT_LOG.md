@@ -119,3 +119,13 @@ Ajout d'un test IPC intégré couvrant création d'employés, création de proje
 ## 2026-12-06 — Statut et avancement des chantiers
 
 Migration v8/v9 ajoute le statut (`planned/active/paused/completed`) et l'avancement (0–100) aux chantiers. Le service, les filtres, l'interface WPF et les endpoints IPC sont reliés. Les tests vérifient validation, mise à jour, filtrage et persistance. CI confirmé : build réussi, 71 tests réussis, Phase 1 réussie, contrôle de localisation réussi.
+
+
+## 2026-12-06 — Contrats, facturation, parc et agenda
+
+- Migration v10: contrats numérotés automatiquement, relations client/projet/chantier, archivage et pièces jointes BlobStore chiffrées.
+- Migration v11: devis/factures, numérotation unique, calcul HT/TVA/TTC en decimal, lignes, paiements partiels et solde restant.
+- Migration v12: véhicules/équipements, affectations, échéances assurance/contrôle/maintenance, dépenses et documents chiffrés.
+- Migration v13: agenda, notifications persistantes et génération idempotente des échéances contrats/factures/parc.
+- Interfaces WPF françaises et IPC authentifié ajoutés pour chaque module. Les aperçus contractuels/financiers s'impriment via Windows PrintDialog; l'export PDF passe par Microsoft Print to PDF.
+- Limites : pas encore de toast Windows natif ni de scheduler de fond; agenda date-range (pas grille mensuelle); validation physique Windows/Android requise; documents imprimés à faire vérifier pour conformité juridique/fiscale.

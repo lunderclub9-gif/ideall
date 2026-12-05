@@ -63,3 +63,8 @@ dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore
 ## Construction-site lifecycle
 
 Migration v8/v9 adds `status` (`planned|active|paused|completed`) and `progress` (0–100) to construction sites. The service validates both values and supports status-filtered search. WPF exposes status/progress fields and filters; IPC create/update/list carries them. Service and IPC tests verify updates, filters and persistence.
+
+
+## Subsequent business modules
+
+Contracts, finance, fleet and calendar implementation is documented in [CONTRACTS_FINANCE_FLEET_CALENDAR.md](CONTRACTS_FINANCE_FLEET_CALENDAR.md). Schema migrations v10–v13 add contract lifecycle/numbering, VAT-aware invoices and payments, fleet assets/expenses, and persistent business reminders/notifications. These modules have authenticated IPC and French WPF screens. Their tests are part of the current CI suite; consult the latest workflow before reporting pass counts.

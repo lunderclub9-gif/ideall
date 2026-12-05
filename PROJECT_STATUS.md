@@ -88,3 +88,8 @@ Latest confirmed CI on `audit-and-foundation`: build passed, 71/71 tests passed,
 ## Construction-site progress
 
 Migration v9 adds construction-site status and progress fields. WPF, service validation, status filters and IPC are wired. CI passed on the current code: build successful, 71/71 tests, Phase 1 verification and localization check successful.
+
+
+## 2026-12-06 — Contracts, Finance, Fleet and Calendar implementation
+
+Implemented schema migrations v10–v13 on `audit-and-foundation`: contract numbering/relations; VAT-aware quotations/invoices with line and payment ledgers; vehicle/equipment assets and expenses; source-linked business reminders and persistent notifications. Added business services, authenticated IPC, French WPF workspaces, encrypted attachment support, and service/IPC tests. Detailed contracts and remaining release boundaries: `docs/CONTRACTS_FINANCE_FLEET_CALENDAR.md`. CI verification for the newest commit is tracked in GitHub Actions; do not infer Windows runtime or PDF printer verification from Linux CI.
