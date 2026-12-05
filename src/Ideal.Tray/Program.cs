@@ -18,6 +18,7 @@ internal static class Program
     private static bool _reportedDown;
     private static readonly HashSet<string> ShownNotifications = new(StringComparer.Ordinal);
     private static string? CurrentNotificationId;
+    private static DateTime LastBusinessReminderRefreshUtc=DateTime.MinValue;
 
     [STAThread]
     private static void Main()
@@ -102,6 +103,11 @@ internal static class Program
         try
         {
             using var client=new IpcClient();await client.ConnectAsync(1000);
+            if(DateTime.UtcNow-LastBusinessReminderRefreshUtc>TimeSpan.FromHours(1))
+            {
+                await client.CallAsync<object>("calendar.refresh",new System.Text.Json.Nodes.JsonObject{["lookAheadDays"]=45});
+                LastBusinessReminderRefreshUtc=DateTime.UtcNow;
+            }
             var notifications=await client.CallAsync<List<NotificationDto>>("calendar.notifications",new System.Text.Json.Nodes.JsonObject{["unreadOnly"]=true});
             var next=notifications?.FirstOrDefault(n=>!ShownNotifications.Contains(n.Id));
             if(next is null)return;
