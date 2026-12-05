@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Ideal.Tests;
 
-public sealed class CalendarServiceTests
+public sealed class CalendarServiceLifecycleTests
 {
     [Fact]
     public void Manual_reminder_creates_persistent_occurrence_and_notification()
