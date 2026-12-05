@@ -247,7 +247,7 @@ public partial class BusinessManagementWindow : Window
 
     private async Task DownloadAttachmentAsync(string type,string id,ListBox target)
     {
-        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="Sélectionnez un fichier.";return;}
+        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="S\u00E9lectionnez un fichier.";return;}
         var picker=new SaveFileDialog{FileName=item.Name,Title="Enregistrer le fichier"};
         if(picker.ShowDialog(this)!=true)return;
         try
@@ -256,14 +256,14 @@ public partial class BusinessManagementWindow : Window
             var result=await c.CallAsync<JsonObject>("entity.attachment.download",new JsonObject{["id"]=item.Id,["entityType"]=type,["entityId"]=id});
             var encoded=result?["contentBase64"]?.GetValue<string>()??throw new InvalidOperationException("Contenu de fichier absent.");
             await File.WriteAllBytesAsync(picker.FileName,Convert.FromBase64String(encoded));
-            BusinessFeedback.Text="Fichier téléchargé.";
+            BusinessFeedback.Text="Fichier t\u00E9l\u00E9charg\u00E9.";
         }
-        catch(Exception ex){BusinessFeedback.Text="Téléchargement impossible : "+ex.Message;}
+        catch(Exception ex){BusinessFeedback.Text="T\u00E9l\u00E9chargement impossible : "+ex.Message;}
     }
 
     private async Task DeleteAttachmentAsync(string type,string id,ListBox target)
     {
-        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="Sélectionnez un fichier.";return;}
+        if(target.SelectedItem is not EntityAttachmentDto item){BusinessFeedback.Text="S\u00E9lectionnez un fichier.";return;}
         if(MessageBox.Show($"Supprimer le fichier « {item.Name} » ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
         try
         {
@@ -279,7 +279,7 @@ public partial class BusinessManagementWindow : Window
         catch(Exception ex){BusinessFeedback.Text="Delete failed: "+ex.Message;}
     }
 
-    private async void OnAddEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is null){BusinessFeedback.Text="Enregistrez d'abord la fiche employé.";return;}await AddAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
+    private async void OnAddEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is null){BusinessFeedback.Text="Enregistrez d'abord la fiche employ\u00E9.";return;}await AddAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
     private async void OnDownloadEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await DownloadAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
     private async void OnDeleteEmployeeAttachment(object s,RoutedEventArgs e){if(_employeeId is not null)await DeleteAttachmentAsync("employee",_employeeId,EmployeeAttachments);}
     private async void OnAddSiteAttachment(object s,RoutedEventArgs e){if(_siteId is null){BusinessFeedback.Text="Enregistrez d'abord le chantier.";return;}await AddAttachmentAsync("site",_siteId,SiteAttachments);}
