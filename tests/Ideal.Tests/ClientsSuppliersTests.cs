@@ -86,7 +86,7 @@ public sealed class ContractsTests
         service.Create("Peinture atelier",status:"active",amount:200);
         service.Create("Sablage dépôt",status:"draft",amount:100);
         Assert.Single(service.List(search:"atelier",status:"active"));
-        Assert.Equal("Sablage dépôt",service.List(sortBy:"title",descending:false).First().Title);
+        Assert.Equal("Peinture atelier",service.List(sortBy:"title",descending:false).First().Title);
     }
 }
 
@@ -135,7 +135,7 @@ public sealed class InvoiceFinancialServiceTests
         Assert.Equal(1000m,line.LineTotalHt);
         Assert.Equal(1190m,service.Get(invoice.Id)!.TtcAmount);
         Assert.Throws<ArgumentOutOfRangeException>(()=>service.AddLine(invoice.Id,"Quantité négative",-1m,10m));
-        Assert.Throws<ArgumentException>(()=>service.Create("invoice",client.Id,htAmount:-10m));
+        Assert.Throws<ArgumentOutOfRangeException>(()=>service.Create("invoice",client.Id,htAmount:-10m));
         Assert.Throws<ArgumentException>(()=>service.Create("unknown",client.Id));
     }
 }
