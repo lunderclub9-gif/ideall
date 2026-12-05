@@ -99,3 +99,8 @@ Le premier audit du code a confirmé que les services et IPC existaient déjà, 
 ## 2026-12-06 — IPC équipe projet et réparation CI
 
 Ajout de l'endpoint authentifié `project.team.set`, qui passe par les règles métier de validation et conserve l'affectation existante si la nouvelle équipe est invalide. Le premier cycle CI sur les changements a compilé la solution sans avertissement et exécuté 68/68 tests avec succès. Le job de vérification Phase 1 échouait ensuite car son script cherchait les DLL dans `bin/Debug` alors que le pipeline ne construit que `Release`; les chemins du script ont été alignés sur `Release`. Le dernier endpoint IPC doit encore être inclus dans le prochain cycle CI.
+
+
+## 2026-12-06 — Pièces jointes chiffrées Employees / Projects / Sites
+
+Migration v7 et service `EntityAttachmentService` ajoutés : pièces jointes génériques liées aux employés, projets et chantiers, stockées via BlobStore chiffré AES-GCM, avec limites de taille, validation du propriétaire et opérations add/list/download/delete. Les endpoints sont exposés via IPC local authentifié. Le nettoyage des blobs orphelins prend désormais en compte les références `entity_attachment`. WPF permet de sélectionner, télécharger et supprimer les fichiers ; les images JPEG/PNG d'un employé sont également enregistrées comme référence de photo. Tests de cycle de vie chiffré ajoutés. Build/test/Phase 1 doivent être confirmés par le cycle CI courant ; aperçu photo et vérification runtime Windows restent ouverts.

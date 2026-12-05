@@ -28,8 +28,8 @@
 
 ## Still incomplete — do not report the milestone as fully delivered
 
-1. The entity-scoped attachment service and IPC endpoints now support encrypted add/list/download/delete for employees, projects and sites. WPF file pickers and user-facing open/save/delete controls still need to be connected.
-2. Employee photo upload/preview still needs its dedicated UI workflow; the profile currently exposes the blob reference field.
+1. The entity-scoped attachment service and authenticated IPC endpoints support encrypted add/list/download/delete for employees, projects and sites. The WPF screens now provide file pickers, download/save and delete controls.
+2. Image attachments (.jpg/.jpeg/.png) added to an employee profile automatically update its photo blob reference. A rendered thumbnail/preview and camera capture are not yet implemented.
 3. Client/site/manager references in the project editor are currently entered as IDs, not friendly searchable selectors.
 4. End-to-end IPC tests for team and attachment operations, Windows 11 WPF runtime verification, keyboard/accessibility review, and print/export validation remain outstanding.
 

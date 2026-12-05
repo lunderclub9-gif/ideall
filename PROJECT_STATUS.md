@@ -25,7 +25,7 @@
 | Sync | PARTIAL | Core push/pull/idempotence/conflict refusal exist; attachment transfer and complete conflict UX remain. |
 | Windows desktop | PARTIAL | Current WPF shell is primarily server status/backup, not the required full document app. |
 | Android | PARTIAL | Scaffold and data/sync dependencies exist; device runtime workflow not verified. |
-| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites now have dedicated WPF CRUD editors and team assignment, while photo/blob upload and entity-scoped attachments remain open. |
+| Business modules | PARTIAL | Clients/suppliers have basic CRUD; Employees/Projects/Sites now have dedicated WPF CRUD editors and team assignment, with encrypted entity-scoped attachments and employee image upload; preview and friendly relationship selectors remain open. |
 | Reminders | PARTIAL | Data model/service exist; native notification lifecycle remains unverified. |
 | Installer/updates | PARTIAL/MISSING | WiX sources exist; MSI build/install, signing and complete updater are not verified. |
 
@@ -73,3 +73,8 @@ Validation automatisée ajoutée dans `EmployeeProjectHardeningTests.cs`; exécu
 Une fenêtre WPF française dédiée est reliée au dashboard. Elle fournit des formulaires de création/modification/archivage pour les employés, chantiers et projets, avec recherche, filtres de statut là où ils existent, tri des colonnes, validation côté interface et rafraîchissement via IPC. L'éditeur d'équipe permet de choisir les membres, leur rôle et le chef ; le serveur applique les contrôles métier de façon transactionnelle. Les champs projet acceptent actuellement les identifiants client/chantier/responsable ; les sélecteurs recherchables restent à faire. Le champ photo accepte seulement un identifiant blob existant : import réel et pièces jointes liées aux entités restent non implémentés.
 
 Build WPF compilé sous CI Linux ; la vérification runtime WPF réelle reste à faire sous Windows 11. Le dernier cycle CI avec le nouveau code UI est en cours.
+
+
+## 2026-12-06 — Pièces jointes chiffrées par entité
+
+La migration v7 ajoute `entity_attachment` pour les fiches employés, projets et chantiers. `EntityAttachmentService` utilise le BlobStore AES-GCM existant et vérifie le propriétaire, le type d'entité, la taille (5 Mo maximum), le hash et l'authenticité. IPC authentifié : `entity.attachment.list/add/download/delete`. Le ramasse-miettes BlobStore tient compte des références de pièces jointes d'entité afin de ne pas supprimer les blobs encore utilisés. WPF propose l'ajout, le téléchargement/enregistrement et la suppression des fichiers ; les images ajoutées à une fiche employé mettent à jour son champ photo. La prévisualisation et les tests IPC bout-en-bout restent à faire.
