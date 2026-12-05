@@ -262,6 +262,8 @@ public static class Program
         {
             ServerId = bootstrap.ServerId,
             HttpsPort = options.Port,
+            ServerHost = $"ideal-{bootstrap.ServerId}.local",
+            ServerCertificateFingerprint = LocalPki.Fingerprint(bootstrap.Pki.Server),
             DataDirectory = bootstrap.DataDirectory,
             DocumentCount = documents.Count(),
             DeviceCount = documents.CountDevices(),

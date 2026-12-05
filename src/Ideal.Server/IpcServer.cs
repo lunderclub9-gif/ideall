@@ -277,9 +277,9 @@ public sealed class IpcServer(
             case "pairing.begin":
             {
                 var result = _pairing!.Begin(ArgString(request, "deviceName"), out var error);
-                return result is null
-                    ? Fail(request, ErrorCodes.PairingRejected, error)
-                    : Ok(request, result);
+                if(result is null)return Fail(request,ErrorCodes.PairingRejected,error);
+                result.ServerFingerprint=state.ServerCertificateFingerprint;result.ServerHost=state.ServerHost;result.ServerPort=state.HttpsPort;result.ServerId=state.ServerId;
+                return Ok(request,result);
             }
 
             case "pairing.claim":

@@ -226,6 +226,10 @@ public sealed class PairingBeginResultDto
     public string Code { get; set; } = "";
     public string ShortAuthenticationString { get; set; } = "";
     public long ExpiresAtUtc { get; set; }
+    public string ServerFingerprint { get; set; } = "";
+    public string ServerHost { get; set; } = "";
+    public int ServerPort { get; set; }
+    public string ServerId { get; set; } = "";
 }
 
 public sealed class PairingClaimResultDto
