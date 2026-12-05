@@ -30,6 +30,7 @@ public sealed class IpcTests : IDisposable
     private readonly CalendarService _calendar;
     private readonly ClientService _clients;
     private readonly SupplierService _suppliers;
+    private readonly TaskService _tasks;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -51,6 +52,7 @@ public sealed class IpcTests : IDisposable
         _calendar = new CalendarService(_db.Factory);
         _clients = new ClientService(_db.Factory);
         _suppliers = new SupplierService(_db.Factory);
+        _tasks = new TaskService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
@@ -66,7 +68,8 @@ public sealed class IpcTests : IDisposable
             contracts: _contracts,
             finance: _finance,
             fleet: _fleet,
-            calendar: _calendar);
+            calendar: _calendar,
+            tasks: _tasks);
 
         _serverTask = server.RunAsync(_cts.Token);
     }
@@ -278,6 +281,43 @@ public sealed class IpcTests : IDisposable
         {
             ["entityType"]="employee",["entityId"]=leader.Id
         })??new());
+    }
+
+
+    [Fact]
+    public async Task Tasks_are_managed_through_authenticated_ipc()
+    {
+        using var client = new IpcClient();
+        await client.ConnectAsync(4000);
+        var task = await client.CallAsync<TaskDto>("task.create", new JsonObject
+        {
+            ["title"] = "Préparer réunion",
+            ["description"] = "Finaliser les documents",
+            ["priority"] = "high",
+            ["category"] = "Personnel"
+        });
+        Assert.NotNull(task);
+        Assert.Equal("open", task!.Status);
+        var updated = await client.CallAsync<TaskDto>("task.update", new JsonObject
+        {
+            ["id"] = task.Id,
+            ["title"] = "Réunion prête",
+            ["priority"] = "urgent",
+            ["category"] = "Personnel"
+        });
+        Assert.Equal("urgent", updated!.Priority);
+        var filtered = await client.CallAsync<List<TaskDto>>("task.list", new JsonObject
+        {
+            ["search"] = "prête",
+            ["priority"] = "urgent"
+        });
+        Assert.Single(filtered!);
+        await client.CallAsync<object>("task.complete", new JsonObject { ["id"] = task.Id });
+        var history = await client.CallAsync<List<TaskHistoryDto>>("task.history", new JsonObject { ["id"] = task.Id });
+        Assert.Contains(history!, x => x.Action == "completed");
+        await client.CallAsync<object>("task.archive", new JsonObject { ["id"] = task.Id });
+        await client.CallAsync<object>("task.restore", new JsonObject { ["id"] = task.Id });
+        Assert.Single(await client.CallAsync<List<TaskDto>>("task.list") ?? new());
     }
 
     [Fact]
