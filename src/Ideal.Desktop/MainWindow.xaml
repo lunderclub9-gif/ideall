@@ -12,6 +12,7 @@
                 <TextBlock Text="IDEAL" FontSize="30" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
                 <TextBlock Text="Gestion documentaire et suivi d’activité" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
             </StackPanel>
+            <Button Content="Appairer Android" Click="OnOpenPairing" DockPanel.Dock="Right" Margin="0,0,10,0" Padding="12,7"/>
             <Button Content="Gestion complète" Click="OnOpenBusinessManagement" DockPanel.Dock="Right" Margin="0,0,18,0" Padding="12,7"/>
             <TextBlock x:Name="ServerStateText" DockPanel.Dock="Right" Text="Connexion…" FontSize="15" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
         </DockPanel>
