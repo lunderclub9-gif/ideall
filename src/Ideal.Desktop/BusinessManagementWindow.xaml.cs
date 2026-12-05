@@ -30,6 +30,8 @@ public partial class BusinessManagementWindow : Window
     private string? _projectId;
     private string? _contractId;
     private string? _financeId;
+    private string? _fleetId;
+    private string? _fleetType;
     private List<EmployeeDto> _employees = new();
     private readonly ObservableCollection<TeamMemberEditorRow> _teamRows = new();
 
@@ -58,6 +60,7 @@ public partial class BusinessManagementWindow : Window
             await LoadContractsAsync(client);
             await LoadFinanceAsync(client);
             await LoadFinanceTaxAsync(client);
+            await LoadFleetAsync(client);
             BusinessFeedback.Text = "Donn\u00E9es actualis\u00E9es depuis la base locale.";
         }
         catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
@@ -85,6 +88,73 @@ public partial class BusinessManagementWindow : Window
         ProjectGrid.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list",
             new JsonObject { ["search"] = ProjectSearch.Text.Trim(), ["status"] = SelectedTag(ProjectFilter, "") }) ?? new();
     }
+
+    private async Task LoadFleetAsync(IpcClient client)
+    {
+        FleetGrid.ItemsSource=await client.CallAsync<List<FleetAssetDto>>("fleet.list",new JsonObject{["type"]=SelectedTag(FleetTypeFilter,""),["search"]=FleetSearch.Text.Trim()})??new();
+    }
+    private async Task LoadFleetDetailsAsync(IpcClient client,string id,string type)
+    {
+        FleetExpensesGrid.ItemsSource=await client.CallAsync<List<AssetExpenseDto>>("fleet.expense.list",new JsonObject{["assetId"]=id})??new();
+        FleetAttachments.ItemsSource=await client.CallAsync<List<EntityAttachmentDto>>("entity.attachment.list",new JsonObject{["entityType"]=type,["entityId"]=id})??new();
+    }
+    private async void OnSearchFleet(object s,RoutedEventArgs e){try{using var c=await ConnectAsync();await LoadFleetAsync(c);}catch(Exception ex){BusinessFeedback.Text=ex.Message;}}
+    private void OnNewFleet(object s,RoutedEventArgs e)
+    {
+        _fleetId=null;_fleetType=null;FleetGrid.SelectedItem=null;
+        foreach(var box in new[]{FleetName,FleetRegistration,FleetSerial,FleetMake,FleetModel,FleetOwner,FleetEmployee,FleetProject,FleetMaintenance,FleetInsurance,FleetInspection,FleetPurchaseDate,FleetPurchaseValue,FleetNotes,FleetExpenseAmount,FleetExpenseCategory})box.Clear();
+        FleetType.SelectedIndex=0;FleetOwnership.SelectedIndex=0;FleetStatus.SelectedIndex=0;FleetExpensesGrid.ItemsSource=null;FleetAttachments.ItemsSource=null;
+        BusinessFeedback.Text="Nouvel actif.";
+    }
+    private async void OnFleetSelected(object s,SelectionChangedEventArgs e)
+    {
+        if(FleetGrid.SelectedItem is not FleetAssetDto item)return;
+        _fleetId=item.Id;_fleetType=item.AssetType;SelectTag(FleetType,item.AssetType);FleetName.Text=item.Name;FleetRegistration.Text=item.Registration??"";
+        FleetSerial.Text=item.SerialNumber??"";FleetMake.Text=item.Make??"";FleetModel.Text=item.Model??"";SelectTag(FleetOwnership,item.OwnershipType);
+        FleetOwner.Text=item.OwnerName??"";FleetEmployee.Text=item.AssignedEmployeeId??"";FleetProject.Text=item.ProjectId??"";SelectTag(FleetStatus,item.Status);
+        FleetMaintenance.Text=FormatDate(item.MaintenanceDueUtc);FleetInsurance.Text=FormatDate(item.InsuranceExpiryUtc);FleetInspection.Text=FormatDate(item.InspectionExpiryUtc);
+        FleetPurchaseDate.Text=FormatDate(item.PurchaseDateUtc);FleetPurchaseValue.Text=item.PurchaseValue?.ToString(CultureInfo.InvariantCulture)??"";FleetNotes.Text=item.Notes??"";
+        try{using var c=await ConnectAsync();await LoadFleetDetailsAsync(c,item.Id,item.AssetType);}catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private JsonObject BuildFleetArgs()
+    {
+        if(!TryDate(FleetMaintenance.Text,out var maintenance)||!TryDate(FleetInsurance.Text,out var insurance)||!TryDate(FleetInspection.Text,out var inspection)||!TryDate(FleetPurchaseDate.Text,out var purchaseDate))
+            throw new ArgumentException("Date invalide. Format AAAA-MM-JJ.");
+        decimal? value=null;if(!string.IsNullOrWhiteSpace(FleetPurchaseValue.Text)){if(!decimal.TryParse(FleetPurchaseValue.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var parsed)||parsed<0)throw new ArgumentException("Valeur d'achat invalide.");value=parsed;}
+        return new JsonObject{["type"]=SelectedTag(FleetType,"vehicle"),["name"]=FleetName.Text.Trim(),["registration"]=NullIfEmpty(FleetRegistration.Text),["serialNumber"]=NullIfEmpty(FleetSerial.Text),
+            ["make"]=NullIfEmpty(FleetMake.Text),["model"]=NullIfEmpty(FleetModel.Text),["ownershipType"]=SelectedTag(FleetOwnership,"company"),["ownerName"]=NullIfEmpty(FleetOwner.Text),
+            ["assignedEmployeeId"]=NullIfEmpty(FleetEmployee.Text),["projectId"]=NullIfEmpty(FleetProject.Text),["status"]=SelectedTag(FleetStatus,"available"),
+            ["maintenanceDueUtc"]=maintenance.HasValue?JsonValue.Create(maintenance.Value):null,["insuranceExpiryUtc"]=insurance.HasValue?JsonValue.Create(insurance.Value):null,
+            ["inspectionExpiryUtc"]=inspection.HasValue?JsonValue.Create(inspection.Value):null,["purchaseDateUtc"]=purchaseDate.HasValue?JsonValue.Create(purchaseDate.Value):null,
+            ["purchaseValue"]=value.HasValue?JsonValue.Create(value.Value):null,["notes"]=NullIfEmpty(FleetNotes.Text)};
+    }
+    private async void OnSaveFleet(object s,RoutedEventArgs e)
+    {
+        if(string.IsNullOrWhiteSpace(FleetName.Text)){BusinessFeedback.Text="Le nom est obligatoire.";return;}
+        try{var args=BuildFleetArgs();using var c=await ConnectAsync();if(_fleetId is null){var item=await c.CallAsync<FleetAssetDto>("fleet.create",args);_fleetId=item?.Id;_fleetType=item?.AssetType;}
+            else{args["id"]=_fleetId;await c.CallAsync<FleetAssetDto>("fleet.update",args);}
+            await LoadFleetAsync(c);BusinessFeedback.Text="Actif enregistré.";
+        }catch(Exception ex){BusinessFeedback.Text="Enregistrement impossible : "+ex.Message;}
+    }
+    private async void OnArchiveFleet(object s,RoutedEventArgs e)
+    {
+        if(_fleetId is null){BusinessFeedback.Text="Sélectionnez un actif.";return;}
+        if(MessageBox.Show("Archiver cet actif ?","Confirmation",MessageBoxButton.YesNo,MessageBoxImage.Warning)!=MessageBoxResult.Yes)return;
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("fleet.archive",new JsonObject{["id"]=_fleetId});OnNewFleet(s,e);await LoadFleetAsync(c);BusinessFeedback.Text="Actif archivé.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnAddFleetExpense(object s,RoutedEventArgs e)
+    {
+        if(_fleetId is null){BusinessFeedback.Text="Enregistrez d'abord l'actif.";return;}
+        if(!decimal.TryParse(FleetExpenseAmount.Text,NumberStyles.Number,CultureInfo.InvariantCulture,out var amount)||amount<=0){BusinessFeedback.Text="Montant invalide.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<AssetExpenseDto>("fleet.expense.add",new JsonObject{["assetId"]=_fleetId,["amount"]=amount,["expenseDateUtc"]=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),["category"]=FleetExpenseCategory.Text.Trim()});
+            FleetExpensesGrid.ItemsSource=await c.CallAsync<List<AssetExpenseDto>>("fleet.expense.list",new JsonObject{["assetId"]=_fleetId})??new();BusinessFeedback.Text="Dépense enregistrée.";
+        }catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+    private async void OnAddFleetAttachment(object s,RoutedEventArgs e){if(_fleetId is null||_fleetType is null){BusinessFeedback.Text="Enregistrez d'abord l'actif.";return;}await AddAttachmentAsync(_fleetType,_fleetId,FleetAttachments);}
+    private async void OnOpenFleetAttachment(object s,RoutedEventArgs e){if(_fleetId is not null&&_fleetType is not null)await OpenAttachmentAsync(_fleetType,_fleetId,FleetAttachments);}
+    private async void OnDownloadFleetAttachment(object s,RoutedEventArgs e){if(_fleetId is not null&&_fleetType is not null)await DownloadAttachmentAsync(_fleetType,_fleetId,FleetAttachments);}
+    private async void OnDeleteFleetAttachment(object s,RoutedEventArgs e){if(_fleetId is not null&&_fleetType is not null)await DeleteAttachmentAsync(_fleetType,_fleetId,FleetAttachments);}
 
     private async Task LoadFinanceAsync(IpcClient client)
     {
