@@ -75,3 +75,10 @@ Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
 Le shell desktop a été remplacé par un dashboard français branché à l’IPC réel. Il affiche les compteurs de documents/appareils, la synchronisation et la sauvegarde, liste les documents, permet de créer un document avec titre/dossier et de supprimer le document sélectionné avec confirmation. Le serveur expose désormais `document.create`, `document.update` et `document.delete` en plus de `document.list`, sans accès direct de l’UI à SQLite.
 
 Validation : `dotnet build Ideal.slnx` PASS, `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj` PASS avec 58/58 tests. Le runtime WPF, l’accessibilité et l’impression restent à valider sur Windows 11 réel.
+
+
+## 2026-12-05 — Clients/Fournisseurs : premier flux fonctionnel
+
+Les services `ClientService` et `SupplierService` ont été finalisés pour le CRUD courant avec validation des noms, horodatage et suppression logique. Le serveur IPC expose les listes, créations, mises à jour et suppressions des deux référentiels. Le dashboard WPF français affiche les listes issues du serveur et permet la création rapide sans accès direct à SQLite.
+
+Validation : `dotnet build Ideal.slnx --no-restore` réussi ; `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` réussi avec 61/61 tests. Les nouveaux tests couvrent validation, CRUD, suppression logique et persistance après réouverture de la base. Le runtime WPF/Windows, MSI, Android et appareils physiques restent non vérifiés sur l’hôte Linux.

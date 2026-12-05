@@ -46,3 +46,8 @@ Windows 11 validation, MSI/SCM/ACL/DPAPI tests, full WPF modules, Android device
 ## 2026-12-05 — Dashboard et documents WPF
 
 Le desktop n’est plus limité à l’état du serveur : un dashboard français liste les documents et réalise la création/suppression via IPC sécurisé. Les endpoints serveur correspondants sont implémentés. Build et 58 tests passent sous Linux ; la validation visuelle/runtime reste Windows-only.
+
+
+## 2026-12-05 — Clients et fournisseurs
+
+Les services Clients/Fournisseurs couvrent désormais création, mise à jour, liste, validation du nom et suppression logique. Les endpoints IPC sécurisés `client.list/create/update/delete` et `supplier.list/create/update/delete` sont câblés au serveur. Le dashboard WPF français affiche les listes réelles et propose la création rapide via IPC. Validation : solution compilée sous Linux et 61/61 tests automatisés réussis, dont la persistance après réouverture SQLite. L’exécution WPF Windows, l’installation MSI, Android et les appareils physiques restent non vérifiés.

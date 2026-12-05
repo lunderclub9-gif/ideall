@@ -44,6 +44,7 @@ public partial class MainWindow : Window
             BackupText.Text = status.LastBackupAtUtc <= 0 ? "Aucune" : FormatTimestamp(status.LastBackupAtUtc);
             var documents = await client.CallAsync<List<DocumentDto>>("document.list") ?? new List<DocumentDto>();
             DocumentsList.ItemsSource = documents;
+            await RefreshPartiesAsync(client);
             FeedbackText.Text = $"Dernière actualisation : {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
@@ -118,6 +119,34 @@ public partial class MainWindow : Window
     }
 
     private async void OnRefreshClick(object sender, RoutedEventArgs e) => await RefreshAsync();
+
+    private async Task RefreshPartiesAsync(IpcClient client)
+    {
+        ClientsList.ItemsSource = await client.CallAsync<List<ClientDto>>("client.list") ?? new List<ClientDto>();
+        SuppliersList.ItemsSource = await client.CallAsync<List<SupplierDto>>("supplier.list") ?? new List<SupplierDto>();
+    }
+
+    private async void OnRefreshPartiesClick(object sender, RoutedEventArgs e)
+    {
+        try { using var client = new IpcClient(); await client.ConnectAsync(1500); await RefreshPartiesAsync(client); FeedbackText.Text = "Clients et fournisseurs actualisés."; }
+        catch (Exception ex) { FeedbackText.Text = "Actualisation impossible : " + ex.Message; }
+    }
+
+    private async void OnCreateClientClick(object sender, RoutedEventArgs e) => await CreatePartyAsync("client.create", "Client");
+    private async void OnCreateSupplierClick(object sender, RoutedEventArgs e) => await CreatePartyAsync("supplier.create", "Fournisseur");
+
+    private async Task CreatePartyAsync(string method, string label)
+    {
+        var name = PartyNameInput.Text.Trim();
+        if (name.Length == 0) { FeedbackText.Text = $"Le nom du {label.ToLowerInvariant()} est obligatoire."; PartyNameInput.Focus(); return; }
+        try
+        {
+            using var client = new IpcClient(); await client.ConnectAsync(1500);
+            await client.CallAsync<object>(method, new JsonObject { ["name"] = name });
+            PartyNameInput.Clear(); FeedbackText.Text = $"{label} créé avec succès."; await RefreshPartiesAsync(client);
+        }
+        catch (Exception ex) { FeedbackText.Text = $"Création du {label.ToLowerInvariant()} impossible : " + ex.Message; }
+    }
 
     private async void OnBackupClick(object sender, RoutedEventArgs e)
     {

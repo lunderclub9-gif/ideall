@@ -5,7 +5,7 @@
         Background="{StaticResource SurfaceBrush}" WindowStartupLocation="CenterScreen">
     <Grid Margin="24">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="190"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <DockPanel Grid.Row="0">
             <StackPanel DockPanel.Dock="Left">
@@ -47,7 +47,15 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <DockPanel Grid.Row="3" Margin="0,16,0,0">
+        <Border Grid.Row="3" Background="{StaticResource CardBrush}" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,12,0"><TextBlock Text="Clients" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><ListBox x:Name="ClientsList" DisplayMemberPath="Name" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,12,0"><TextBlock Text="Fournisseurs" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/><ListBox x:Name="SuppliersList" DisplayMemberPath="Name" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Ajouter rapidement" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="PartyNameInput" Margin="0,5,0,6" Padding="6"/><StackPanel Orientation="Horizontal"><Button Content="Client" Click="OnCreateClientClick" Padding="8,5"/><Button Content="Fournisseur" Click="OnCreateSupplierClick" Padding="8,5" Margin="6,0,0,0"/></StackPanel><Button Content="Actualiser les fiches" Click="OnRefreshPartiesClick" Padding="8,5" Margin="0,8,0,0"/></StackPanel>
+            </Grid>
+        </Border>
+        <DockPanel Grid.Row="4" Margin="0,16,0,0">
             <TextBlock x:Name="FeedbackText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
             <Button DockPanel.Dock="Right" Content="Créer une sauvegarde" Click="OnBackupClick" Padding="16,8"/>
         </DockPanel>

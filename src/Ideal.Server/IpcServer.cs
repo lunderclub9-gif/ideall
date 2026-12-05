@@ -25,7 +25,9 @@ public sealed class IpcServer(
     Func<string, Task<object?>> backupCommand,
     ILogger<IpcServer> log,
     SetupService? setup = null,
-    PairingService? pairing = null)
+    PairingService? pairing = null,
+    ClientService? clients = null,
+    SupplierService? suppliers = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -168,6 +170,18 @@ public sealed class IpcServer(
                 "document.delete" => JsonSerializer.SerializeToNode(
                     DocumentService.ToDto(documents!.Delete(
                         RequireArg(request, "id"), ArgInt(request, "baseRev"), "local").ServerDocument), IpcFraming.JsonOptions),
+                "client.list" => JsonSerializer.SerializeToNode(clients!.List().Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "client.create" => JsonSerializer.SerializeToNode(ToDto(clients!.Create(
+                    RequireArg(request, "name"), ArgString(request,"email"), ArgString(request,"phone"), ArgString(request,"address"), ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "client.update" => JsonSerializer.SerializeToNode(ToDto(clients!.Update(
+                    RequireArg(request,"id"), RequireArg(request,"name"), ArgString(request,"email"), ArgString(request,"phone"), ArgString(request,"address"), ArgString(request,"notes")) ?? throw new KeyNotFoundException("Client introuvable.")), IpcFraming.JsonOptions),
+                "client.delete" => JsonSerializer.SerializeToNode(new { deleted = clients!.SoftDelete(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
+                "supplier.list" => JsonSerializer.SerializeToNode(suppliers!.List().Select(ToDto).ToList(), IpcFraming.JsonOptions),
+                "supplier.create" => JsonSerializer.SerializeToNode(ToDto(suppliers!.Create(
+                    RequireArg(request, "name"), ArgString(request,"email"), ArgString(request,"phone"), ArgString(request,"address"), ArgString(request,"notes"))), IpcFraming.JsonOptions),
+                "supplier.update" => JsonSerializer.SerializeToNode(ToDto(suppliers!.Update(
+                    RequireArg(request,"id"), RequireArg(request,"name"), ArgString(request,"email"), ArgString(request,"phone"), ArgString(request,"address"), ArgString(request,"notes")) ?? throw new KeyNotFoundException("Fournisseur introuvable.")), IpcFraming.JsonOptions),
+                "supplier.delete" => JsonSerializer.SerializeToNode(new { deleted = suppliers!.SoftDelete(RequireArg(request,"id")) }, IpcFraming.JsonOptions),
                 "document.count" => JsonSerializer.SerializeToNode(new { count = documents!.Count() }, IpcFraming.JsonOptions),
                 "conflict.count" => JsonSerializer.SerializeToNode(new { count = documents!.CountConflicts() }, IpcFraming.JsonOptions),
                 "backup.create" => JsonSerializer.SerializeToNode(await backupCommand("create"), IpcFraming.JsonOptions),
@@ -299,6 +313,8 @@ public sealed class IpcServer(
     private static string? ArgString(IpcEnvelope request, string name) =>
         request.Args?[name]?.GetValue<string>();
 
+    private static ClientDto ToDto(ClientRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private static SupplierDto ToDto(SupplierRecord r) => new() { Id=r.Id, Name=r.Name, Email=r.Email, Phone=r.Phone, Address=r.Address, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static string RequireArg(IpcEnvelope request, string name) =>
         ArgString(request, name) is { Length: > 0 } value
             ? value

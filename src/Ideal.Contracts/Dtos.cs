@@ -90,6 +90,22 @@ public sealed class DocumentDto
     public string CreatedByDevice { get; set; } = "";
 }
 
+public sealed class ClientDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = "";
+    public string? Email { get; set; } public string? Phone { get; set; }
+    public string? Address { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+
+public sealed class SupplierDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = "";
+    public string? Email { get; set; } public string? Phone { get; set; }
+    public string? Address { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+
 public sealed class ChangeDto
 {
     public long Seq { get; set; }

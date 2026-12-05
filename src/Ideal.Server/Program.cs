@@ -247,6 +247,8 @@ public static class Program
     {
         var bootstrap = ServerBootstrap.Open(options);
         var documents = new DocumentService(bootstrap.Factory);
+        var clients = new ClientService(bootstrap.Factory);
+        var suppliers = new SupplierService(bootstrap.Factory);
         var state = new ServerState
         {
             ServerId = bootstrap.ServerId,
@@ -343,7 +345,9 @@ public static class Program
             method => method == "create" ? Task.FromResult<object?>(RunBackup(backups, state, bootstrap)) : Task.FromResult<object?>(null),
             app.Services.GetRequiredService<ILogger<IpcServer>>(),
             null,
-            pairing);
+            pairing,
+            clients,
+            suppliers);
 
         var backupScheduler = new BackupScheduler(backups, state, bootstrap, options.BackupRetention,
             app.Services.GetRequiredService<ILogger<BackupScheduler>>());

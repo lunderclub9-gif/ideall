@@ -33,3 +33,11 @@ Le cycle de vie des blobs et des attachements est sérialisé afin d’empêcher
 - Dashboard WPF français relié aux données réelles du serveur.
 - Liste, création et suppression confirmée des documents via IPC.
 - Endpoints `document.create`, `document.update` et `document.delete` ajoutés au serveur.
+
+
+### Référentiels Clients/Fournisseurs
+
+- CRUD métier avec validation, horodatage et suppression logique.
+- Endpoints IPC sécurisés pour les listes, créations, mises à jour et suppressions.
+- Panneau WPF français connecté aux données réelles et création rapide.
+- 61 tests automatisés réussis sous Linux, avec test de persistance après réouverture SQLite.
