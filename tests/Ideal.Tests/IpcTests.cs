@@ -24,6 +24,7 @@ public sealed class IpcTests : IDisposable
     private readonly ConstructionSiteService _sites;
     private readonly ProjectService _projects;
     private readonly EntityAttachmentService _attachments;
+    private readonly ContractService _contracts;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -39,6 +40,7 @@ public sealed class IpcTests : IDisposable
         _projects = new ProjectService(_db.Factory);
         var blobs = new BlobStore(_db.Factory, _db.Directory, _db.Key);
         _attachments = new EntityAttachmentService(_db.Factory, blobs);
+        _contracts = new ContractService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
@@ -48,9 +50,47 @@ public sealed class IpcTests : IDisposable
             employees: _employees,
             sites: _sites,
             projects: _projects,
-            entityAttachments: _attachments);
+            entityAttachments: _attachments,
+            contracts: _contracts);
 
         _serverTask = server.RunAsync(_cts.Token);
+    }
+
+    [Fact]
+    public async Task Contracts_and_encrypted_attachments_work_through_authenticated_ipc()
+    {
+        using var client=new IpcClient();
+        await client.ConnectAsync(4000);
+        var contract=await client.CallAsync<ContractDto>("contract.create",new JsonObject
+        {
+            ["title"]="Contrat sablage IPC",["status"]="active",["amount"]=250000,["currency"]="DZD"
+        });
+        Assert.NotNull(contract);
+        Assert.StartsWith("CTR-",contract!.ContractNumber);
+        var update=await client.CallAsync<ContractDto>("contract.update",new JsonObject
+        {
+            ["id"]=contract.Id,["title"]="Contrat sablage IPC",["status"]="completed",["amount"]=250000,["currency"]="DZD",["contractNumber"]=contract.ContractNumber
+        });
+        Assert.Equal("completed",update!.Status);
+        var filtered=await client.CallAsync<List<ContractDto>>("contract.list",new JsonObject{["status"]="completed",["sortBy"]="title"});
+        Assert.Single(filtered!);
+        var bytes=Encoding.UTF8.GetBytes("contract attachment");
+        var attachment=await client.CallAsync<EntityAttachmentDto>("entity.attachment.add",new JsonObject
+        {
+            ["entityType"]="contract",["entityId"]=contract.Id,["name"]="signed.txt",["mime"]="text/plain",["contentBase64"]=Convert.ToBase64String(bytes)
+        });
+        Assert.NotNull(attachment);
+        var downloaded=await client.CallAsync<JsonObject>("entity.attachment.download",new JsonObject
+        {
+            ["id"]=attachment!.Id,["entityType"]="contract",["entityId"]=contract.Id
+        });
+        Assert.Equal(Convert.ToBase64String(bytes),downloaded!["contentBase64"]!.GetValue<string>());
+        await client.CallAsync<object>("entity.attachment.delete",new JsonObject
+        {
+            ["id"]=attachment.Id,["entityType"]="contract",["entityId"]=contract.Id
+        });
+        await client.CallAsync<object>("contract.archive",new JsonObject{["id"]=contract.Id});
+        Assert.Empty(await client.CallAsync<List<ContractDto>>("contract.list"));
     }
 
     [Fact]

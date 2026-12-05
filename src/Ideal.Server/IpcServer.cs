@@ -31,7 +31,8 @@ public sealed class IpcServer(
     EmployeeService? employees = null,
     ConstructionSiteService? sites = null,
     ProjectService? projects = null,
-    EntityAttachmentService? entityAttachments = null,\n    ContractService? contracts = null)
+    EntityAttachmentService? entityAttachments = null,
+    ContractService? contracts = null)
 {
     private readonly byte[] _token = getToken();
     private readonly PairingService? _pairing = pairing;
@@ -389,8 +390,6 @@ public sealed class IpcServer(
             : throw new ArgumentException($"Argument requis : {name}");
 
     private static bool? ArgBool(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<bool>();
-    private static long? ArgLong(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<long>();
-    private static double? ArgDouble(IpcEnvelope request,string name)=>request.Args?[name]?.GetValue<double>();
 
     private static int ArgInt(IpcEnvelope request, string name) =>
         request.Args?[name]?.GetValue<int>() ?? throw new ArgumentException($"Argument requis : {name}");
