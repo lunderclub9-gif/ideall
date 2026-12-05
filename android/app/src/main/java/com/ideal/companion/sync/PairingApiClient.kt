@@ -72,7 +72,7 @@ class PairingApiClient {
         val body = json.encodeToString(PairClaimRequest.serializer(), PairClaimRequest(pairingId, code, sas, deviceName))
             .toRequestBody("application/json".toMediaType())
         val request = Request.Builder().url("$base/v1/pair/claim").post(body).build()
-        return client.newCall(request).execute().use { response ->
+        client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) throw IllegalStateException("Pairing rejected (" + response.code + ").")
             json.decodeFromString(PairClaimResponse.serializer(), raw)
