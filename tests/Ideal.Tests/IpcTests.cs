@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Ideal.Contracts;
+using Ideal.Data;
 using Ideal.Ipc;
 using Ideal.Server;
 using Microsoft.Extensions.Logging.Abstractions;
