@@ -376,7 +376,7 @@ public sealed class IpcServer(
         return new { projectId, memberCount = members.Count, updated = true };
     }
 
-    private static ConstructionSiteDto ToDto(ConstructionSiteRecord r) => new() { Id=r.Id, Name=r.Name, Address=r.Address, City=r.City, PostalCode=r.PostalCode, Latitude=r.Latitude, Longitude=r.Longitude, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
+    private static ConstructionSiteDto ToDto(ConstructionSiteRecord r) => new() { Id=r.Id, Name=r.Name, Address=r.Address, City=r.City, PostalCode=r.PostalCode, Latitude=r.Latitude, Longitude=r.Longitude, Notes=r.Notes, Status=r.Status, Progress=r.Progress, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static ProjectDto ToDto(ProjectRecord r) => new() { Id=r.Id, Name=r.Name, ClientId=r.ClientId, SiteId=r.SiteId, ManagerEmployeeId=r.ManagerEmployeeId, StartDateUtc=r.StartDateUtc, EndDateUtc=r.EndDateUtc, Budget=r.Budget, Currency=r.Currency, Status=r.Status, Progress=r.Progress, Notes=r.Notes, CreatedAtUtc=r.CreatedAtUtc, UpdatedAtUtc=r.UpdatedAtUtc, DeletedAtUtc=r.DeletedAtUtc };
     private static string RequireArg(IpcEnvelope request, string name) =>
         ArgString(request, name) is { Length: > 0 } value
