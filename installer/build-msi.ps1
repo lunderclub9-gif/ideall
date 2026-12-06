@@ -52,6 +52,6 @@ dotnet build (Join-Path $PSScriptRoot "Ideal.Installer.wixproj") `
     -c $Configuration -p:Version=$Version
 if ($LASTEXITCODE -ne 0) { throw "wix build a échoué" }
 
-$msi = Join-Path $PSScriptRoot "bin\$Configuration\IDEAL-$Version.msi"
+$msi = Join-Path $PSScriptRoot "bin\x64\$Configuration\IDEAL-$Version.msi"
 if (-not (Test-Path $msi)) { throw "MSI introuvable : $msi" }
 Write-Host "MSI : $msi" -ForegroundColor Green

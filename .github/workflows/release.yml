@@ -42,7 +42,7 @@ jobs:
           IDEAL_UPDATE_PUBLIC_KEY: ${{ vars.IDEAL_UPDATE_PUBLIC_KEY }}
         run: |
           $version = "${{ inputs.version }}"
-          $msi = "installer/bin/Release/IDEAL-$version.msi"
+          $msi = "installer/bin/x64/Release/IDEAL-$version.msi"
           $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
           $size = (Get-Item $msi).Length
           $manifest = @{
@@ -54,7 +54,7 @@ jobs:
             minimumSchemaVersion = 13
             signatureBase64 = ""
           } | ConvertTo-Json
-          $manifestPath = "installer/bin/Release/update-manifest.json"
+          $manifestPath = "installer/bin/x64/Release/update-manifest.json"
           Set-Content -Path $manifestPath -Value $manifest -Encoding utf8
           dotnet run --project src/Ideal.Updater -c Release -- sign-manifest $manifestPath
           if ($LASTEXITCODE -ne 0) { throw "Manifest signing failed." }
@@ -67,5 +67,5 @@ jobs:
           name: IDEAL v${{ inputs.version }}
           generate_release_notes: true
           files: |
-            installer/bin/Release/IDEAL-${{ inputs.version }}.msi
-            installer/bin/Release/update-manifest.json
+            installer/bin/x64/Release/IDEAL-${{ inputs.version }}.msi
+            installer/bin/x64/Release/update-manifest.json

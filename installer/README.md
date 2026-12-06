@@ -10,7 +10,7 @@ On a Windows 11 machine with the .NET 10 SDK:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 0.1.0
-# → installer\bin\Release\IDEAL-0.1.0.msi
+# → installer\bin\x64\Release\IDEAL-0.1.0.msi
 ```
 
 The script publishes `Ideal.Server`, `Ideal.Desktop` and `Ideal.Tray` as **self-contained**
