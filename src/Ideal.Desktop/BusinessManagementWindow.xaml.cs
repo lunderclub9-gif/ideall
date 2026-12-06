@@ -53,6 +53,14 @@ public partial class BusinessManagementWindow : Window
         return client;
     }
 
+    public void SelectV1Section(string section)
+    {
+        var targetHeader = section is "Rappels" or "Calendrier" ? "Agenda & rappels" : section;
+        var target = BusinessTabs.Items.OfType<TabItem>()
+            .FirstOrDefault(item => string.Equals(item.Header?.ToString(), targetHeader, StringComparison.Ordinal));
+        if (target is not null) BusinessTabs.SelectedItem = target;
+    }
+
     private async Task ReloadAllAsync()
     {
         try
