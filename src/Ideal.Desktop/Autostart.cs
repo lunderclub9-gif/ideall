@@ -45,13 +45,13 @@ internal static class Autostart
         {
             if (enabled)
             {
-                using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey, writable: true);
-                preferences?.DeleteValue(DisabledValue, throwOnMissingValue: false);
+                using var enablePreferences = Registry.CurrentUser.CreateSubKey(PreferencesKey, writable: true);
+                enablePreferences?.DeleteValue(DisabledValue, throwOnMissingValue: false);
                 EnsureTrayRegistered();
                 return;
             }
-            using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey, writable: true);
-            preferences?.SetValue(DisabledValue, 1, RegistryValueKind.DWord);
+            using var disablePreferences = Registry.CurrentUser.CreateSubKey(PreferencesKey, writable: true);
+            disablePreferences?.SetValue(DisabledValue, 1, RegistryValueKind.DWord);
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             key?.DeleteValue(ValueName, throwOnMissingValue: false);
         }
