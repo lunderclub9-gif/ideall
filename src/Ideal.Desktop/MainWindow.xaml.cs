@@ -44,9 +44,23 @@ public partial class MainWindow : Window
             BackupText.Text = status.LastBackupAtUtc <= 0 ? "Aucune" : FormatTimestamp(status.LastBackupAtUtc);
             var documents = await client.CallAsync<List<DocumentDto>>("document.list") ?? new List<DocumentDto>();
             DocumentsList.ItemsSource = documents;
-            await RefreshPartiesAsync(client);
-            EmployeesList.ItemsSource = await client.CallAsync<List<EmployeeDto>>("employee.list") ?? new List<EmployeeDto>();
-            ProjectsList.ItemsSource = await client.CallAsync<List<ProjectDto>>("project.list") ?? new List<ProjectDto>();
+            var nowUtc = DateTimeOffset.UtcNow;
+            var events = await client.CallAsync<List<CalendarEventDto>>("calendar.events", new JsonObject
+            {
+                ["fromUtc"] = nowUtc.AddDays(-365).ToUnixTimeMilliseconds(),
+                ["toUtc"] = nowUtc.AddDays(90).ToUnixTimeMilliseconds()
+            }) ?? new List<CalendarEventDto>();
+            var activeEvents = events.Where(x => x.Status is "pending" or "snoozed").OrderBy(x => x.DueAtUtc).ToList();
+            var nowMs = nowUtc.ToUnixTimeMilliseconds();
+            var dayStart = new DateTimeOffset(DateTime.Today).ToUnixTimeMilliseconds();
+            var dayEnd = new DateTimeOffset(DateTime.Today.AddDays(1)).ToUnixTimeMilliseconds();
+            TodayRemindersList.ItemsSource = activeEvents.Where(x => x.DueAtUtc >= nowMs && x.DueAtUtc < dayEnd).Take(8).ToList();
+            OverdueRemindersList.ItemsSource = activeEvents.Where(x => x.DueAtUtc < nowMs).Take(8).ToList();
+            UpcomingRemindersList.ItemsSource = activeEvents.Where(x => x.DueAtUtc >= dayEnd).Take(8).ToList();
+            PendingTasksList.ItemsSource = (await client.CallAsync<List<TaskDto>>("task.list", new JsonObject
+            {
+                ["status"] = "open"
+            }) ?? new List<TaskDto>()).Take(8).ToList();
             FeedbackText.Text = $"Derni\u00E8re actualisation : {DateTime.Now:HH:mm:ss}";
         }
         catch (Exception ex)
@@ -66,6 +80,10 @@ public partial class MainWindow : Window
         BackupText.Text = "—";
         FeedbackText.Text = detail;
         DocumentsList.ItemsSource = null;
+        TodayRemindersList.ItemsSource = null;
+        OverdueRemindersList.ItemsSource = null;
+        UpcomingRemindersList.ItemsSource = null;
+        PendingTasksList.ItemsSource = null;
     }
 
     private async void OnCreateDocumentClick(object sender, RoutedEventArgs e)
@@ -199,11 +217,29 @@ public partial class MainWindow : Window
         window.ShowDialog();
     }
 
-    private void OnOpenBusinessManagement(object sender, RoutedEventArgs e)
+    private void OnDashboard(object sender, RoutedEventArgs e) => _ = RefreshAsync();
+
+    private void OnOpenDocuments(object sender, RoutedEventArgs e) => DocumentsList.Focus();
+
+    private void OnOpenReminders(object sender, RoutedEventArgs e) => OpenBusinessSection("Rappels");
+    private void OnOpenCalendar(object sender, RoutedEventArgs e) => OpenBusinessSection("Calendrier");
+    private void OnOpenTasks(object sender, RoutedEventArgs e) => OpenBusinessSection("Tâches");
+
+    private void OpenBusinessSection(string section)
     {
         var window = new BusinessManagementWindow { Owner = this };
+        window.SelectV1Section(section);
+        window.ShowDialog();
+        _ = RefreshAsync();
+    }
+
+    private void OnOpenSettings(object sender, RoutedEventArgs e)
+    {
+        var window = new SettingsWindow { Owner = this };
         window.ShowDialog();
     }
+
+    private void OnOpenBusinessManagement(object sender, RoutedEventArgs e) => OpenBusinessSection("Rappels");
 
     private static string FormatTimestamp(long unixMs) => unixMs <= 0
         ? "Jamais"
