@@ -149,3 +149,8 @@ Le workflow GitHub Actions sur `1e4d4d0198d280b8d6f289150fa8156f9e915e81` est en
 ## 2026-12-06 — CI MSI et Android réussis
 
 Le workflow GitHub Actions `47586590042` a terminé avec succès : compilation MSI WiX autonome win-x64, compilation APK Android debug, build .NET, **85/85 tests**, Phase 1 et contrôle de localisation. Artefacts publiés : `ideal-windows-msi` (100 969 644 octets) et `ideal-companion-debug-apk` (15 035 834 octets). Le test d'installation Windows et les tests sur appareil Android restent physiques.
+
+
+## 2026-12-06 — Notification V1 full CI package build
+
+On `notification-system-v1`, GitHub Actions run [47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728) completed successfully: .NET build, 109/109 tests, Phase 1 verification, source localization check, Android debug APK build/upload and self-contained Windows x64 MSI build/upload. Artifacts: `ideal-windows-msi` (101,019,130 bytes) and `ideal-companion-debug-apk` (15,036,981 bytes). These are build artifacts only; physical install, device pairing, native notifications, restore and update tests remain open.
