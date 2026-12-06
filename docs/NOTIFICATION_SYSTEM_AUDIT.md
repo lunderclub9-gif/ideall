@@ -171,3 +171,6 @@ Known UI limitations: Rappels and Calendrier currently open the same agenda/list
 
 
 Latest installer follow-up: the MSI now uses an all-users Start Menu shortcut under ProgramData, the build/release workflows agree on the x64 MSI output path, and the finance service supplies a DZD fallback for nullable persisted currency. The MSI release workflow remains manual and signing secrets/public-key repository configuration are not verified.
+
+
+Current V1 CI artifacts from [run 47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728): `ideal-windows-msi` (101,019,130 bytes) and `ideal-companion-debug-apk` (15,036,981 bytes). Both are build artifacts only. The MSI has not been installed/repair/upgrade/uninstalled on a real Windows machine; the APK has not been paired or tested on a physical Android device.
