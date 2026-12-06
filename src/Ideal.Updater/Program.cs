@@ -24,6 +24,15 @@ switch(args[0])
             File.WriteAllText(args[1],JsonSerializer.Serialize(manifest,options));
         }
         return 0;
+    case "install-msi":
+        if(args.Length<2||!File.Exists(args[1]))return 64;
+        var start=new System.Diagnostics.ProcessStartInfo("msiexec.exe"){UseShellExecute=false};
+        start.ArgumentList.Add("/i");start.ArgumentList.Add(Path.GetFullPath(args[1]));start.ArgumentList.Add("/qn");start.ArgumentList.Add("/norestart");
+        using(var process=System.Diagnostics.Process.Start(start)??throw new InvalidOperationException("Windows Installer could not start."))
+        {
+            await process.WaitForExitAsync();
+            return process.ExitCode is 0 or 3010?0:process.ExitCode;
+        }
     case "verify-manifest":
         if(args.Length<3)return 64;
         var candidate=JsonSerializer.Deserialize<UpdateManifest>(File.ReadAllText(args[1]),options)??throw new InvalidDataException("Invalid manifest.");

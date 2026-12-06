@@ -42,6 +42,11 @@ if (-not [string]::IsNullOrWhiteSpace($env:IDEAL_UPDATE_PUBLIC_KEY)) {
     Set-Content -Path (Join-Path $publish "update-public-key.txt") -Value $key -Encoding ascii -NoNewline
 }
 
+
+$updater = Join-Path $root "src\Ideal.Updater\Ideal.Updater.csproj"
+dotnet publish $updater -c $Configuration -r $Runtime --self-contained true -p:Version=$Version -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $publish
+if ($LASTEXITCODE -ne 0) { throw "dotnet publish a échoué pour Ideal.Updater" }
+
 Write-Host "Compilation du MSI…" -ForegroundColor Cyan
 dotnet build (Join-Path $PSScriptRoot "Ideal.Installer.wixproj") `
     -c $Configuration -p:Version=$Version

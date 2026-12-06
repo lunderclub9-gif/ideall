@@ -42,16 +42,18 @@ internal sealed class UpdateService
             var hash=Convert.ToHexString(await SHA256.HashDataAsync(stream,cancellationToken));
             if(!hash.Equals(manifest.Sha256,StringComparison.OrdinalIgnoreCase))throw new CryptographicException("Update package SHA-256 verification failed.");
         }
-        var start=new ProcessStartInfo("msiexec.exe")
+        var helperSource=Path.Combine(appDirectory,"Ideal.Updater.exe");
+        if(!File.Exists(helperSource))throw new FileNotFoundException("IDEAL update helper is missing.",helperSource);
+        var helperCopy=Path.Combine(Path.GetTempPath(),"IDEAL-Updater-"+Guid.NewGuid().ToString("N")+".exe");
+        File.Copy(helperSource,helperCopy,overwrite:false);
+        var start=new ProcessStartInfo(helperCopy)
         {
             UseShellExecute=true,
             Verb="runas",
             WindowStyle=ProcessWindowStyle.Hidden
         };
-        start.ArgumentList.Add("/i");start.ArgumentList.Add(path);start.ArgumentList.Add("/qn");start.ArgumentList.Add("/norestart");
-        using var process=Process.Start(start)??throw new InvalidOperationException("Windows Installer could not be started.");
-        await process.WaitForExitAsync(cancellationToken);
-        if(process.ExitCode is not(0 or 3010))throw new InvalidOperationException("Windows Installer failed with exit code "+process.ExitCode+".");
+        start.ArgumentList.Add("install-msi");start.ArgumentList.Add(path);
+        _=Process.Start(start)??throw new InvalidOperationException("IDEAL update helper could not be started.");
         return true;
     }
 }
