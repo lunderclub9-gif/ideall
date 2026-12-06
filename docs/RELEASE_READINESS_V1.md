@@ -11,7 +11,7 @@
 |---|---|---|
 | Git isolation | PASS | Work occurs on notification-system-v1; main untouched |
 | Scope separation | PARTIAL | Legacy ERP code remains; V1 navigation must focus only on reminders/tasks/calendar/documents/devices/settings/backups |
-| CI baseline | FAIL / rerun pending | Latest audit branch build passed but test step failed (77 passed, 5 failed); V1 merge commit run must complete green |
+| CI baseline | GREEN on last completed integrated run | Run 47585698950 passed .NET build, 109 tests, Phase 1 verification, localization check, Android Gradle compile and debug APK upload; installer follow-up commit has a newer queued run |
 | .NET restore/build/test | NOT VERIFIED on new head | Fresh CI build and full test run |
 | Reminder CRUD | PARTIAL | One-time create/update/list/archive and snooze/complete IPC exist; delete/restore, priority/category/labels and comprehensive tests remain |
 | Recurrence/time zones | PARTIAL | RRULE subset calculator and DST policies are implemented and unit-tested; WPF/Android editing, full timezone migration behavior and scheduler integration tests remain |
@@ -84,3 +84,10 @@ Migration 15, TaskService, authenticated `task.*` IPC methods, and a French WPF 
 - BackupScheduler copies verified encrypted backups to removable drives and has restore CLI support. No physical USB or Windows replacement-PC restore is claimed.
 - Signed update manifests and package integrity checks are implemented. The Windows updater remains disabled until the public trust key is provisioned; safe rollback is not yet implemented.
 - The tray notification surface uses balloon tips. It does not satisfy the native Windows toast requirement.
+
+
+## CI verification record
+
+- [Run 47585698950](https://github.com/lunderclub9-gif/ideall/actions/runs/47585698950): .NET build passed; 109 automated tests passed; Phase 1 verification passed; French localization check passed; Android Gradle companion build passed and uploaded a debug APK artifact.
+- The subsequent installer merge commit `f63ea398215541c4c11599a01731fff34ea79079` triggered a new run. Its result must be checked before treating that exact head as green.
+- No Windows 10/11 runtime, native toast, physical Android device, USB drive, replacement-PC restore, or real updater installation test is claimed.
