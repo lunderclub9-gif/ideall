@@ -139,3 +139,8 @@ The release workflow cannot publish signed releases until those two repository s
 ## Backup restore and update readiness
 
 See `restore-backup.ps1` for offline restore. The tray verifies signed GitHub update manifests and MSI SHA-256 before launching Windows Installer. To enable releases, configure the GitHub Actions secret `IDEAL_UPDATE_SIGNING_SEED` and variable `IDEAL_UPDATE_PUBLIC_KEY`; the private seed must remain outside Git. The signed release workflow builds the self-contained MSI on Windows and uploads the MSI plus manifest. See `../docs/RELEASE_READINESS.md` for all physical validation blockers.
+
+
+## CI build artifact
+
+The self-contained MSI was built successfully by GitHub Actions run `47586590042` and uploaded as `ideal-windows-msi`. It is a build artifact only; run an install/repair/upgrade/uninstall test on a Windows 11 machine before general release. The artifact is unsigned with Authenticode; signed Ed25519 update manifest provisioning is separate.

@@ -15,7 +15,7 @@ No merge to `main` has been performed.
 - Android offline-first companion: SQLCipher Room store, Android Keystore protected credentials, fingerprint-pinned one-time pairing, mutual-TLS sync, paginated pull, WorkManager scheduling and conflict-preserving local behavior.
 - Signed update manifest verification, background update check and verified MSI installation path; Windows MSI release workflow.
 
-Latest confirmed .NET CI at commit `084a4981c8d12473b9321cd37cc99f8c1dab2c39`: **85/85 tests passed**, build passed, Phase 1 verification passed and source localization check passed. The Android build job is separate and its latest status is available in Actions.
+Latest confirmed .NET CI at commit `084a4981c8d12473b9321cd37cc99f8c1dab2c39`: **85/85 tests passed**, build passed, Phase 1 verification passed and source localization check passed. GitHub Actions run `47586590042` completed successfully: .NET build and 85/85 tests, Android debug APK compilation, and self-contained WiX MSI compilation all passed. Artifacts `ideal-windows-msi` (100,969,644 bytes) and `ideal-companion-debug-apk` (15,035,834 bytes) are available in the run's Artifacts section.
 
 ## Release blockers / physical validation
 
@@ -38,3 +38,13 @@ Latest confirmed .NET CI at commit `084a4981c8d12473b9321cd37cc99f8c1dab2c39`: *
 - Server database remains local-first; Android communicates only through authenticated mutual TLS after one-time pairing.
 - Restore requires stopping the Windows service to avoid database replacement while writes are active.
 - The MSI is self-contained for win-x64 and bundles the .NET runtime; WiX packaging itself must run on Windows.
+
+
+## CI artifacts
+
+Successful run: https://github.com/lunderclub9-gif/ideall/actions/runs/47586590042
+
+- `ideal-windows-msi`: self-contained Windows x64 MSI, 100,969,644 bytes.
+- `ideal-companion-debug-apk`: Android debug APK, 15,035,834 bytes.
+
+These are build artifacts, not evidence of a successful real-machine install, restore, update, or Android pairing test.

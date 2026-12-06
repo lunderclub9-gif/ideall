@@ -105,3 +105,8 @@ Latest confirmed workflow on `audit-and-foundation`, commit `1e4d4d0198d280b8d6f
 The Android companion now has an offline SQLCipher Room store, Android Keystore protected pairing credentials, fingerprint-pinned one-time pairing and mutual-TLS sync. WorkManager schedules sync every 15 minutes when connected. The Windows tray refreshes business deadlines hourly and surfaces unread persistent notifications. Encrypted backups are copied to connected removable USB drives and external copies are verified/retained. Offline restore CLI/script and an Ed25519 signed update manifest verifier/installer path are implemented. Release blockers and required physical checks: `docs/RELEASE_READINESS.md`.
 
 Latest confirmed .NET CI: 85/85 tests passed, build, Phase 1 verification and source localization check passed on `084a4981c8d12473b9321cd37cc99f8c1dab2c39`. Android APK compilation runs in the separate Android CI job; see latest Actions run before distributing the artifact.
+
+
+## Windows MSI and Android artifacts — CI success
+
+GitHub Actions run `47586590042` on `audit-and-foundation` completed successfully. It built the self-contained WiX MSI and Android debug APK and passed the .NET build/test/Phase 1/localization job (**85/85 tests**). Artifacts: `ideal-windows-msi` (100,969,644 bytes) and `ideal-companion-debug-apk` (15,035,834 bytes). Download through the run's Artifacts section. This is a build validation, not a physical install/device test.
