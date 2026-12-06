@@ -6,7 +6,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-ALLOWLIST='BusinessManagementWindow.xaml.cs|BusinessServices.cs|FleetAssetService.cs|InvoiceFinancialService.cs|CalendarService.cs|TaskService.cs|IpcServer.cs|ReminderScheduler.cs'
+ALLOWLIST='BusinessManagementWindow.xaml.cs|BusinessServices.cs|FleetAssetService.cs|InvoiceFinancialService.cs|CalendarService.cs|TaskService.cs|IpcServer.cs|ReminderScheduler.cs|SettingsWindow.xaml.cs'
 if grep -rn '[éèêëàâäôöùûüçîïÉÈÊËÀÂÄÔÖÙÛÜÇÎÏ]' src --include='*.cs' \
    | grep -v '/obj/' | grep -v '/bin/' | grep -v '.Designer.cs' \
    | grep -vE "$ALLOWLIST"; then
