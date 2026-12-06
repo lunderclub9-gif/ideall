@@ -23,8 +23,11 @@ internal sealed class UpdateService
         var manifestJson=await manifestResponse.Content.ReadAsStringAsync(cancellationToken);
         var manifest=JsonSerializer.Deserialize<UpdateManifest>(manifestJson,JsonOptions)??throw new InvalidDataException("Update manifest is empty.");
         if(!UpdateManifestVerifier.Verify(manifest,publicKey,out var error))throw new CryptographicException(error??"Update signature invalid.");
-        var current=Assembly.GetEntryAssembly()?.GetName().Version??new Version(0,0,0);
-        if(!Version.TryParse(manifest.Version,out var next)||next<=current)return false;
+        var rawCurrent=Assembly.GetEntryAssembly()?.GetName().Version??new Version(0,0,0);
+        var current=new Version(rawCurrent.Major,rawCurrent.Minor,Math.Max(rawCurrent.Build,0));
+        if(!Version.TryParse(manifest.Version,out var rawNext))return false;
+        var next=new Version(rawNext.Major,rawNext.Minor,Math.Max(rawNext.Build,0));
+        if(next<=current)return false;
 
         var path=Path.Combine(Path.GetTempPath(),"IDEAL-"+manifest.Version+".msi");
         using(var response=await Http.GetAsync(manifest.ArtifactUrl,HttpCompletionOption.ResponseHeadersRead,cancellationToken))
