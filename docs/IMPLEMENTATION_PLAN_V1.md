@@ -76,7 +76,7 @@
 
 ## Phase 6 — Android companion and native notifications
 
-- Complete French Compose navigation and reminder/task/document screens.
+- [x] Add French Compose document companion and encrypted Room local storage.\n- [ ] Complete reminder/task/document screens and full V1 navigation.
 - Add Room entities/DAOs and encrypted offline persistence.
 - Implement notification channels, runtime POST_NOTIFICATIONS permission and notification actions.
 - Use exact alarms only where justified and permission-approved; otherwise schedule best-effort work.
@@ -87,7 +87,7 @@
 
 - Implement Android pairing UI and certificate/private-key storage using Android Keystore.
 - Add manual server address, TLS identity verification and mTLS.
-- Extend sync to reminders, recurrence rules, occurrences, tasks, documents and tombstones.
+- [ ] Extend sync to reminders, recurrence rules, occurrences, tasks, documents and tombstones; current implementation syncs documents only.
 - Implement per-entity operation IDs, sequence cursors, base revisions and conflict presentation.
 - Add resumable chunked encrypted attachment transfer with hash verification.
 - Implement device list, revoke, last-seen and last-sync information.
@@ -97,16 +97,16 @@
 
 - Confirm daily local backup runs once per calendar day and catches up after downtime.
 - Retain 30 daily restore points according to a documented storage/retention model.
-- Add atomic external drive copy when a configured eligible drive is connected.
+- [x] Add verified encrypted backup copy to detected removable external drives.
 - Add manual backup, integrity verification, progress/status and explicit restore confirmation.
-- Restore database and all encrypted blobs into a replacement Windows installation.
+- [ ] Restore database and all encrypted blobs into a replacement Windows installation (CI replacement-directory restore exists; Windows drill pending).
 - Never overwrite live data until backup verification and explicit confirmation succeed.
 
 ## Phase 9 — Automatic updates and installer
 
 - Build signed Windows packages from GitHub Releases.
-- Embed/pin trusted update public key; verify signed manifest and package hash before installation.
-- Stage update, stop service safely, preserve data, migrate with pre-migration backup and roll back binaries on failure.
+- [x] Add Ed25519 signed manifest verification and package hash/size checks.\n- [ ] Provision trusted public key in installer and verify real signed release installation.
+- [ ] Stage update, stop service safely, preserve data, migrate with pre-migration backup and roll back binaries on failure.
 - Separate updater from the service it updates.
 - Add update UI/checks and user-visible release notes.
 - Android version notice opens the normal approved installation flow; no silent APK installation.
