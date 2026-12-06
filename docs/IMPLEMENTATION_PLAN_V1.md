@@ -108,7 +108,8 @@
 
 - Build signed Windows packages from GitHub Releases.
 - [x] Add Ed25519 signed manifest verification and package hash/size checks.
-- [x] Add CI job that builds and uploads the self-contained Windows x64 MSI from notification-system-v1.\n- [ ] Provision trusted public key in installer and verify real signed release installation.
+- [x] Add CI job that builds and uploads the self-contained Windows x64 MSI from notification-system-v1.
+- [ ] Provision trusted public key in installer and verify real signed release installation.
 - [ ] Stage update, stop service safely, preserve data, migrate with pre-migration backup and roll back binaries on failure.
 - Separate updater from the service it updates.
 - Add update UI/checks and user-visible release notes.
