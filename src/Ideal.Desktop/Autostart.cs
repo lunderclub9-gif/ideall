@@ -12,7 +12,7 @@ internal static class Autostart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "IDEAL";
-    private const string PreferencesKey = @"Software\\IDEAL";
+    private const string PreferencesKey = @"Software\IDEAL";
     private const string DisabledValue = "TrayAutostartDisabled";
 
     private static bool IsDisabledByUser()
