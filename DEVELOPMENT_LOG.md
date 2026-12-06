@@ -144,3 +144,8 @@ Le workflow GitHub Actions sur `1e4d4d0198d280b8d6f289150fa8156f9e915e81` est en
 - Notifications: Windows tray checks unread persistent notifications, refreshes business deadlines hourly and displays balloon alerts.
 - Updates: Ed25519 manifest verifier, key generation/signing CLI, background tray checker and verified MSI install via UAC; signed release workflow added. Automatic updates remain intentionally disabled until the repository owner provisions the private signing seed secret and public key variable.
 - Installer: win-x64 publishing changed to self-contained. MSI must still be built and physically tested on Windows 11.
+
+
+## 2026-12-06 — CI MSI et Android réussis
+
+Le workflow GitHub Actions `47586590042` a terminé avec succès : compilation MSI WiX autonome win-x64, compilation APK Android debug, build .NET, **85/85 tests**, Phase 1 et contrôle de localisation. Artefacts publiés : `ideal-windows-msi` (100 969 644 octets) et `ideal-companion-debug-apk` (15 035 834 octets). Le test d'installation Windows et les tests sur appareil Android restent physiques.

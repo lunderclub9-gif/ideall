@@ -45,3 +45,8 @@ The pairing endpoint is a one-time, code/SAS protected HTTPS endpoint. The ordin
 ## CI build artifact
 
 The GitHub Actions job `Android companion build` compiles `app:assembleDebug` and uploads the APK as `ideal-companion-debug-apk`. Download it from the successful workflow run's Artifacts section. This artifact is a debug build, not a signed Play Store release.
+
+
+## Verified CI artifact
+
+GitHub Actions run `47586590042` successfully compiled and uploaded `ideal-companion-debug-apk` (15,035,834 bytes). This is a debug APK for controlled testing, not a signed Play Store package. Test pairing and sync on a real Android device before relying on it.
