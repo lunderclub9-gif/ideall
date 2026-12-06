@@ -144,3 +144,8 @@ See `restore-backup.ps1` for offline restore. The tray verifies signed GitHub up
 ## CI build artifact
 
 The self-contained MSI was built successfully by GitHub Actions run `47586590042` and uploaded as `ideal-windows-msi`. It is a build artifact only; run an install/repair/upgrade/uninstall test on a Windows 11 machine before general release. The artifact is unsigned with Authenticode; signed Ed25519 update manifest provisioning is separate.
+
+
+## Current notification V1 artifact
+
+The current `notification-system-v1` branch produced a self-contained Windows x64 MSI in [CI run 47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728), artifact `ideal-windows-msi` (101,019,130 bytes). Download it from the run's Artifacts section. This is a test build, not an Authenticode-signed public release. Install/repair/upgrade/uninstall and rollback still require physical Windows validation.
