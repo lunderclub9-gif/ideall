@@ -108,7 +108,7 @@
 
 - Build signed Windows packages from GitHub Releases.
 - [x] Add Ed25519 signed manifest verification and package hash/size checks.
-- [ ] Provision trusted public key in installer and verify real signed release installation.
+- [x] Add CI job that builds and uploads the self-contained Windows x64 MSI from notification-system-v1.\n- [ ] Provision trusted public key in installer and verify real signed release installation.
 - [ ] Stage update, stop service safely, preserve data, migrate with pre-migration backup and roll back binaries on failure.
 - Separate updater from the service it updates.
 - Add update UI/checks and user-visible release notes.
@@ -131,3 +131,6 @@
 - CI result linked.
 - Platform-dependent items explicitly marked verified or unverified.
 - No changes to main and no destructive data/schema operation without backup and justification.
+
+
+Latest full V1 CI success: run 47587376728 on 13548add. The run passed .NET build, 109 tests, Phase 1 verification, localization, Android APK and Windows MSI build/upload. Physical platform tests remain unchecked.
