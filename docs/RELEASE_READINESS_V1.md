@@ -11,7 +11,7 @@
 |---|---|---|
 | Git isolation | PASS | Work occurs on notification-system-v1; main untouched |
 | Scope separation | PARTIAL | Legacy ERP code remains; V1 navigation must focus only on reminders/tasks/calendar/documents/devices/settings/backups |
-| CI baseline | GREEN on baseline; latest head pending | Run 47585698950 passed .NET build, 109 tests, Phase 1 verification, localization check, Android Gradle compile and debug APK upload. Run 47586563550 passed build/tests/Android but failed only the localization allowlist; fix ef72f17 and installer merge 82bcf67 require a fresh green run |
+| CI baseline | GREEN on current V1 head | Run 47587376728 on commit 13548add passed .NET build, 109 tests, Phase 1 verification, localization check, Android APK build/upload and Windows self-contained MSI build/upload |
 | .NET restore/build/test | NOT VERIFIED on new head | Fresh CI build and full test run |
 | Reminder CRUD | PARTIAL | One-time create/update/list/archive and snooze/complete IPC exist; delete/restore, priority/category/labels and comprehensive tests remain |
 | Recurrence/time zones | PARTIAL | RRULE subset calculator and DST policies are implemented and unit-tested; WPF/Android editing, full timezone migration behavior and scheduler integration tests remain |
@@ -99,3 +99,13 @@ The main WPF window now displays live today/overdue/upcoming reminders and open 
 
 
 Installer follow-up now includes the ProgramData all-users Start Menu shortcut, aligned x64 MSI artifact paths and the DZD fallback fix. No signed MSI has been published or installed in a Windows runtime test; release signing secrets and trust-key configuration remain unverified.
+
+
+## Current V1 build artifacts
+
+Successful current-branch run: [47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728).
+
+- `ideal-windows-msi`: 101,019,130 bytes, self-contained Windows x64 MSI.
+- `ideal-companion-debug-apk`: 15,036,981 bytes, Android debug APK.
+
+These artifacts are available in the run's Artifacts section. They prove build/package generation only. No real Windows install/upgrade/uninstall, Windows native toast, Android pairing/notification, physical USB, or replacement-PC restore test has been performed.
