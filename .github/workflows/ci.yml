@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, audit-and-foundation]
+    branches: [main, audit-and-foundation, notification-system-v1]
   pull_request:
     branches: [main]
 
@@ -23,12 +23,8 @@ jobs:
         run: dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --configuration Release --no-build
       - name: Phase 1 verify
         run: bash scripts/phase1-verify.sh
-      - name: No French literals in src
-        run: |
-          if grep -rn '[éèêëàâäôöùûüçîïÉÈÊËÀÂÄÔÖÙÛÜÇÎÏ]' src --include='*.cs' | grep -v 'obj/' | grep -v 'bin/' | grep -v '.Designer.cs'; then
-            echo "::error::French string literals found in src/"; exit 1;
-          fi
-          echo "OK: no French literals in src/"
+      - name: No unlocalized French literals in src
+        run: bash scripts/check-no-french-literals.sh
   android-build:
     name: Android companion build
     runs-on: ubuntu-latest
