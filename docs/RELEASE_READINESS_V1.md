@@ -11,7 +11,7 @@
 |---|---|---|
 | Git isolation | PASS | Work occurs on notification-system-v1; main untouched |
 | Scope separation | PARTIAL | Legacy ERP code remains; V1 navigation must focus only on reminders/tasks/calendar/documents/devices/settings/backups |
-| CI baseline | GREEN on last completed integrated run | Run 47585698950 passed .NET build, 109 tests, Phase 1 verification, localization check, Android Gradle compile and debug APK upload; installer follow-up commit has a newer queued run |
+| CI baseline | GREEN on baseline; latest head pending | Run 47585698950 passed .NET build, 109 tests, Phase 1 verification, localization check, Android Gradle compile and debug APK upload. Run 47586563550 passed build/tests/Android but failed only the localization allowlist; fix ef72f17 and installer merge 82bcf67 require a fresh green run |
 | .NET restore/build/test | NOT VERIFIED on new head | Fresh CI build and full test run |
 | Reminder CRUD | PARTIAL | One-time create/update/list/archive and snooze/complete IPC exist; delete/restore, priority/category/labels and comprehensive tests remain |
 | Recurrence/time zones | PARTIAL | RRULE subset calculator and DST policies are implemented and unit-tested; WPF/Android editing, full timezone migration behavior and scheduler integration tests remain |
@@ -96,3 +96,6 @@ Migration 15, TaskService, authenticated `task.*` IPC methods, and a French WPF 
 ## Desktop shell status
 
 The main WPF window now displays live today/overdue/upcoming reminders and open tasks, plus document/device/sync/backup status. It provides V1 navigation actions and hides legacy ERP tabs without deleting their code/data. Settings currently supports the per-user tray auto-start preference. Device management is limited to pairing, and backup management is limited to creating a backup from the UI; revocation and restore/verification UI remain release blockers.
+
+
+Installer follow-up now includes the ProgramData all-users Start Menu shortcut, aligned x64 MSI artifact paths and the DZD fallback fix. No signed MSI has been published or installed in a Windows runtime test; release signing secrets and trust-key configuration remain unverified.
