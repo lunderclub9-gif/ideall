@@ -110,3 +110,8 @@ Latest confirmed .NET CI: 85/85 tests passed, build, Phase 1 verification and so
 ## Windows MSI and Android artifacts — CI success
 
 GitHub Actions run `47586590042` on `audit-and-foundation` completed successfully. It built the self-contained WiX MSI and Android debug APK and passed the .NET build/test/Phase 1/localization job (**85/85 tests**). Artifacts: `ideal-windows-msi` (100,969,644 bytes) and `ideal-companion-debug-apk` (15,035,834 bytes). Download through the run's Artifacts section. This is a build validation, not a physical install/device test.
+
+
+## Notification V1 branch CI status
+
+Current branch: `notification-system-v1`, head `13548add08addb7c3ddb9e4865ff6e5d20b26bd5`. Successful Actions run [47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728): .NET build, 109/109 tests, Phase 1, localization, Android debug APK and self-contained Windows MSI build/upload. Artifacts: `ideal-windows-msi` (101,019,130 bytes), `ideal-companion-debug-apk` (15,036,981 bytes). Release readiness remains blocked on native notification delivery, Android reminder/task workflows, complete sync/calendar/document UI, device revocation, rollback and physical Windows/Android validation.
