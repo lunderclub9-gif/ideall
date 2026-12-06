@@ -113,13 +113,13 @@
 
     <!-- ===== shortcuts and install registry ===== -->
 
-    <StandardDirectory Id="ProgramMenuFolder">
+    <StandardDirectory Id="CommonProgramsFolder">
       <Directory Id="AppMenuFolder" Name="IDEAL" />
     </StandardDirectory>
 
     <Component Id="StartMenuShortcut" Directory="AppMenuFolder"
                Guid="B3E6A2D7-5F19-42C8-9E64-1D807A3B5C26">
-      <Shortcut Id="DesktopShortcut" Name="IDEAL"
+      <Shortcut Id="StartMenuShortcut" Name="IDEAL"
                 Description="IDEAL — Gestion documentaire"
                 Target="[APPDIR]Ideal.Desktop.exe"
                 WorkingDirectory="APPDIR" />
