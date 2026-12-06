@@ -17,16 +17,16 @@
 | Recurrence/time zones | PARTIAL | RRULE subset calculator and DST policies are implemented and unit-tested; WPF/Android editing, full timezone migration behavior and scheduler integration tests remain |
 | Scheduler restart recovery | PARTIAL | Server scheduler materializes a 30-day catch-up / 90-day look-ahead window idempotently; native delivery recovery is not implemented |
 | Duplicate notification prevention | PARTIAL | Unique occurrence key prevents duplicate materialization; no per-device native-delivery ledger or acknowledgement |
-| Windows native toast | NOT READY / NOT VERIFIED | Current tray process shows only service-down balloon; native reminder toast host and activation absent |
+| Windows native toast | NOT READY / NOT VERIFIED | Tray shows reminders using WinForms balloon tips, not native Windows toast notifications; activation and actions absent |
 | Windows service/IPC security | PARTIAL / NOT VERIFIED | Windows service, ACL/SID, owner account and negative authorization tests |
 | Tasks | PARTIAL | Task schema/service/history, authenticated IPC and WPF tab exist; Android support, task attachment UI, full calendar projection and CI verification remain |
 | Calendar | PARTIAL | Bounded event list and WPF agenda tab exist; true month/week/day views and calendar tests absent |
 | Documents and attachments | PARTIAL | Existing document services/BlobStore; full UI, preview/export/print and reminder/task links remain |
-| Android UI | NOT READY | MainActivity remains a static “IDEAL Companion” label; no V1 reminder/task screens |
-| Android native notifications | NOT READY / NOT VERIFIED | No notification channel/permission/action implementation found |
-| Pairing and sync | PARTIAL | Server primitives exist; Android pairing, entity coverage, revocation and attachment transfer need proof |
-| Backup/restore | PARTIAL | Container and smoke tests exist; 30-day schedule, USB automation and clean replacement-PC restore need verification |
-| Automatic updates | NOT READY | Signed GitHub Release manifest/package, staged update and rollback tests |
+| Android UI | PARTIAL | French Compose document companion, encrypted Room storage, pairing UI and periodic mTLS sync exist; reminder/task screens remain absent |
+| Android native notifications | NOT READY / NOT VERIFIED | No notification channel, POST_NOTIFICATIONS permission flow, reminder actions or device delivery tests found |
+| Pairing and sync | PARTIAL | Windows/Android pairing and mTLS document sync are implemented in code; reminder/task sync, owner revocation, attachment transfer and physical device tests remain |
+| Backup/restore | PARTIAL | Daily/catch-up scheduler, removable-drive copies, retention and verify/restore CLI exist; CI restore runs on Linux, but Windows replacement-PC and real USB tests remain |
+| Automatic updates | PARTIAL | Ed25519 manifest signing/verification, GitHub release download and SHA-256/size verification exist; trust-key provisioning, rollback and real MSI update test remain |
 | Installer | NOT VERIFIED | Windows clean-machine MSI install/uninstall/upgrade |
 | French UX | PARTIAL | Full WPF and Android UI review required |
 | 4 GB RAM performance | NOT VERIFIED | Measured cold start, idle/peak memory and scheduler load on target hardware |
@@ -75,3 +75,12 @@ Migration 14, the recurrence parser/calculator, recurring occurrence materialize
 ## Task milestone evidence
 
 Migration 15, TaskService, authenticated `task.*` IPC methods, and a French WPF task tab have been added. The tab supports list/edit/complete/archive/restore/soft-delete. Reminder association and encrypted attachment owner types are supported in the data layer. Android integration and WPF attachment selection are still not implemented; wait for latest CI before marking the automated tests green.
+
+
+## Platform work now present but not release-verified
+
+- Android has a French document companion, encrypted local Room database, Android Keystore pairing credentials, TLS-pinned pairing and WorkManager-based mTLS sync. It does not yet manage reminders/tasks or show native Android reminders.
+- Windows pairing UI and server claim endpoint are integrated. No physical Android pairing test is claimed.
+- BackupScheduler copies verified encrypted backups to removable drives and has restore CLI support. No physical USB or Windows replacement-PC restore is claimed.
+- Signed update manifests and package integrity checks are implemented. The Windows updater remains disabled until the public trust key is provisioned; safe rollback is not yet implemented.
+- The tray notification surface uses balloon tips. It does not satisfy the native Windows toast requirement.
