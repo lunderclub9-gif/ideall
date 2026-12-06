@@ -13,6 +13,29 @@ internal static class Autostart
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "IDEAL";
 
+    public static bool IsTrayRegistered()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: false);
+            return key?.GetValue(ValueName) is string command && !string.IsNullOrWhiteSpace(command);
+        }
+        catch { return false; }
+    }
+
+    public static void SetTrayRegistered(bool enabled)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        if (enabled) { EnsureTrayRegistered(); return; }
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            key?.DeleteValue(ValueName, throwOnMissingValue: false);
+        }
+        catch { throw; }
+    }
+
     public static void EnsureTrayRegistered()
     {
         if (!OperatingSystem.IsWindows()) return;
