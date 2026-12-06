@@ -12,12 +12,26 @@ internal static class Autostart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "IDEAL";
+    private const string PreferencesKey = @"Software\\IDEAL";
+    private const string DisabledValue = "TrayAutostartDisabled";
+
+    private static bool IsDisabledByUser()
+    {
+        try
+        {
+            using var preferences = Registry.CurrentUser.OpenSubKey(PreferencesKey, writable: false);
+            return preferences?.GetValue(DisabledValue) is int disabled && disabled == 1;
+        }
+        catch { return false; }
+    }
 
     public static bool IsTrayRegistered()
     {
         if (!OperatingSystem.IsWindows()) return false;
         try
         {
+            using var preferences = Registry.CurrentUser.OpenSubKey(PreferencesKey, writable: false);
+            if (preferences?.GetValue(DisabledValue) is int disabled && disabled == 1) return false;
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: false);
             return key?.GetValue(ValueName) is string command && !string.IsNullOrWhiteSpace(command);
         }
@@ -27,9 +41,17 @@ internal static class Autostart
     public static void SetTrayRegistered(bool enabled)
     {
         if (!OperatingSystem.IsWindows()) return;
-        if (enabled) { EnsureTrayRegistered(); return; }
         try
         {
+            if (enabled)
+            {
+                using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey, writable: true);
+                preferences?.DeleteValue(DisabledValue, throwOnMissingValue: false);
+                EnsureTrayRegistered();
+                return;
+            }
+            using var preferences = Registry.CurrentUser.CreateSubKey(PreferencesKey, writable: true);
+            preferences?.SetValue(DisabledValue, 1, RegistryValueKind.DWord);
             using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
             key?.DeleteValue(ValueName, throwOnMissingValue: false);
         }
@@ -38,7 +60,7 @@ internal static class Autostart
 
     public static void EnsureTrayRegistered()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() || IsDisabledByUser()) return;
 
         try
         {
