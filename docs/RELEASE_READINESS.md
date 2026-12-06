@@ -48,3 +48,8 @@ Successful run: https://github.com/lunderclub9-gif/ideall/actions/runs/475865900
 - `ideal-companion-debug-apk`: Android debug APK, 15,035,834 bytes.
 
 These are build artifacts, not evidence of a successful real-machine install, restore, update, or Android pairing test.
+
+
+## Notification V1 branch verification
+
+The current V1 branch has its own successful full CI package run: [47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728). It passed .NET build and 109 tests, Phase 1, localization, Android debug APK build/upload and Windows self-contained MSI build/upload. Artifacts are `ideal-windows-msi` (101,019,130 bytes) and `ideal-companion-debug-apk` (15,036,981 bytes). This does not replace physical installation, pairing, native notification or restore testing.
