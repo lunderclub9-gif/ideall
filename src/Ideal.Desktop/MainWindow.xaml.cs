@@ -52,7 +52,6 @@ public partial class MainWindow : Window
             }) ?? new List<CalendarEventDto>();
             var activeEvents = events.Where(x => x.Status is "pending" or "snoozed").OrderBy(x => x.DueAtUtc).ToList();
             var nowMs = nowUtc.ToUnixTimeMilliseconds();
-            var dayStart = new DateTimeOffset(DateTime.Today).ToUnixTimeMilliseconds();
             var dayEnd = new DateTimeOffset(DateTime.Today.AddDays(1)).ToUnixTimeMilliseconds();
             TodayRemindersList.ItemsSource = activeEvents.Where(x => x.DueAtUtc >= nowMs && x.DueAtUtc < dayEnd).Take(8).ToList();
             OverdueRemindersList.ItemsSource = activeEvents.Where(x => x.DueAtUtc < nowMs).Take(8).ToList();
