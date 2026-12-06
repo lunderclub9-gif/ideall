@@ -68,15 +68,13 @@
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
-                      Account="NT SERVICE\IDEALServer" />
-
-      <!-- Automatic (Delayed Start) + SCM recovery: 60 s, 120 s, 300 s, reset after a day. -->
-      <util:ServiceConfig ServiceName="IDEALServer"
-                          FirstFailureActionType="restart"
-                          SecondFailureActionType="restart"
-                          ThirdFailureActionType="restart"
-                          RestartServiceDelayInSeconds="60"
-                          ResetPeriodInDays="1" />
+                      Account="NT SERVICE\IDEALServer">
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="60"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
 
       <ServiceControl Id="IdealServerControl" Name="IDEALServer"
                       Start="install" Stop="both" Remove="uninstall" Wait="yes" />
