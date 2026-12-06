@@ -36,8 +36,8 @@ it, and nothing in this file claims the MSI installs or runs.
 | Action | Detail |
 |---|---|
 | Files | `C:\Program Files\IDEAL\app\` (harvested from the publish folder; the server exe is authored explicitly) |
-| Service | `IDEALServer`, display name « IDEAL — Serveur central », **Automatic Start**, account `NT SERVICE\IDEALServer` (virtual account, not LocalSystem, not a user) |
-| Recovery | SCM restart action configured for the first three failures with a 60 s delay; failure counter reset after 1 day |
+| Service | `IDEALServer`, display name « IDEAL — Serveur central », **Automatic (Delayed Start)**, account `NT SERVICE\IDEALServer` (virtual account, not LocalSystem, not a user) |
+| Recovery | SCM restarts after 60 s, 120 s, 300 s; failure counter reset after 1 day |
 | Data directory | `C:\ProgramData\IDEAL` created with full control for SYSTEM, Administrators and `NT SERVICE\IDEALServer`. **No `Users` ACE** (see the token note below) |
 | Firewall | inbound TCP 8443, **Private profile only**, created at install; failures ignored so a locked-down policy cannot break the install |
 | Shortcut | Start menu → IDEAL (`Ideal.Desktop.exe`) |
@@ -93,7 +93,7 @@ it, and nothing in this file claims the MSI installs or runs.
 ## Verification checklist (must be run on Windows 11)
 
 - [ ] `msiexec /i IDEAL-0.1.0.msi` on a clean VM; app files under `C:\Program Files\IDEAL\app`
-- [ ] `sc query IDEALServer` → `RUNNING`, start type Automatic
+- [ ] `sc query IDEALServer` → `RUNNING`, start type Automatic (Delayed)
 - [ ] `%ProgramData%\IDEAL` ACL contains SYSTEM, Administrators, `NT SERVICE\IDEALServer`
       and **not** `Users`
 - [ ] reboot → service running with no user logged in; `netsh advfirewall firewall show rule name="IDEAL Server (réseau local)"`
