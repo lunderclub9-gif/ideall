@@ -91,3 +91,8 @@ Migration 15, TaskService, authenticated `task.*` IPC methods, and a French WPF 
 - [Run 47585698950](https://github.com/lunderclub9-gif/ideall/actions/runs/47585698950): .NET build passed; 109 automated tests passed; Phase 1 verification passed; French localization check passed; Android Gradle companion build passed and uploaded a debug APK artifact.
 - The subsequent installer merge commit `f63ea398215541c4c11599a01731fff34ea79079` triggered a new run. Its result must be checked before treating that exact head as green.
 - No Windows 10/11 runtime, native toast, physical Android device, USB drive, replacement-PC restore, or real updater installation test is claimed.
+
+
+## Desktop shell status
+
+The main WPF window now displays live today/overdue/upcoming reminders and open tasks, plus document/device/sync/backup status. It provides V1 navigation actions and hides legacy ERP tabs without deleting their code/data. Settings currently supports the per-user tray auto-start preference. Device management is limited to pairing, and backup management is limited to creating a backup from the UI; revocation and restore/verification UI remain release blockers.
