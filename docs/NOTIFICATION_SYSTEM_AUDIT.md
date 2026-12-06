@@ -56,7 +56,7 @@ Status definitions: **Implemented** means code path exists and is integrated; **
 | Overdue/upcoming/history queries | Partial | CalendarService supports bounded date-range events and notification inbox; dedicated overdue/upcoming/history semantics are absent |
 | Windows native reminder toasts | Missing | Ideal.Tray only checks server health and shows a service-down balloon; persistent DB notifications are not native reminder toasts |
 | Toast deep-link/actions | Missing | No reminder activation/action integration found |
-| WPF reminder screens | Partial | A French “Agenda & rappels” tab, manual reminder editor, business deadline list and unread notification inbox exist inside the legacy business window; no true month/week/day calendar or V1 top-level navigation |
+| WPF reminder screens | Partial | French Agenda & rappels view, one-time reminder editor, notification inbox, completion/snooze/dismiss actions and a V1 dashboard are wired to real IPC/database data; no true month/week/day grid or full recurrence editor |
 | Tasks | Partial | Migration 15 adds task/task_history; TaskService supports CRUD, complete, archive, soft delete/restore, priority/category/reminder association and history; authenticated IPC and a French WPF tab are wired. Android task storage/UI and full task calendar projection remain missing |
 | Calendar | Missing | No calendar UI/query service found |
 | Android app shell | Placeholder | MainActivity displays static text |
@@ -161,3 +161,10 @@ The V1 branch therefore has more platform foundation than the original audit sna
 
 
 CI evidence: [GitHub Actions run 47585698950](https://github.com/lunderclub9-gif/ideall/actions/runs/47585698950). This is build/test evidence only; it does not constitute native Windows toast verification, physical Android pairing/notification testing, USB hardware testing or Windows replacement-PC recovery testing.
+
+
+## 11. V1 desktop navigation and dashboard
+
+The WPF shell now presents Tableau de bord, Rappels, Calendrier, Tâches, Documents, Appareils, Paramètres and Sauvegardes actions. The dashboard reads real calendar events and open tasks from IPC, showing today's reminders, overdue reminders, upcoming reminders and pending tasks alongside document/device/sync/backup status. Legacy ERP tabs are hidden in the desktop UI while their code and data remain preserved. The old operational window now exposes only the V1 agenda/reminder and task tabs.
+
+Known UI limitations: Rappels and Calendrier currently open the same agenda/list view rather than distinct reminder and month/week/day calendar experiences; Appareils opens the pairing flow but does not yet provide a device list/revocation console; Sauvegardes creates a backup but does not yet provide a full restore/verification manager; Paramètres currently controls only tray auto-start. Documents CRUD exists, but reminder/task attachment pickers, full previews and print/export UI remain incomplete.
