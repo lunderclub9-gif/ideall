@@ -50,3 +50,8 @@ The GitHub Actions job `Android companion build` compiles `app:assembleDebug` an
 ## Verified CI artifact
 
 GitHub Actions run `47586590042` successfully compiled and uploaded `ideal-companion-debug-apk` (15,035,834 bytes). This is a debug APK for controlled testing, not a signed Play Store package. Test pairing and sync on a real Android device before relying on it.
+
+
+## Current notification V1 artifact
+
+The current `notification-system-v1` branch produced `ideal-companion-debug-apk` (15,036,981 bytes) in [CI run 47587376728](https://github.com/lunderclub9-gif/ideall/actions/runs/47587376728). Download it from the run's Artifacts section. This is a debug APK, not a signed Play Store release. Pairing and synchronization must be tested on a real Android device before relying on it.
