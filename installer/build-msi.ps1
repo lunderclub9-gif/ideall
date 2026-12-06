@@ -9,7 +9,7 @@
     powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1
     powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 0.2.0
 
-  The MSI lands in installer\bin\Release\IDEAL-<version>.msi
+  The MSI lands in installer\bin\x64\Release\IDEAL-<version>.msi
 #>
 param(
     [string]$Configuration = "Release",
