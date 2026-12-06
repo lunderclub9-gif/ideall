@@ -4,7 +4,7 @@ namespace Ideal.Data;
 
 public static class Migrations
 {
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 15;
 
     private static readonly (int Version, string Description, string Sql)[] Steps =
     {
@@ -486,6 +486,76 @@ public static class Migrations
             );
             CREATE INDEX IF NOT EXISTS ix_notification_status_due ON notification(status,due_at);
             """)
+        ,
+        (14, "phase15-reminder-recurrence-and-delivery", """
+            ALTER TABLE reminder_rule ADD COLUMN time_zone_id TEXT NOT NULL DEFAULT 'UTC';
+            ALTER TABLE reminder_rule ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal';
+            ALTER TABLE reminder_rule ADD COLUMN category TEXT NULL;
+            ALTER TABLE reminder_rule ADD COLUMN labels_json TEXT NOT NULL DEFAULT '[]';
+            ALTER TABLE reminder_rule ADD COLUMN archived_at INTEGER NULL;
+            ALTER TABLE reminder_occurrence ADD COLUMN occurrence_key TEXT NULL;
+            UPDATE reminder_occurrence SET occurrence_key = rule_id || ':' || due_at || CASE WHEN id = (SELECT MIN(existing.id) FROM reminder_occurrence existing WHERE existing.rule_id = reminder_occurrence.rule_id AND existing.due_at = reminder_occurrence.due_at) THEN '' ELSE ':' || id END WHERE occurrence_key IS NULL;
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_reminder_occurrence_key ON reminder_occurrence(occurrence_key) WHERE occurrence_key IS NOT NULL;
+            ALTER TABLE notification ADD COLUMN delivery_state TEXT NOT NULL DEFAULT 'pending';
+            ALTER TABLE notification ADD COLUMN delivered_at INTEGER NULL;
+            CREATE TABLE IF NOT EXISTS reminder_history (
+                id TEXT PRIMARY KEY,
+                rule_id TEXT NOT NULL REFERENCES reminder_rule(id) ON DELETE CASCADE,
+                occurrence_id TEXT NULL REFERENCES reminder_occurrence(id) ON DELETE SET NULL,
+                action TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_reminder_history_rule ON reminder_history(rule_id,created_at);
+            """)
+        ,
+        (15, "phase16-tasks-and-reminder-attachments", """
+            CREATE TABLE IF NOT EXISTS task (
+                id TEXT PRIMARY KEY,
+                title TEXT NOT NULL,
+                description TEXT NULL,
+                due_at INTEGER NULL,
+                priority TEXT NOT NULL DEFAULT 'normal' CHECK(priority IN ('low','normal','high','urgent')),
+                category TEXT NULL,
+                status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','completed')),
+                reminder_id TEXT NULL REFERENCES reminder_rule(id) ON DELETE SET NULL,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                completed_at INTEGER NULL,
+                archived_at INTEGER NULL,
+                deleted_at INTEGER NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_task_due_status ON task(status,due_at);
+            CREATE INDEX IF NOT EXISTS ix_task_category ON task(category);
+            CREATE TABLE IF NOT EXISTS task_history (
+                id TEXT PRIMARY KEY,
+                task_id TEXT NOT NULL REFERENCES task(id) ON DELETE CASCADE,
+                action TEXT NOT NULL,
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_task_history_task ON task_history(task_id,created_at);
+            DROP INDEX IF EXISTS ix_entity_attachment_owner;
+            DROP INDEX IF EXISTS ix_entity_attachment_blob;
+            ALTER TABLE entity_attachment RENAME TO entity_attachment_previous;
+            CREATE TABLE entity_attachment (
+                id TEXT PRIMARY KEY,
+                entity_type TEXT NOT NULL CHECK(entity_type IN ('employee','project','site','contract','vehicle','equipment','reminder','task')),
+                entity_id TEXT NOT NULL,
+                blob_hash TEXT NOT NULL REFERENCES blob(hash),
+                name TEXT NOT NULL,
+                mime TEXT NULL,
+                size_bytes INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                created_by_device TEXT NULL
+            );
+            INSERT INTO entity_attachment(id,entity_type,entity_id,blob_hash,name,mime,size_bytes,created_at,created_by_device)
+                SELECT id,entity_type,entity_id,blob_hash,name,mime,size_bytes,created_at,created_by_device FROM entity_attachment_previous;
+            DROP TABLE entity_attachment_previous;
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_owner ON entity_attachment(entity_type,entity_id,created_at);
+            CREATE INDEX IF NOT EXISTS ix_entity_attachment_blob ON entity_attachment(blob_hash);
+            """)
+
     };
 
     public static int GetVersion(SqliteConnection connection)
