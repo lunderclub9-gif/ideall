@@ -149,7 +149,7 @@ The task UI is currently a tab in the legacy business window, not yet the final 
 
 ## 10. Latest platform foundation integrated from audit-and-foundation
 
-The V1 branch now includes the latest audited platform commits (two-parent merge commit `19fa8fc8a6a5497243492ed1ebff18e81fc0d482`) and conflict-resolution commits.
+The V1 branch now includes the latest audited platform commits (two-parent merge commit `19fa8fc8a6a5497243492ed1ebff18e81fc0d482` and installer follow-up merge `f63ea398215541c4c11599a01731fff34ea79079`) and conflict-resolution commits.
 
 - Android: French Compose companion document UI; Room/SQLCipher local database; Android Keystore-backed pairing storage; TLS-pinned pairing claim; mTLS sync client; WorkManager periodic sync. It is not yet a reminder/task companion and has no Android notification channel/permission/action implementation.
 - Windows pairing: server claim endpoint, one-time pairing session, server fingerprint and CA certificate exchange, desktop pairing dialog and Android pairing flow. Physical multi-device and revocation tests remain.
@@ -158,3 +158,6 @@ The V1 branch now includes the latest audited platform commits (two-parent merge
 - Tray: unread reminder rows are surfaced in a per-user tray process with balloon tips. This is not native Windows toast delivery; no click-to-open reminder or toast actions are verified.
 
 The V1 branch therefore has more platform foundation than the original audit snapshot, but the central acceptance gaps remain native notifications, reminder/task sync, Android reminders/tasks, complete calendar views, and Windows/Android runtime testing.
+
+
+CI evidence: [GitHub Actions run 47585698950](https://github.com/lunderclub9-gif/ideall/actions/runs/47585698950). This is build/test evidence only; it does not constitute native Windows toast verification, physical Android pairing/notification testing, USB hardware testing or Windows replacement-PC recovery testing.
