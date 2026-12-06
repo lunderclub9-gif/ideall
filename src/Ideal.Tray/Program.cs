@@ -87,7 +87,6 @@ internal static class Program
             if(await updater.CheckAndInstallAsync(AppContext.BaseDirectory))
             {
                 if(_icon is not null)_icon.ShowBalloonTip(5000,"IDEAL","Mise \u00E0 jour install\u00E9e. Red\u00E9marrage de l'application.",ToolTipIcon.Info);
-                Application.Restart();
                 Application.Exit();
             }
         }
