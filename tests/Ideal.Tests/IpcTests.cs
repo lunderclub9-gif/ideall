@@ -21,6 +21,7 @@ public sealed class IpcTests : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _serverTask;
     private readonly ClientService _clients;
+    private readonly SupplierService _suppliers;
     private readonly EmployeeService _employees;
     private readonly ConstructionSiteService _sites;
     private readonly ProjectService _projects;
@@ -29,6 +30,7 @@ public sealed class IpcTests : IDisposable
     private readonly InvoiceFinancialService _finance;
     private readonly FleetAssetService _fleet;
     private readonly CalendarService _calendar;
+    private readonly TaskService _tasks;
     private const string Token = "phase0-test-token-0123456789";
 
     public IpcTests()
@@ -41,6 +43,7 @@ public sealed class IpcTests : IDisposable
 
         _db.Documents.Create("doc-1", "Contrat A", "Clients", "Contrat", "device-a");
         _clients = new ClientService(_db.Factory);
+        _suppliers = new SupplierService(_db.Factory);
         _employees = new EmployeeService(_db.Factory);
         _sites = new ConstructionSiteService(_db.Factory);
         _projects = new ProjectService(_db.Factory);
@@ -50,6 +53,7 @@ public sealed class IpcTests : IDisposable
         _finance = new InvoiceFinancialService(_db.Factory);
         _fleet = new FleetAssetService(_db.Factory);
         _calendar = new CalendarService(_db.Factory);
+        _tasks = new TaskService(_db.Factory);
 
         var state = new ServerState { ServerId = "test-server", HttpsPort = 8443, DataDirectory = _dataDir, DocumentCount = 1 };
         var server = new IpcServer(state, _db.Documents,
@@ -57,6 +61,7 @@ public sealed class IpcTests : IDisposable
             _ => Task.FromResult<object?>(null),
             NullLogger<IpcServer>.Instance,
             clients: _clients,
+            suppliers: _suppliers,
             employees: _employees,
             sites: _sites,
             projects: _projects,
@@ -64,7 +69,8 @@ public sealed class IpcTests : IDisposable
             contracts: _contracts,
             finance: _finance,
             fleet: _fleet,
-            calendar: _calendar);
+            calendar: _calendar,
+            tasks: _tasks);
 
         _serverTask = server.RunAsync(_cts.Token);
     }
@@ -282,6 +288,65 @@ public sealed class IpcTests : IDisposable
         {
             ["entityType"]="employee",["entityId"]=leader.Id
         })??new());
+    }
+
+    [Fact]
+    public async Task Tasks_are_managed_through_authenticated_ipc()
+    {
+        using var client = new IpcClient();
+        await client.ConnectAsync(4000);
+        var task = await client.CallAsync<TaskDto>("task.create", new JsonObject
+        {
+            ["title"] = "Préparer réunion",
+            ["description"] = "Finaliser les documents",
+            ["priority"] = "high",
+            ["category"] = "Personnel"
+        });
+        Assert.NotNull(task);
+        Assert.Equal("open", task!.Status);
+        var updated = await client.CallAsync<TaskDto>("task.update", new JsonObject
+        {
+            ["id"] = task.Id,
+            ["title"] = "Réunion prête",
+            ["priority"] = "urgent",
+            ["category"] = "Personnel"
+        });
+        Assert.Equal("urgent", updated!.Priority);
+        var filtered = await client.CallAsync<List<TaskDto>>("task.list", new JsonObject
+        {
+            ["search"] = "prête",
+            ["priority"] = "urgent"
+        });
+        Assert.Single(filtered!);
+        await client.CallAsync<object>("task.complete", new JsonObject { ["id"] = task.Id });
+        var history = await client.CallAsync<List<TaskHistoryDto>>("task.history", new JsonObject { ["id"] = task.Id });
+        Assert.Contains(history!, x => x.Action == "completed");
+        await client.CallAsync<object>("task.archive", new JsonObject { ["id"] = task.Id });
+        await client.CallAsync<object>("task.restore", new JsonObject { ["id"] = task.Id });
+        Assert.Single(await client.CallAsync<List<TaskDto>>("task.list") ?? new());
+    }
+
+
+    [Fact]
+    public async Task Recurring_reminders_are_created_through_authenticated_ipc()
+    {
+        using var client = new IpcClient();
+        await client.ConnectAsync(4000);
+        var start = DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds();
+        var reminder = await client.CallAsync<CalendarReminderDto>("calendar.rule.createRecurring", new JsonObject
+        {
+            ["title"] = "Weekly reminder",
+            ["startAtUtc"] = start,
+            ["recurrenceRule"] = "FREQ=WEEKLY;BYDAY=MO,WE",
+            ["timeZoneId"] = "UTC",
+            ["priority"] = "high"
+        });
+        Assert.NotNull(reminder);
+        Assert.Equal("FREQ=WEEKLY;BYDAY=MO,WE", reminder!.Rrule);
+        Assert.Equal("UTC", reminder.TimeZoneId);
+        Assert.Equal("high", reminder.Priority);
+        var created = _calendar.MaterializeRecurringOccurrences(start, start + 8 * 24 * 60 * 60 * 1000);
+        Assert.Equal(3, created);
     }
 
     [Fact]
