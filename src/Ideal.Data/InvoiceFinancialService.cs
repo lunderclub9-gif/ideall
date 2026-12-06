@@ -177,7 +177,7 @@ public sealed class InvoiceFinancialService(DatabaseFactory factory)
         var ht=decimal.Parse(r.GetString(7),CultureInfo.InvariantCulture);var rate=decimal.Parse(r.GetString(8),CultureInfo.InvariantCulture);
         var tva=decimal.Parse(r.GetString(9),CultureInfo.InvariantCulture);var ttc=decimal.Parse(r.GetString(10),CultureInfo.InvariantCulture);
         var paid=decimal.Round(Convert.ToDecimal(r.GetDouble(18)),2,MidpointRounding.AwayFromZero);
-        return new FinancialInvoiceRecord(r.GetString(0),r.GetString(1),N(r,2),N(r,3),N(r,4),N(r,5),r.GetString(6),ht,rate,tva,ttc,paid,Math.Max(0m,ttc-paid),N(r,11),r.IsDBNull(12)?null:r.GetInt64(12),r.IsDBNull(13)?null:r.GetInt64(13),N(r,14),r.GetInt64(15),r.GetInt64(16),r.IsDBNull(17)?null:r.GetInt64(17));
+        return new FinancialInvoiceRecord(r.GetString(0),r.GetString(1),N(r,2),N(r,3),N(r,4),N(r,5),r.GetString(6),ht,rate,tva,ttc,paid,Math.Max(0m,ttc-paid),N(r,11)??"DZD",r.IsDBNull(12)?null:r.GetInt64(12),r.IsDBNull(13)?null:r.GetInt64(13),N(r,14),r.GetInt64(15),r.GetInt64(16),r.IsDBNull(17)?null:r.GetInt64(17));
     }
     private static void ValidateType(string type){if(type is not("invoice" or "quotation"))throw new ArgumentException("Le type doit \u00EAtre invoice ou quotation.",nameof(type));}
     private static void ValidateAmounts(decimal ht,decimal rate){if(ht<0||ht>999999999999m)throw new ArgumentOutOfRangeException(nameof(ht));if(rate<0||rate>100)throw new ArgumentOutOfRangeException(nameof(rate));}
