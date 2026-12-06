@@ -59,7 +59,8 @@
 ## Phase 4 — Tasks and calendar
 
 - [x] Add task schema, domain service, IPC contracts and audit history.
-- [x] Add task-to-reminder association and generic encrypted attachment ownership.\n- [ ] Add WPF attachment picker and sync the task/attachment domain to Android.
+- [x] Add task-to-reminder association and generic encrypted attachment ownership.
+- [ ] Add WPF attachment picker and sync the task/attachment domain to Android.
 - [x] Implement task CRUD, completion, archive, soft delete/restore, due/priority/category filters.
 - Build month/week/day calendar projections from persisted reminder/task data.
 - Add quick create, navigation, overdue/upcoming and filters.
@@ -76,7 +77,8 @@
 
 ## Phase 6 — Android companion and native notifications
 
-- [x] Add French Compose document companion and encrypted Room local storage.\n- [ ] Complete reminder/task/document screens and full V1 navigation.
+- [x] Add French Compose document companion and encrypted Room local storage.
+- [ ] Complete reminder/task/document screens and full V1 navigation.
 - Add Room entities/DAOs and encrypted offline persistence.
 - Implement notification channels, runtime POST_NOTIFICATIONS permission and notification actions.
 - Use exact alarms only where justified and permission-approved; otherwise schedule best-effort work.
@@ -105,7 +107,8 @@
 ## Phase 9 — Automatic updates and installer
 
 - Build signed Windows packages from GitHub Releases.
-- [x] Add Ed25519 signed manifest verification and package hash/size checks.\n- [ ] Provision trusted public key in installer and verify real signed release installation.
+- [x] Add Ed25519 signed manifest verification and package hash/size checks.
+- [ ] Provision trusted public key in installer and verify real signed release installation.
 - [ ] Stage update, stop service safely, preserve data, migrate with pre-migration backup and roll back binaries on failure.
 - Separate updater from the service it updates.
 - Add update UI/checks and user-visible release notes.
