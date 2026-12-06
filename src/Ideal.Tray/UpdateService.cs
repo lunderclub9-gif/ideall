@@ -42,6 +42,8 @@ internal sealed class UpdateService
             var hash=Convert.ToHexString(await SHA256.HashDataAsync(stream,cancellationToken));
             if(!hash.Equals(manifest.Sha256,StringComparison.OrdinalIgnoreCase))throw new CryptographicException("Update package SHA-256 verification failed.");
         }
+        // Avoid replacing WPF assemblies while the owner is actively using the desktop UI.
+        if(Process.GetProcessesByName("Ideal.Desktop").Any())return false;
         var helperSource=Path.Combine(appDirectory,"Ideal.Updater.exe");
         if(!File.Exists(helperSource))throw new FileNotFoundException("IDEAL update helper is missing.",helperSource);
         var helperCopy=Path.Combine(Path.GetTempPath(),"IDEAL-Updater-"+Guid.NewGuid().ToString("N")+".exe");
