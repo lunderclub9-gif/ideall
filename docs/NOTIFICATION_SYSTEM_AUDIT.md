@@ -60,16 +60,16 @@ Status definitions: **Implemented** means code path exists and is integrated; **
 | Tasks | Partial | Migration 15 adds task/task_history; TaskService supports CRUD, complete, archive, soft delete/restore, priority/category/reminder association and history; authenticated IPC and a French WPF tab are wired. Android task storage/UI and full task calendar projection remain missing |
 | Calendar | Missing | No calendar UI/query service found |
 | Android app shell | Placeholder | MainActivity displays static text |
-| Android local reminder/task data | Missing | Room currently includes document/client/sync operation structures, not reminder/task lifecycle |
-| Android sync client | Partial | Push/pull code exists but is document-shaped and not complete for all V1 entities |
+| Android local reminder/task data | Missing | Room currently persists documents and sync operations; no reminder/task entities, DAOs or lifecycle workflows found |
+| Android sync client | Partial | WorkManager schedules periodic mTLS document sync and preserves local operations/conflicts; reminders, recurrence, tasks and resumable encrypted attachment transfers are not synchronized |
 | Device pairing | Partial | Pairing service/IPC and certificate issuance exist; end-to-end Android pairing UX is absent |
-| Device revocation UI | Unverified/missing | Device records exist; full owner workflow and device-side enforcement not proven |
+| Device revocation UI | Missing / unverified | Device registration and device records exist; owner-facing revocation workflow and immediate client-side invalidation are not proven |
 | Attachment sync | Missing/partial | Existing sync payload is document-focused; resumable encrypted blob transfer not found |
 | Conflict detection | Partial | Server revision/baseRev conflict records exist; conflict resolution UI and convergence tests absent |
 | Backup container | Partial/implemented code | IDB2 encrypted/signed incremental backup and legacy IDB1 read path exist |
-| Backup daily scheduling | Partial | BackupScheduler performs startup catch-up and daily loop; external-drive automation is not shown as integrated |
-| Backup restore | Partial | Verify/restore code and smoke tests exist; clean replacement-PC Windows restore not proven |
-| Automatic Windows updates | Missing | Architecture says updater planned; no verified installer/update/signature/rollback flow |
+| Backup daily scheduling | Implemented in code; runtime unverified | BackupScheduler performs daily/catch-up backups and copies verified encrypted backups to detected removable external targets with retention |
+| Backup restore | Partial / CI-verified on Linux | CLI verify/restore workflows and blob-chain restore exist; CI performs a replacement-directory restore, but a real Windows replacement-PC drill remains unverified |
+| Automatic Windows updates | Partial | Ed25519-signed manifest verifier, signing CLI, GitHub Releases downloader, SHA-256/size checks and MSI helper exist; updater is disabled until update-public-key.txt is provisioned and rollback is not implemented |
 | Android update notices | Missing | No version-check/update-notice flow found |
 | French localization | Partial | resx resource extraction exists; UI audit and Android French strings incomplete |
 | CI | Failing | Latest audit branch run failed at C# compile in IpcTests.cs; fixed on new branch by commit `f219092`, pending rerun |
@@ -145,3 +145,16 @@ The scheduler currently materializes persistent records only. It is not a Window
 - Unit and IPC tests were added; verify latest CI before declaring them passing.
 
 The task UI is currently a tab in the legacy business window, not yet the final clean V1 navigation shell. The task module is not yet synced to Android, and task attachment selection is not yet exposed in WPF.
+
+
+## 10. Latest platform foundation integrated from audit-and-foundation
+
+The V1 branch now includes the latest audited platform commits (two-parent merge commit `19fa8fc8a6a5497243492ed1ebff18e81fc0d482`) and conflict-resolution commits.
+
+- Android: French Compose companion document UI; Room/SQLCipher local database; Android Keystore-backed pairing storage; TLS-pinned pairing claim; mTLS sync client; WorkManager periodic sync. It is not yet a reminder/task companion and has no Android notification channel/permission/action implementation.
+- Windows pairing: server claim endpoint, one-time pairing session, server fingerprint and CA certificate exchange, desktop pairing dialog and Android pairing flow. Physical multi-device and revocation tests remain.
+- Backup: verified encrypted backups can be copied to removable external targets; restore CLI and blob-chain recovery are included. CI-level restore is not equivalent to a Windows replacement-PC drill.
+- Updates: Ed25519 manifest verification, key-generation/signing CLI, GitHub Releases artifact download and package size/hash checks exist. Trust-key provisioning, rollback and signed installer release validation remain open.
+- Tray: unread reminder rows are surfaced in a per-user tray process with balloon tips. This is not native Windows toast delivery; no click-to-open reminder or toast actions are verified.
+
+The V1 branch therefore has more platform foundation than the original audit snapshot, but the central acceptance gaps remain native notifications, reminder/task sync, Android reminders/tasks, complete calendar views, and Windows/Android runtime testing.
