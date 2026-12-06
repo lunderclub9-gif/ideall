@@ -30,8 +30,8 @@ export IDEAL_SYNC_PROBE=1
 rm -rf "$OUT"
 mkdir -p "$OUT"
 
-SERVER_DLL="$ROOT/src/Ideal.Server/bin/Debug/net10.0/Ideal.Server.dll"
-CLIENT_DLL="$ROOT/src/Ideal.Client/bin/Debug/net10.0/Ideal.Client.dll"
+SERVER_DLL="$ROOT/src/Ideal.Server/bin/Release/net10.0/Ideal.Server.dll"
+CLIENT_DLL="$ROOT/src/Ideal.Client/bin/Release/net10.0/Ideal.Client.dll"
 
 step() { echo; echo "===== $* ====="; }
 FAILED=0

@@ -40,3 +40,112 @@ External facts verified: .NET 8/9 EOL 2026-11-10, .NET 10 LTS to 2028-11-14; SQL
 **Not verified:** everything Windows-specific, and the WPF/tray at runtime. Host is Linux.
 
 **Next action:** owner answers D-01, D-02, D-04, D-10 → Phase 1 (MSI + service registration, first-run key setup with DPAPI wrap, pairing with SAS, `.resx`, CI with end-to-end restore).
+
+
+## 2026-12-05 — Audit initial et chiffrement des pièces jointes
+
+Le dépôt a été inspecté sur la branche `audit-and-foundation`. Une découverte critique a été confirmée : `BlobStore` écrivait les pièces jointes en clair, contrairement à `SECURITY.md`. La correction utilise désormais AES-256-GCM chunké via `AesGcmStreamCipher`, des écritures atomiques, la vérification du hash, une migration paresseuse des blobs legacy et une compensation des références si l’insertion SQL échoue. `Ideal.Data` référence explicitement `Ideal.Security`, et les tests fournissent la DEK et vérifient le conteneur `IDL1`.
+
+Vérifications réellement exécutées : `dotnet restore Ideal.slnx` PASS ; `dotnet build Ideal.slnx --no-restore` PASS, 0 warning/0 erreur ; `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` PASS, 52/52. Windows, MSI, DPAPI réel, Android sur appareil, notifications natives et synchronisation distante restent non vérifiés.
+
+
+## 2026-12-05 — Durcissement BlobStore et flux IDL2
+
+Le format de flux AES-GCM produit par les nouveaux blobs et backups est passé à `IDL2`, avec une marque de fin explicite qui permet de rejeter une troncature exactement à la frontière d’un bloc. La lecture des anciens flux `IDL1` reste compatible. `BlobStore` refuse désormais un fichier existant qui échoue à l’authentification ou à la vérification de hash, expose la détection/collecte des blobs orphelins, et les tests couvrent migration legacy, corruption, troncature, orphelins et écritures concurrentes.
+
+Validation : build .NET PASS ; 57/57 tests PASS sous Linux.
+
+
+## 2026-12-05 — Authentification de la fin de flux IDL2
+
+La trame finale IDL2 est maintenant une vraie trame AES-GCM authentifiée : compteur dédié, nonce dérivé unique, AAD distinct, tag obligatoire et rejet des octets après la fin. Les contrôles de dépassement de compteur et de trames finales falsifiées sont couverts par les tests. La lecture IDL1 historique reste disponible.
+
+Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
+
+
+## 2026-12-05 — Cycle blob/attachement sérialisé
+
+La course identifiée dans `CollectOrphans()` a été corrigée au niveau du cycle complet. Un verrou partagé par toutes les instances de `BlobStore` protège la création, l’insertion d’attachement, la suppression, la découverte des orphelins et la suppression physique. Cette décision respecte l’architecture serveur single-writer ; la vérification SQL `NOT EXISTS` reste conservée comme défense supplémentaire.
+
+Validation : build PASS, 58/58 tests PASS sous Linux/.NET 10.
+
+
+## 2026-12-05 — Premier module WPF fonctionnel
+
+Le shell desktop a été remplacé par un dashboard français branché à l’IPC réel. Il affiche les compteurs de documents/appareils, la synchronisation et la sauvegarde, liste les documents, permet de créer un document avec titre/dossier et de supprimer le document sélectionné avec confirmation. Le serveur expose désormais `document.create`, `document.update` et `document.delete` en plus de `document.list`, sans accès direct de l’UI à SQLite.
+
+Validation : `dotnet build Ideal.slnx` PASS, `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj` PASS avec 58/58 tests. Le runtime WPF, l’accessibilité et l’impression restent à valider sur Windows 11 réel.
+
+
+## 2026-12-05 — Clients/Fournisseurs : premier flux fonctionnel
+
+Les services `ClientService` et `SupplierService` ont été finalisés pour le CRUD courant avec validation des noms, horodatage et suppression logique. Le serveur IPC expose les listes, créations, mises à jour et suppressions des deux référentiels. Le dashboard WPF français affiche les listes issues du serveur et permet la création rapide sans accès direct à SQLite.
+
+Validation : `dotnet build Ideal.slnx --no-restore` réussi ; `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` réussi avec 61/61 tests. Les nouveaux tests couvrent validation, CRUD, suppression logique et persistance après réouverture de la base. Le runtime WPF/Windows, MSI, Android et appareils physiques restent non vérifiés sur l’hôte Linux.
+
+
+## 2026-12-05 — Employés, chantiers et projets
+
+Une migration v6 versionnée a été ajoutée. Elle crée les tables `employee`, `construction_site`, `project` et `project_team`, avec index de recherche, liens client/responsable et suppression logique. Les nouveaux services implémentent les profils employés, contacts d’urgence, informations banque/assurance, statut, photo/blob, archivage, sites géographiques, projets avec budget/dates/statut/progression, relations client et responsable, ainsi que les équipes et chefs d’équipe. Les endpoints IPC et les onglets WPF français listent et créent les employés et projets via le serveur sécurisé.
+
+Validation : `dotnet build Ideal.slnx --no-restore` réussi et `dotnet test tests/Ideal.Tests/Ideal.Tests.csproj --no-restore` réussi avec 64/64 tests. Les tests couvrent validation, CRUD, recherche, archivage, équipes et persistance après réouverture SQLite. Aucun runtime Windows ou appareil Android n’a été prétendu validé.
+
+
+## 2026-12-06 — Durcissement Employees / Projects / Sites
+
+Le premier audit du code a confirmé que les services et IPC existaient déjà, mais que les interfaces WPF étaient encore limitées à des listes et formulaires de création rapide. Durcissement métier : validation e-mail/employé, coordonnées géographiques, budget/devise/progression/dates, et affectation d'équipe transactionnelle avec un chef unique et uniquement des employés actifs. Ajout de tests ciblés pour les règles et la persistance. Les écrans de profil complets, les opérations documentaires/attachments attachées aux entités, la gestion dédiée des chantiers et la validation runtime Windows demeurent explicitement ouverts.
+
+
+## 2026-12-06 — IPC équipe projet et réparation CI
+
+Ajout de l'endpoint authentifié `project.team.set`, qui passe par les règles métier de validation et conserve l'affectation existante si la nouvelle équipe est invalide. Le premier cycle CI sur les changements a compilé la solution sans avertissement et exécuté 68/68 tests avec succès. Le job de vérification Phase 1 échouait ensuite car son script cherchait les DLL dans `bin/Debug` alors que le pipeline ne construit que `Release`; les chemins du script ont été alignés sur `Release`. Le dernier endpoint IPC doit encore être inclus dans le prochain cycle CI.
+
+
+## 2026-12-06 — Pièces jointes chiffrées Employees / Projects / Sites
+
+Migration v7 et service `EntityAttachmentService` ajoutés : pièces jointes génériques liées aux employés, projets et chantiers, stockées via BlobStore chiffré AES-GCM, avec limites de taille, validation du propriétaire et opérations add/list/download/delete. Les endpoints sont exposés via IPC local authentifié. Le nettoyage des blobs orphelins prend désormais en compte les références `entity_attachment`. WPF permet de sélectionner, télécharger et supprimer les fichiers ; les images JPEG/PNG d'un employé sont également enregistrées comme référence de photo. Tests de cycle de vie chiffré ajoutés. Build/test/Phase 1 doivent être confirmés par le cycle CI courant ; aperçu photo et vérification runtime Windows restent ouverts.
+
+
+## 2026-12-06 — Aperçu photo et ouverture des documents
+
+L'interface WPF affiche maintenant l'aperçu de la photo employé à partir de sa pièce jointe chiffrée. Les pièces jointes peuvent être ouvertes dans l'application par défaut de Windows, téléchargées vers un emplacement choisi et supprimées ; l'impression s'effectue depuis l'application associée. Le lecteur PDF intégré et l'impression directe depuis IDEAL restent hors périmètre de cette livraison.
+
+
+## 2026-12-06 — Vérification bout-en-bout des modules
+
+Ajout d'un test IPC intégré couvrant création d'employés, création de projet, affectation d'équipe avec chef unique et cycle add/list/download/delete des pièces jointes. Le dernier CI confirmé sur `audit-and-foundation` est entièrement vert : build réussi, 71 tests réussis (0 échec), vérification Phase 1 réussie et contrôle des chaînes C# localisées réussi. Aucun merge vers `main`.
+
+
+## 2026-12-06 — Statut et avancement des chantiers
+
+Migration v8/v9 ajoute le statut (`planned/active/paused/completed`) et l'avancement (0–100) aux chantiers. Le service, les filtres, l'interface WPF et les endpoints IPC sont reliés. Les tests vérifient validation, mise à jour, filtrage et persistance. CI confirmé : build réussi, 71 tests réussis, Phase 1 réussie, contrôle de localisation réussi.
+
+
+## 2026-12-06 — Contrats, facturation, parc et agenda
+
+- Migration v10: contrats numérotés automatiquement, relations client/projet/chantier, archivage et pièces jointes BlobStore chiffrées.
+- Migration v11: devis/factures, numérotation unique, calcul HT/TVA/TTC en decimal, lignes, paiements partiels et solde restant.
+- Migration v12: véhicules/équipements, affectations, échéances assurance/contrôle/maintenance, dépenses et documents chiffrés.
+- Migration v13: agenda, notifications persistantes et génération idempotente des échéances contrats/factures/parc.
+- Interfaces WPF françaises et IPC authentifié ajoutés pour chaque module. Les aperçus contractuels/financiers s'impriment via Windows PrintDialog; l'export PDF passe par Microsoft Print to PDF.
+- Limites : pas encore de toast Windows natif ni de scheduler de fond; agenda date-range (pas grille mensuelle); validation physique Windows/Android requise; documents imprimés à faire vérifier pour conformité juridique/fiscale.
+
+
+## 2026-12-06 — CI confirmation des quatre modules métier
+
+Le workflow GitHub Actions sur `1e4d4d0198d280b8d6f289150fa8156f9e915e81` est entièrement vert : build réussi, **83/83 tests**, Phase 1 verification réussie et contrôle des littéraux français dans les sources réussi. La validation runtime WPF/Windows et Android reste distincte.
+
+
+## 2026-12-06 — Android, backup, notifications and updates
+
+- Android companion: encrypted SQLCipher Room database, Android Keystore secret protection, fingerprint-pinned pairing claim, mTLS client certificate storage, paginated sync, local outbox and 15-minute WorkManager scheduling.
+- Desktop pairing: one-time session ID/code/SAS and TLS fingerprint are displayed in French WPF; HTTPS pairing claim returns the client PFX and local CA.
+- Backup: every completed encrypted backup is copied to detected removable USB drives; copy SHA-256 is checked and external retention is applied. Added offline verification/restore CLI and PowerShell stop/verify/confirm/restore/restart workflow.
+- Notifications: Windows tray checks unread persistent notifications, refreshes business deadlines hourly and displays balloon alerts.
+- Updates: Ed25519 manifest verifier, key generation/signing CLI, background tray checker and verified MSI install via UAC; signed release workflow added. Automatic updates remain intentionally disabled until the repository owner provisions the private signing seed secret and public key variable.
+- Installer: win-x64 publishing changed to self-contained. MSI must still be built and physically tested on Windows 11.
+
+
+## 2026-12-06 — CI MSI et Android réussis
+
+Le workflow GitHub Actions `47586590042` a terminé avec succès : compilation MSI WiX autonome win-x64, compilation APK Android debug, build .NET, **85/85 tests**, Phase 1 et contrôle de localisation. Artefacts publiés : `ideal-windows-msi` (100 969 644 octets) et `ideal-companion-debug-apk` (15 035 834 octets). Le test d'installation Windows et les tests sur appareil Android restent physiques.

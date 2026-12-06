@@ -68,17 +68,13 @@
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
-                      Account="NT SERVICE\IDEALServer" />
-
-      <!-- Automatic (Delayed Start) + SCM recovery: 60 s, 120 s, 300 s, reset after a day. -->
-      <util:ServiceConfig Id="IdealServerConfig"
-                          DelayedAutoStart="yes"
-                          OnInstall="yes" OnReinstall="yes"
-                          FirstFailureActionType="restart"
-                          SecondFailureActionType="restart"
-                          ThirdFailureActionType="restart"
-                          RestartServiceDelayInSeconds="60"
-                          ResetPeriodInDays="1" />
+                      Account="NT SERVICE\IDEALServer">
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="60"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
 
       <ServiceControl Id="IdealServerControl" Name="IDEALServer"
                       Start="install" Stop="both" Remove="uninstall" Wait="yes" />
@@ -117,13 +113,21 @@
 
     <!-- ===== shortcuts and install registry ===== -->
 
-    <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="AppMenuFolder" Name="IDEAL" />
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="CommonMicrosoftFolder" Name="Microsoft">
+        <Directory Id="CommonWindowsFolder" Name="Windows">
+          <Directory Id="CommonStartMenuFolder" Name="Start Menu">
+            <Directory Id="CommonProgramsFolder" Name="Programs">
+              <Directory Id="AppMenuFolder" Name="IDEAL" />
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
     </StandardDirectory>
 
     <Component Id="StartMenuShortcut" Directory="AppMenuFolder"
                Guid="B3E6A2D7-5F19-42C8-9E64-1D807A3B5C26">
-      <Shortcut Id="DesktopShortcut" Name="IDEAL"
+      <Shortcut Id="StartMenuShortcut" Name="IDEAL"
                 Description="IDEAL — Gestion documentaire"
                 Target="[APPDIR]Ideal.Desktop.exe"
                 WorkingDirectory="APPDIR" />

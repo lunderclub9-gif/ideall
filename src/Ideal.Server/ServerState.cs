@@ -10,6 +10,8 @@ public sealed class ServerState
     public bool ServiceRunning { get; set; } = true;
     public long StartedAtUtc { get; init; } = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     public int HttpsPort { get; init; }
+    public string ServerHost { get; init; } = "";
+    public string ServerCertificateFingerprint { get; init; } = "";
     public string DataDirectory { get; init; } = "";
     public long LastSyncAtUtc { get; set; }
     public long PendingSyncOperations { get; set; }

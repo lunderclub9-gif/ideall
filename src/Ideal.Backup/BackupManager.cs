@@ -603,15 +603,23 @@ public sealed class BackupManager : IDisposable
     // External drive helpers (spec v2 §8.4).
     public static IEnumerable<string> FindExternalTargets()
     {
-        var results = new List<string>();
+        var results = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var configured = Environment.GetEnvironmentVariable("IDEAL_BACKUP_EXTERNAL_PATH");
+        if (!string.IsNullOrWhiteSpace(configured))
+        {
+            var full = Path.GetFullPath(configured);
+            if (Directory.Exists(full)) results.Add(full);
+        }
         foreach (var drive in DriveInfo.GetDrives())
         {
             try
             {
-                if (drive.DriveType != DriveType.Removable || !drive.IsReady) continue;
+                if (!drive.IsReady || drive.DriveType is not (DriveType.Removable or DriveType.Fixed)) continue;
                 var root = drive.RootDirectory.FullName;
                 var candidate = Path.Combine(root, "IDEAL-Backups");
-                if (Directory.Exists(candidate) || File.Exists(Path.Combine(root, ".ideal-target")))
+                // Automatically use every removable USB drive. Fixed external disks require
+                // an explicit .ideal-target marker or an existing IDEAL-Backups directory.
+                if (drive.DriveType == DriveType.Removable || Directory.Exists(candidate) || File.Exists(Path.Combine(root, ".ideal-target")))
                     results.Add(candidate);
             }
             catch { }
@@ -621,10 +629,30 @@ public sealed class BackupManager : IDisposable
 
     public string CopyToExternal(string backupFile, string targetDir)
     {
+        if (!File.Exists(backupFile)) throw new FileNotFoundException("Backup file not found.", backupFile);
         Directory.CreateDirectory(targetDir);
         var dst = Path.Combine(targetDir, Path.GetFileName(backupFile));
+        var expected = ComputeSha256(backupFile);
         File.Copy(backupFile, dst, overwrite: true);
+        if (!string.Equals(expected, ComputeSha256(dst), StringComparison.OrdinalIgnoreCase))
+        {
+            TryDelete(dst);
+            throw new IOException("External backup verification failed.");
+        }
         return dst;
+    }
+
+    public static int ApplyRetentionInDirectory(string directory, TimeSpan maxAge)
+    {
+        if (!Directory.Exists(directory)) return 0;
+        var cutoff = DateTime.UtcNow - maxAge;
+        var removed = 0;
+        foreach (var path in Directory.GetFiles(directory, "*.idealbackup"))
+        {
+            try { if (File.GetCreationTimeUtc(path) < cutoff) { File.Delete(path); removed++; } }
+            catch (IOException) { }
+        }
+        return removed;
     }
 
     private static void TryDelete(string path)

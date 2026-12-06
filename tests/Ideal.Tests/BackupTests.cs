@@ -104,3 +104,28 @@ public sealed class BackupTests
         Assert.Equal(2, Directory.GetFiles(dir, "*.idealbackup").Length);
     }
 }
+
+
+public sealed class ExternalBackupTests
+{
+    [Fact]
+    public void External_copy_is_verified_and_external_retention_is_applied()
+    {
+        using var db=new TempDatabase();
+        using var signer=Ed25519Signer.Create();
+        var source=Path.Combine(db.Directory,"backups");
+        var external=Path.Combine(db.Directory,"usb","IDEAL-Backups");
+        var manager=new BackupManager(db.Factory,source,"server-test",signer);
+        db.Documents.Create("doc-usb","Document USB",null,null,"device-a");
+        var backup=manager.Create(db.Key,"usb");
+        var copied=manager.CopyToExternal(backup.File,external);
+        Assert.True(File.Exists(copied));
+        Assert.Equal(BackupManager.ComputeSha256(backup.File),BackupManager.ComputeSha256(copied));
+        var old=Path.Combine(external,"old.idealbackup");
+        File.WriteAllText(old,"old");
+        File.SetCreationTimeUtc(old,DateTime.UtcNow.AddDays(-40));
+        Assert.Equal(1,BackupManager.ApplyRetentionInDirectory(external,TimeSpan.FromDays(30)));
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(copied));
+    }
+}

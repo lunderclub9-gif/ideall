@@ -1,0 +1,71 @@
+name: Signed Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Semantic version (for example 0.2.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish signed Windows MSI
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Validate signing configuration
+        shell: pwsh
+        env:
+          IDEAL_UPDATE_SIGNING_SEED: ${{ secrets.IDEAL_UPDATE_SIGNING_SEED }}
+          IDEAL_UPDATE_PUBLIC_KEY: ${{ vars.IDEAL_UPDATE_PUBLIC_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:IDEAL_UPDATE_SIGNING_SEED)) { throw "Missing GitHub secret IDEAL_UPDATE_SIGNING_SEED." }
+          if ([string]::IsNullOrWhiteSpace($env:IDEAL_UPDATE_PUBLIC_KEY)) { throw "Missing GitHub variable IDEAL_UPDATE_PUBLIC_KEY." }
+      - name: Restore and test
+        run: dotnet test Ideal.slnx -c Release
+      - name: Build self-contained MSI
+        shell: pwsh
+        env:
+          IDEAL_UPDATE_PUBLIC_KEY: ${{ vars.IDEAL_UPDATE_PUBLIC_KEY }}
+        run: ./installer/build-msi.ps1 -Configuration Release -Version ${{ inputs.version }}
+      - name: Create and sign update manifest
+        shell: pwsh
+        env:
+          IDEAL_UPDATE_SIGNING_SEED: ${{ secrets.IDEAL_UPDATE_SIGNING_SEED }}
+          IDEAL_UPDATE_PUBLIC_KEY: ${{ vars.IDEAL_UPDATE_PUBLIC_KEY }}
+        run: |
+          $version = "${{ inputs.version }}"
+          $msi = "installer/bin/x64/Release/IDEAL-$version.msi"
+          $hash = (Get-FileHash $msi -Algorithm SHA256).Hash
+          $size = (Get-Item $msi).Length
+          $manifest = @{
+            version = $version
+            artifactUrl = "https://github.com/lunderclub9-gif/ideall/releases/download/v$version/IDEAL-$version.msi"
+            sha256 = $hash
+            sizeBytes = $size
+            publishedAtUtc = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+            minimumSchemaVersion = 13
+            signatureBase64 = ""
+          } | ConvertTo-Json
+          $manifestPath = "installer/bin/x64/Release/update-manifest.json"
+          Set-Content -Path $manifestPath -Value $manifest -Encoding utf8
+          dotnet run --project src/Ideal.Updater -c Release -- sign-manifest $manifestPath
+          if ($LASTEXITCODE -ne 0) { throw "Manifest signing failed." }
+          dotnet run --project src/Ideal.Updater -c Release -- verify-manifest $manifestPath $env:IDEAL_UPDATE_PUBLIC_KEY
+          if ($LASTEXITCODE -ne 0) { throw "Manifest verification failed." }
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: IDEAL v${{ inputs.version }}
+          generate_release_notes: true
+          files: |
+            installer/bin/x64/Release/IDEAL-${{ inputs.version }}.msi
+            installer/bin/x64/Release/update-manifest.json

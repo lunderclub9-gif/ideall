@@ -90,6 +90,44 @@ public sealed class DocumentDto
     public string CreatedByDevice { get; set; } = "";
 }
 
+public sealed class ClientDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = "";
+    public string? Email { get; set; } public string? Phone { get; set; }
+    public string? Address { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+
+public sealed class SupplierDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = "";
+    public string? Email { get; set; } public string? Phone { get; set; }
+    public string? Address { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+
+public sealed class EmployeeDto
+{
+    public string Id { get; set; } = ""; public string FirstName { get; set; } = ""; public string LastName { get; set; } = "";
+    public string? JobTitle { get; set; } public string? Email { get; set; } public string? Phone { get; set; } public string? Address { get; set; }
+    public string? EmergencyName { get; set; } public string? EmergencyPhone { get; set; } public string? BankDetails { get; set; }
+    public string? InsuranceDetails { get; set; } public string? PhotoBlobId { get; set; } public string Status { get; set; } = "active"; public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class ConstructionSiteDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? Address { get; set; } public string? City { get; set; } public string? PostalCode { get; set; }
+    public double? Latitude { get; set; } public double? Longitude { get; set; } public string? Notes { get; set; } public string Status { get; set; } = "active"; public int Progress { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class ProjectDto
+{
+    public string Id { get; set; } = ""; public string Name { get; set; } = ""; public string? ClientId { get; set; } public string? SiteId { get; set; } public string? ManagerEmployeeId { get; set; }
+    public long? StartDateUtc { get; set; } public long? EndDateUtc { get; set; } public double? Budget { get; set; } public string? Currency { get; set; } public string Status { get; set; } = "planned"; public int Progress { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class ProjectTeamMemberDto { public string ProjectId { get; set; } = ""; public string EmployeeId { get; set; } = ""; public string? Role { get; set; } public bool IsLeader { get; set; } }
+
 public sealed class ChangeDto
 {
     public long Seq { get; set; }
@@ -188,6 +226,10 @@ public sealed class PairingBeginResultDto
     public string Code { get; set; } = "";
     public string ShortAuthenticationString { get; set; } = "";
     public long ExpiresAtUtc { get; set; }
+    public string ServerFingerprint { get; set; } = "";
+    public string ServerHost { get; set; } = "";
+    public int ServerPort { get; set; }
+    public string ServerId { get; set; } = "";
 }
 
 public sealed class PairingClaimResultDto
@@ -197,4 +239,97 @@ public sealed class PairingClaimResultDto
     public string ShortAuthenticationString { get; set; } = "";
     public string CertificatePfxBase64 { get; set; } = "";
     public string Message { get; set; } = "";
+    public string CaCertificateBase64 { get; set; } = "";
+    public string ServerFingerprint { get; set; } = "";
+    public string ServerHost { get; set; } = "";
+    public int ServerPort { get; set; }
+    public string ServerId { get; set; } = "";
+}
+
+
+public sealed class EntityAttachmentDto
+{
+    public string Id { get; set; } = "";
+    public string EntityType { get; set; } = "";
+    public string EntityId { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string BlobHash { get; set; } = "";
+    public long SizeBytes { get; set; }
+    public string? Mime { get; set; }
+    public long CreatedAtUtc { get; set; }
+    public string? CreatedByDevice { get; set; }
+    public string? ContentBase64 { get; set; }
+}
+
+
+public sealed class ContractDto
+{
+    public string Id { get; set; } = ""; public string? ContractNumber { get; set; } public string? ClientId { get; set; }
+    public string? ProjectId { get; set; } public string? SiteId { get; set; } public string Title { get; set; } = "";
+    public string Status { get; set; } = "draft"; public double? Amount { get; set; } public string? Currency { get; set; }
+    public long? StartDateUtc { get; set; } public long? EndDateUtc { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+
+
+public sealed class FinancialInvoiceDto
+{
+    public string Id { get; set; } = ""; public string InvoiceType { get; set; } = ""; public string? InvoiceNumber { get; set; }
+    public string? ClientId { get; set; } public string? ContractId { get; set; } public string? ProjectId { get; set; }
+    public string Status { get; set; } = ""; public decimal HtAmount { get; set; } public decimal TvaRate { get; set; }
+    public decimal TvaAmount { get; set; } public decimal TtcAmount { get; set; } public decimal PaidAmount { get; set; }
+    public decimal OutstandingAmount { get; set; } public string Currency { get; set; } = "DZD";
+    public long? IssuedAtUtc { get; set; } public long? DueAtUtc { get; set; } public string? Notes { get; set; }
+    public long CreatedAtUtc { get; set; } public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class InvoicePaymentDto
+{
+    public string Id { get; set; } = ""; public string InvoiceId { get; set; } = ""; public decimal Amount { get; set; }
+    public long PaidAtUtc { get; set; } public string? Method { get; set; } public string? Reference { get; set; }
+    public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
+}
+public sealed class InvoiceLineDto
+{
+    public string Id { get; set; } = ""; public string InvoiceId { get; set; } = ""; public string Description { get; set; } = "";
+    public decimal Quantity { get; set; } public decimal UnitPriceHt { get; set; } public decimal LineTotalHt { get; set; } public int Position { get; set; }
+}
+
+
+public sealed class FleetAssetDto
+{
+    public string Id { get; set; } = ""; public string AssetType { get; set; } = ""; public string Name { get; set; } = "";
+    public string? Registration { get; set; } public string? Make { get; set; } public string? Model { get; set; } public string? SerialNumber { get; set; }
+    public string OwnershipType { get; set; } = "company"; public string? OwnerName { get; set; } public string? AssignedEmployeeId { get; set; }
+    public string? ProjectId { get; set; } public string Status { get; set; } = "available"; public long? MaintenanceDueUtc { get; set; }
+    public long? InsuranceExpiryUtc { get; set; } public long? InspectionExpiryUtc { get; set; } public long? PurchaseDateUtc { get; set; }
+    public decimal? PurchaseValue { get; set; } public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
+    public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class AssetExpenseDto
+{
+    public string Id { get; set; } = ""; public string AssetId { get; set; } = ""; public decimal Amount { get; set; }
+    public long ExpenseDateUtc { get; set; } public string Category { get; set; } = ""; public string? Supplier { get; set; }
+    public string? Notes { get; set; } public long CreatedAtUtc { get; set; }
+}
+
+
+public sealed class CalendarReminderDto
+{
+    public string Id { get; set; } = ""; public string Title { get; set; } = ""; public string? Description { get; set; }
+    public long StartAtUtc { get; set; } public long? EndAtUtc { get; set; } public string? SourceType { get; set; }
+    public string? SourceId { get; set; } public string? EventType { get; set; } public long CreatedAtUtc { get; set; }
+    public long UpdatedAtUtc { get; set; } public long? DeletedAtUtc { get; set; }
+}
+public sealed class CalendarEventDto
+{
+    public string OccurrenceId { get; set; } = ""; public string RuleId { get; set; } = ""; public string Title { get; set; } = "";
+    public string? Description { get; set; } public long DueAtUtc { get; set; } public string Status { get; set; } = "";
+    public long? SnoozedUntilUtc { get; set; } public string? SourceType { get; set; } public string? SourceId { get; set; }
+    public string? EventType { get; set; } public string? NotificationId { get; set; } public string? NotificationStatus { get; set; }
+}
+public sealed class NotificationDto
+{
+    public string Id { get; set; } = ""; public string OccurrenceId { get; set; } = ""; public string Title { get; set; } = "";
+    public string? Body { get; set; } public long DueAtUtc { get; set; } public string Status { get; set; } = "";
+    public long? ReadAtUtc { get; set; } public long CreatedAtUtc { get; set; }
 }

@@ -40,6 +40,8 @@ public static class Program
             {
                 // Driven by the installer, the updater and the harness.
                 "--migrate" => RunMigrate(options),
+                "--verify-backup" => RunVerifyBackup(options,args),
+                "--restore-backup" => RunRestoreBackup(options,args),
                 "--healthcheck" => RunHealthCheck(options),
                 "--setup-status" => RunSetupStatus(options),
                 "--provision" => RunProvision(options, args),
@@ -113,6 +115,31 @@ public static class Program
 
         await ipc.RunAsync(cts.Token).ConfigureAwait(false);
         return setup.IsProvisioned;
+    }
+
+    private static int RunVerifyBackup(ServerOptions options,string[] args)
+    {
+        if(args.Length<2||string.IsNullOrWhiteSpace(args[1])){Console.Error.WriteLine("Usage: Ideal.Server --verify-backup <file.idealbackup>");return 64;}
+        using var bootstrap=ServerBootstrap.Open(options);
+        using var backups=new BackupManager(bootstrap.Factory,bootstrap.BackupsDirectory,bootstrap.ServerId,bootstrap.Signer,Path.Combine(bootstrap.DataDirectory,"blobs"));
+        var result=backups.VerifyRestore(Path.GetFullPath(args[1]),bootstrap.Dek,bootstrap.Signer.ExportPublicKey());
+        Console.WriteLine(JsonSerializer.Serialize(new{ok=result.Ok,error=result.Error,documents=result.DocumentCount,changes=result.ChangeCount,createdAtUtc=result.Manifest?.CreatedAtUtc},IpcFraming.JsonOptions));
+        return result.Ok?0:5;
+    }
+
+    private static int RunRestoreBackup(ServerOptions options,string[] args)
+    {
+        if(args.Length<3||args[2]!="--confirm-restore")
+        {
+            Console.Error.WriteLine("Restore is destructive. Stop IDEALServer and pass --confirm-restore after a verified backup.");
+            return 64;
+        }
+        if(args.Length<2||string.IsNullOrWhiteSpace(args[1])){Console.Error.WriteLine("Usage: Ideal.Server --restore-backup <file.idealbackup> --confirm-restore");return 64;}
+        using var bootstrap=ServerBootstrap.Open(options);
+        using var backups=new BackupManager(bootstrap.Factory,bootstrap.BackupsDirectory,bootstrap.ServerId,bootstrap.Signer,Path.Combine(bootstrap.DataDirectory,"blobs"));
+        var result=backups.Restore(Path.GetFullPath(args[1]),bootstrap.Dek,bootstrap.Signer.ExportPublicKey());
+        Console.WriteLine(JsonSerializer.Serialize(new{ok=result.Ok,error=result.Error,documents=result.DocumentCount,changes=result.ChangeCount,safetyCopyPath=result.SafetyCopyPath},IpcFraming.JsonOptions));
+        return result.Ok?0:5;
     }
 
     private static int RunMigrate(ServerOptions options)
@@ -247,10 +274,23 @@ public static class Program
     {
         var bootstrap = ServerBootstrap.Open(options);
         var documents = new DocumentService(bootstrap.Factory);
+        var clients = new ClientService(bootstrap.Factory);
+        var suppliers = new SupplierService(bootstrap.Factory);
+        var employees = new EmployeeService(bootstrap.Factory);
+        var sites = new ConstructionSiteService(bootstrap.Factory);
+        var projects = new ProjectService(bootstrap.Factory);
+        var blobs = new BlobStore(bootstrap.Factory, bootstrap.DataDirectory, bootstrap.Dek);
+        var entityAttachments = new EntityAttachmentService(bootstrap.Factory, blobs);
+        var contracts = new ContractService(bootstrap.Factory);
+        var finance = new InvoiceFinancialService(bootstrap.Factory);
+        var fleet = new FleetAssetService(bootstrap.Factory);
+        var calendar = new CalendarService(bootstrap.Factory);
         var state = new ServerState
         {
             ServerId = bootstrap.ServerId,
             HttpsPort = options.Port,
+            ServerHost = $"ideal-{bootstrap.ServerId}.local",
+            ServerCertificateFingerprint = LocalPki.Fingerprint(bootstrap.Pki.Server),
             DataDirectory = bootstrap.DataDirectory,
             DocumentCount = documents.Count(),
             DeviceCount = documents.CountDevices(),
@@ -294,11 +334,13 @@ public static class Program
         builder.Services.AddSingleton(syncService);
 
         var app = builder.Build();
+        var pairing = new PairingService(bootstrap.Pki, documents,
+            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<PairingService>());
 
         app.Use(async (ctx, next) =>
         {
             var path = ctx.Request.Path.Value ?? "";
-            if (path.StartsWith("/v1/health", StringComparison.Ordinal) || path == "/")
+            if (path.StartsWith("/v1/health", StringComparison.Ordinal) || path == "/" || path == "/v1/pair/claim")
             {
                 await next();
                 return;
@@ -320,6 +362,17 @@ public static class Program
         });
 
         app.MapGet("/", () => Results.Ok(new { name = "IDEAL Server", version = "0.1.0", protocol = Protocol.Version }));
+        app.MapPost("/v1/pair/claim", (PairClaimRequest request) =>
+        {
+            var result = pairing.Claim(request.PairingId, request.Code, request.Sas, request.DeviceName, out var error);
+            if (result is null) return Results.Unauthorized();
+            result.CaCertificateBase64 = Convert.ToBase64String(bootstrap.Pki.Ca.Export(System.Security.Cryptography.X509Certificates.X509ContentType.Cert));
+            result.ServerFingerprint = LocalPki.Fingerprint(bootstrap.Pki.Server);
+            result.ServerHost = $"ideal-{bootstrap.ServerId}.local";
+            result.ServerPort = options.Port;
+            result.ServerId = bootstrap.ServerId;
+            return Results.Ok(result);
+        });
         app.MapSyncEndpoints(syncService, bootstrap.Pki, info, ts =>
         {
             state.LastSyncAtUtc = ts;
@@ -336,14 +389,22 @@ public static class Program
         }
 
         var ipcToken = paths.EnsureIpcToken();
-        var pairing = new PairingService(bootstrap.Pki, documents,
-            app.Services.GetRequiredService<ILoggerFactory>().CreateLogger<PairingService>());
         var ipc = new IpcServer(state, documents,
             () => Encoding.UTF8.GetBytes(ipcToken),
             method => method == "create" ? Task.FromResult<object?>(RunBackup(backups, state, bootstrap)) : Task.FromResult<object?>(null),
             app.Services.GetRequiredService<ILogger<IpcServer>>(),
             null,
-            pairing);
+            pairing,
+            clients,
+            suppliers,
+            employees,
+            sites,
+            projects,
+            entityAttachments,
+            contracts,
+            finance,
+            fleet,
+            calendar);
 
         var backupScheduler = new BackupScheduler(backups, state, bootstrap, options.BackupRetention,
             app.Services.GetRequiredService<ILogger<BackupScheduler>>());
@@ -394,3 +455,6 @@ public static class Program
         };
     }
 }
+
+
+public sealed record PairClaimRequest(string PairingId,string Code,string Sas,string? DeviceName);

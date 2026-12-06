@@ -67,3 +67,23 @@ machine-bound state.
 ## Repository hygiene
 
 The repository is public. Never commit: `keys/`, `*.pfx`, `*.token`, `*.idealbackup`, signing keys, recovery codes, real customer data. `.gitignore` covers these; GitHub secret scanning and push protection are enabled.
+
+
+## Audit 2026-12-05 — pièces jointes
+
+`BlobStore` utilise désormais la DEK de 32 octets et `AesGcmStreamCipher` pour chaque fichier de pièce jointe. Les écritures sont atomiques, les anciens fichiers plaintext sont lus uniquement pour migration après vérification de leur hash, et chaque lecture vérifie l’identité SHA-256 du contenu déchiffré. Cette garantie est couverte par les tests Linux ; elle n’est pas encore validée par un test Windows de crash/interruption ou par un scénario de restauration complet sur machine de remplacement.
+
+
+## Flux IDL2 et intégrité finale
+
+Les nouveaux flux chiffrés utilisent `IDL2` et une marque de fin explicite. La lecture rejette un flux manquant de cette marque, y compris lorsqu’il est tronqué exactement après un chunk complet. Les flux `IDL1` historiques restent lisibles. Les fichiers existants dont l’authentification ou le hash échoue sont refusés et ne sont jamais réutilisés par déduplication.
+
+
+## Authentification de fin de flux
+
+Le format IDL2 termine chaque flux par une trame de longueur nulle accompagnée d’un tag AES-GCM authentifié avec un compteur et une AAD distincts. Une trame absente, modifiée, dupliquée ou suivie d’octets supplémentaires est rejetée. Le format IDL1 reste accepté uniquement en lecture pour les données historiques.
+
+
+## Cycle de vie blob et collecte concurrente
+
+Le cycle création → référence d’attachement → suppression → collecte est sérialisé dans le processus serveur. La collecte supprime d’abord les lignes SQL après contrôle `NOT EXISTS`, puis les fichiers ; le verrou partagé empêche qu’un `Store` ou un `AttachmentService` recrée/référence un fichier entre ces deux étapes.

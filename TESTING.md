@@ -56,3 +56,19 @@ every release.
 ## Planned for later phases
 
 FsCheck properties over merge/convergence; a sync simulator with 2–5 virtual devices and randomised disconnects; chaos tests (kill service mid-write, disk full, corrupt DB header); upgrade tests N-1 → N and N-2 → N; French string audit in CI; restore-verify on a scheduled basis (Phase 6).
+
+
+## Audit 2026-12-05
+
+La suite exécutée dans cette branche compte 52 tests : 52 réussis, 0 échec, 0 ignoré sous Linux/.NET 10. Elle inclut maintenant l’assertion que les blobs de pièces jointes sont des conteneurs AES-GCM `IDL1` et non le contenu plaintext. La migration automatique d’un ancien blob plaintext, la corruption en cours d’écriture, le manque d’espace disque, le runtime Windows/DPAPI, l’appareil Android et les notifications natives restent à couvrir.
+
+
+## Couverture BlobStore ajoutée
+
+Les tests couvrent désormais la migration lazy d’un fichier plaintext, le rejet d’un ciphertext corrompu ou tronqué, l’absence de marque finale IDL2, le nettoyage des blobs sans référence et plusieurs écritures concurrentes dédupliquées. Les tests de crash réel, disque plein et interruption de processus restent à exécuter sur environnement dédié.
+
+
+Les tests de framing IDL2 couvrent également la falsification du tag final, la troncature avant/après la trame finale et les octets supplémentaires après la fin authentifiée.
+
+
+La collecte d’orphelins et les opérations d’attachement sont maintenant protégées par un verrou de cycle de vie partagé, avec tests de déduplication concurrente et vérification de l’intégrité du blob conservé.

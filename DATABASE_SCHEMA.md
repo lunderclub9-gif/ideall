@@ -67,3 +67,8 @@ Folders, categories, document types, custom field definitions/values, versions, 
 2. A pre-migration backup is mandatory (Phase 6 wiring; the restore path already proves the mechanism).
 3. N-1 → N must be tested against a fixture database before merge.
 4. Destructive changes use expand → migrate → contract across two releases.
+
+
+## Audit 2026-12-05 — cohérence des blobs
+
+La table `blob.hash` reste l’identité SHA-256 du contenu en clair ; le fichier correspondant sous `blobs/<prefix>/<hash>` est désormais chiffré AES-GCM. `AttachmentService` compense l’incrément de `ref_count` si la création de la ligne `attachment` échoue. La suppression de la ligne décrémente le compteur dans une transaction ; la suppression physique du fichier est effectuée après commit. Une future tâche de garbage collection devra traiter les fichiers orphelins après crash.

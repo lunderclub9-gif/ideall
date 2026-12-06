@@ -91,6 +91,55 @@ public sealed class CryptoTests
     }
 
     [Fact]
+    public void AesGcm_rejects_missing_final_marker()
+    {
+        var key = RandomNumberGenerator.GetBytes(32);
+        using var input = new MemoryStream(RandomNumberGenerator.GetBytes(64 * 1024));
+        using var cipher = new MemoryStream();
+        AesGcmStreamCipher.Encrypt(input, cipher, key);
+
+        var truncated = cipher.ToArray()[..^4];
+        using var s = new MemoryStream(truncated);
+        using var o = new MemoryStream();
+        Assert.ThrowsAny<CryptographicException>(() => AesGcmStreamCipher.Decrypt(s, o, key));
+    }
+
+    [Fact]
+    public void AesGcm_rejects_forged_final_frame_and_trailing_bytes()
+    {
+        var key = RandomNumberGenerator.GetBytes(32);
+        using var input = new MemoryStream(RandomNumberGenerator.GetBytes(128_000));
+        using var cipher = new MemoryStream();
+        AesGcmStreamCipher.Encrypt(input, cipher, key);
+
+        var forged = cipher.ToArray();
+        forged[^1] ^= 0x01;
+        Assert.ThrowsAny<CryptographicException>(() => AesGcmStreamCipher.Decrypt(new MemoryStream(forged), new MemoryStream(), key));
+
+        var trailing = cipher.ToArray().Concat(new byte[] { 0x42 }).ToArray();
+        Assert.ThrowsAny<CryptographicException>(() => AesGcmStreamCipher.Decrypt(new MemoryStream(trailing), new MemoryStream(), key));
+    }
+
+    [Fact]
+    public void Signed_update_manifest_rejects_tampered_release_metadata()
+    {
+        using var signer=Ed25519Signer.Create();
+        var manifest=new UpdateManifest
+        {
+            Version="0.2.0",
+            ArtifactUrl="https://github.com/lunderclub9-gif/ideall/releases/download/v0.2.0/IDEAL-0.2.0.msi",
+            Sha256=new string('A',64),
+            SizeBytes=123456,
+            PublishedAtUtc=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            MinimumSchemaVersion=13
+        };
+        UpdateManifestVerifier.Sign(manifest,signer);
+        Assert.True(UpdateManifestVerifier.Verify(manifest,signer.ExportPublicKey(),out _));
+        manifest.SizeBytes++;
+        Assert.False(UpdateManifestVerifier.Verify(manifest,signer.ExportPublicKey(),out _));
+    }
+
+    [Fact]
     public void Ed25519_signature_detects_tampering()
     {
         using var signer = Ed25519Signer.Create();

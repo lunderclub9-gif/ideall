@@ -1,0 +1,240 @@
+<Window x:Class="Ideal.Desktop.BusinessManagementWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="IDEAL — Gestion des ressources et chantiers" Height="850" Width="1320"
+        MinHeight="700" MinWidth="1100" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource SurfaceBrush}">
+    <Grid Margin="18">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock Text="Gestion des ressources et des opérations" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+            <TextBlock Text="Employés · Projets · Chantiers — données enregistrées dans la base locale IDEAL" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+        </StackPanel>
+        <TabControl Grid.Row="1">
+            <TabItem Header="Employés">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="EmployeeSearch" ToolTip="Rechercher un employé" Padding="7" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal"><ComboBox x:Name="EmployeeFilter" Width="160" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous les statuts" Tag=""/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Inactif" Tag="inactive"/><ComboBoxItem Content="En congé" Tag="leave"/></ComboBox><Button Content="Rechercher" Click="OnSearchEmployees" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshEmployees" Margin="6,0,0,0" Padding="12,5"/></StackPanel>
+                        </StackPanel>
+                        <DataGrid x:Name="EmployeeGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnEmployeeSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="Nom" Binding="{Binding LastName}" Width="*"/><DataGridTextColumn Header="Prénom" Binding="{Binding FirstName}" Width="*"/><DataGridTextColumn Header="Poste" Binding="{Binding JobTitle}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche employé" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <Image x:Name="EmployeePhotoPreview" Width="112" Height="112" Stretch="UniformToFill" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Prénom *"/><TextBox x:Name="EmpFirst" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Nom *"/><TextBox x:Name="EmpLast" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Fonction / Poste"/><TextBox x:Name="EmpJob" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Statut"/><ComboBox x:Name="EmpStatus" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Inactif" Tag="inactive"/><ComboBoxItem Content="En congé" Tag="leave"/></ComboBox></StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="E-mail"/><TextBox x:Name="EmpEmail" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="2" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Téléphone"/><TextBox x:Name="EmpPhone" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,0,0,8"><TextBlock Text="Adresse"/><TextBox x:Name="EmpAddress" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Contact d'urgence"/><TextBox x:Name="EmpEmergencyName" Padding="7"/></StackPanel>
+                                <StackPanel Grid.Row="4" Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Téléphone d'urgence"/><TextBox x:Name="EmpEmergencyPhone" Padding="7"/></StackPanel>
+                            </Grid>
+                            <TextBlock Text="Informations administratives" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,8,0,6"/>
+                            <TextBlock Text="Banque / CCP"/><TextBox x:Name="EmpBank" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Assurance / N° sécurité sociale"/><TextBox x:Name="EmpInsurance" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Identifiant du blob photo (si déjà importé)"/><TextBox x:Name="EmpPhoto" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Notes"/><TextBox x:Name="EmpNotes" Padding="7" Height="65" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <TextBlock Text="Pièces jointes et documents" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                            <ListBox x:Name="EmployeeAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddEmployeeAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteEmployeeAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Content="Nouveau" Click="OnNewEmployee" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveEmployee" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveEmployee" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                            <TextBlock Text="Les pièces jointes et l'import de photos nécessitent encore le branchement du service de fichiers lié aux fiches employé." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Chantiers">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8"><TextBox x:Name="SiteSearch" Padding="7" Margin="0,0,0,6"/><StackPanel Orientation="Horizontal"><ComboBox x:Name="SiteFilter" Width="160" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous les statuts" Tag=""/><ComboBoxItem Content="Planifié" Tag="planned"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="En pause" Tag="paused"/><ComboBoxItem Content="Terminé" Tag="completed"/></ComboBox><Button Content="Rechercher" Click="OnSearchSites" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshSites" Margin="6,0,0,0" Padding="12,5"/></StackPanel></StackPanel>
+                        <DataGrid x:Name="SiteGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnSiteSelected" CanUserSortColumns="True"><DataGrid.Columns><DataGridTextColumn Header="Chantier" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Ville" Binding="{Binding City}" Width="*"/><DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="85"/><DataGridTextColumn Header="Avancement" Binding="{Binding Progress}" Width="85"/></DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Fiche chantier" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                        <TextBlock Text="Nom du chantier *"/><TextBox x:Name="SiteName" Padding="7" Margin="0,3,0,8"/>
+                        <TextBlock Text="Adresse"/><TextBox x:Name="SiteAddress" Padding="7" Margin="0,3,0,8"/>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Ville"/><TextBox x:Name="SiteCity" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Code postal"/><TextBox x:Name="SitePostal" Padding="7"/></StackPanel></Grid>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Latitude"/><TextBox x:Name="SiteLatitude" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Longitude"/><TextBox x:Name="SiteLongitude" Padding="7"/></StackPanel></Grid>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Statut"/><ComboBox x:Name="SiteStatus" SelectedIndex="1" Padding="5"><ComboBoxItem Content="Planifié" Tag="planned"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="En pause" Tag="paused"/><ComboBoxItem Content="Terminé" Tag="completed"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Avancement (%)"/><TextBox x:Name="SiteProgress" Text="0" Padding="7"/></StackPanel></Grid>
+                        <TextBlock Text="Notes"/><TextBox x:Name="SiteNotes" Padding="7" Height="80" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                        <TextBlock Text="Documents du chantier" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,10,0,0"/>
+                        <ListBox x:Name="SiteAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
+                        <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddSiteAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadSiteAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteSiteAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0"><Button Content="Nouveau" Click="OnNewSite" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveSite" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveSite" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Projets">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8"><TextBox x:Name="ProjectSearch" Padding="7" Margin="0,0,0,6"/><StackPanel Orientation="Horizontal"><ComboBox x:Name="ProjectFilter" Width="160" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous les statuts" Tag=""/><ComboBoxItem Content="Planifié" Tag="planned"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="En pause" Tag="paused"/><ComboBoxItem Content="Terminé" Tag="completed"/></ComboBox><Button Content="Rechercher" Click="OnSearchProjects" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshProjects" Margin="6,0,0,0" Padding="12,5"/></StackPanel></StackPanel>
+                        <DataGrid x:Name="ProjectGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnProjectSelected" CanUserSortColumns="True"><DataGrid.Columns><DataGridTextColumn Header="Projet" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/><DataGridTextColumn Header="Avancement" Binding="{Binding Progress}" Width="90"/></DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche projet" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Nom du projet *"/><TextBox x:Name="ProjectName" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Client"/><TextBox x:Name="ProjectClient" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Chantier"/><TextBox x:Name="ProjectSite" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="ID Responsable de projet"/><TextBox x:Name="ProjectManager" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Début (AAAA-MM-JJ)"/><TextBox x:Name="ProjectStart" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Fin (AAAA-MM-JJ)"/><TextBox x:Name="ProjectEnd" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Budget"/><TextBox x:Name="ProjectBudget" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Devise"/><TextBox x:Name="ProjectCurrency" Text="DZD" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Statut"/><ComboBox x:Name="ProjectStatus" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Planifié" Tag="planned"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="En pause" Tag="paused"/><ComboBoxItem Content="Terminé" Tag="completed"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Avancement (%)"/><TextBox x:Name="ProjectProgress" Text="0" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Notes"/><TextBox x:Name="ProjectNotes" Padding="7" Height="55" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Nouveau" Click="OnNewProject" Padding="14,7"/><Button Content="Enregistrer" Click="OnSaveProject" Padding="14,7" Margin="8,0,0,0"/><Button Content="Archiver" Click="OnArchiveProject" Padding="14,7" Margin="8,0,0,0"/></StackPanel>
+                            <TextBlock Text="Équipe du projet" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,16,0,6"/>
+                            <DataGrid x:Name="TeamGrid" AutoGenerateColumns="False" CanUserAddRows="False" Height="180"><DataGrid.Columns><DataGridCheckBoxColumn Header="Membre" Binding="{Binding IsMember, UpdateSourceTrigger=PropertyChanged}" Width="65"/><DataGridTextColumn Header="Employé" Binding="{Binding DisplayName}" IsReadOnly="True" Width="*"/><DataGridTextColumn Header="Rôle" Binding="{Binding Role, UpdateSourceTrigger=PropertyChanged}" Width="*"/><DataGridCheckBoxColumn Header="Chef" Binding="{Binding IsLeader, UpdateSourceTrigger=PropertyChanged}" Width="55"/></DataGrid.Columns></DataGrid>
+                            <Button Content="Enregistrer l'équipe" Click="OnSaveTeam" Padding="12,7" Margin="0,8,0,0"/>
+                            <TextBlock Text="Documents du projet" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,0"/>
+                            <ListBox x:Name="ProjectAttachments" DisplayMemberPath="Name" Height="82" Margin="0,4,0,6"/>
+                            <StackPanel Orientation="Horizontal"><Button Content="Ajouter un fichier" Click="OnAddProjectAttachment" Padding="10,5"/><Button Content="Ouvrir / imprimer" Click="OnOpenProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Télécharger" Click="OnDownloadProjectAttachment" Padding="10,5" Margin="6,0,0,0"/><Button Content="Supprimer" Click="OnDeleteProjectAttachment" Padding="10,5" Margin="6,0,0,0"/></StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Contrats">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="ContractSearch" Padding="7" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="ContractFilter" Width="150" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous les statuts" Tag=""/><ComboBoxItem Content="Brouillon" Tag="draft"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Terminé" Tag="completed"/><ComboBoxItem Content="Suspendu" Tag="suspended"/><ComboBoxItem Content="Résilié" Tag="cancelled"/><ComboBoxItem Content="Expiré" Tag="expired"/></ComboBox>
+                                <Button Content="Rechercher" Click="OnSearchContracts" Margin="8,0,0,0" Padding="12,5"/><Button Content="Actualiser" Click="OnRefreshContracts" Margin="6,0,0,0" Padding="12,5"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <DataGrid x:Name="ContractGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnContractSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="N° contrat" Binding="{Binding ContractNumber}" Width="125"/><DataGridTextColumn Header="Intitulé" Binding="{Binding Title}" Width="*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/><DataGridTextColumn Header="Montant" Binding="{Binding Amount}" Width="100"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche contrat" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Numéro (généré automatiquement si vide)"/><TextBox x:Name="ContractNumber" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Intitulé du contrat *"/><TextBox x:Name="ContractTitle" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Client"/><TextBox x:Name="ContractClient" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Projet"/><TextBox x:Name="ContractProject" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="ID Chantier (facultatif)"/><TextBox x:Name="ContractSite" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Date de début (AAAA-MM-JJ)"/><TextBox x:Name="ContractStart" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Date de fin (AAAA-MM-JJ)"/><TextBox x:Name="ContractEnd" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Montant"/><TextBox x:Name="ContractAmount" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Devise"/><TextBox x:Name="ContractCurrency" Text="DZD" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Statut"/><ComboBox x:Name="ContractStatus" SelectedIndex="0" Padding="5" Margin="0,3,0,8"><ComboBoxItem Content="Brouillon" Tag="draft"/><ComboBoxItem Content="Actif" Tag="active"/><ComboBoxItem Content="Terminé" Tag="completed"/><ComboBoxItem Content="Suspendu" Tag="suspended"/><ComboBoxItem Content="Résilié" Tag="cancelled"/><ComboBoxItem Content="Expiré" Tag="expired"/></ComboBox>
+                            <TextBlock Text="Notes"/><TextBox x:Name="ContractNotes" Padding="7" Height="65" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewContract" Padding="12,7"/><Button Content="Enregistrer" Click="OnSaveContract" Padding="12,7" Margin="6,0,0,0"/><Button Content="Archiver" Click="OnArchiveContract" Padding="12,7" Margin="6,0,0,0"/><Button Content="Aperçu / Imprimer / PDF" Click="OnPreviewContract" Padding="12,7" Margin="6,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Pièces jointes sécurisées" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,0"/>
+                            <ListBox x:Name="ContractAttachments" DisplayMemberPath="Name" Height="90" Margin="0,4,0,6"/>
+                            <WrapPanel><Button Content="Ajouter" Click="OnAddContractAttachment" Padding="10,5"/><Button Content="Ouvrir" Click="OnOpenContractAttachment" Padding="10,5" Margin="5,0,0,0"/><Button Content="Télécharger" Click="OnDownloadContractAttachment" Padding="10,5" Margin="5,0,0,0"/><Button Content="Supprimer" Click="OnDeleteContractAttachment" Padding="10,5" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Pour exporter en PDF, choisissez « Microsoft Print to PDF » dans la fenêtre d’impression Windows." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,8,0,4"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Devis &amp; Factures">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBox x:Name="FinanceSearch" Padding="7" Margin="0,0,0,6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <ComboBox x:Name="FinanceTypeFilter" Width="125" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Tous" Tag=""/><ComboBoxItem Content="Factures" Tag="invoice"/><ComboBoxItem Content="Devis" Tag="quotation"/></ComboBox>
+                                <ComboBox x:Name="FinanceStatusFilter" Width="125" SelectedIndex="0" Padding="5" Margin="6,0,0,0"><ComboBoxItem Content="Tous statuts" Tag=""/><ComboBoxItem Content="Brouillon" Tag="draft"/><ComboBoxItem Content="Émise" Tag="issued"/><ComboBoxItem Content="Partielle" Tag="partial"/><ComboBoxItem Content="Payée" Tag="paid"/></ComboBox>
+                                <Button Content="Filtrer" Click="OnSearchFinance" Margin="6,0,0,0" Padding="10,5"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <DataGrid x:Name="FinanceGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnFinanceSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="N°" Binding="{Binding InvoiceNumber}" Width="125"/><DataGridTextColumn Header="Type" Binding="{Binding InvoiceType}" Width="80"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="80"/><DataGridTextColumn Header="TTC" Binding="{Binding TtcAmount}" Width="90"/><DataGridTextColumn Header="Solde" Binding="{Binding OutstandingAmount}" Width="90"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Gestion financière" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Type"/><ComboBox x:Name="FinanceType" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Facture" Tag="invoice"/><ComboBoxItem Content="Devis" Tag="quotation"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Numéro automatique"/><TextBox x:Name="FinanceNumber" IsReadOnly="True" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="ID Client *"/><TextBox x:Name="FinanceClient" Padding="7" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Contrat"/><TextBox x:Name="FinanceContract" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Projet"/><TextBox x:Name="FinanceProject" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Total HT"/><TextBox x:Name="FinanceHt" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="TVA (%)"/><TextBox x:Name="FinanceTvaRate" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Devise"/><TextBox x:Name="FinanceCurrency" Text="DZD" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Date émission (AAAA-MM-JJ)"/><TextBox x:Name="FinanceIssued" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Date échéance (AAAA-MM-JJ)"/><TextBox x:Name="FinanceDue" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Notes"/><TextBox x:Name="FinanceNotes" Padding="7" Height="55" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,10"/>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewFinance" Padding="11,7"/><Button Content="Enregistrer" Click="OnSaveFinance" Padding="11,7" Margin="5,0,0,0"/><Button Content="Émettre" Click="OnIssueFinance" Padding="11,7" Margin="5,0,0,0"/><Button Content="Aperçu / PDF / Imprimer" Click="OnPreviewFinance" Padding="11,7" Margin="5,0,0,0"/><Button Content="Archiver" Click="OnArchiveFinance" Padding="11,7" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Lignes du devis / facture" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="FinanceLineDescription" Grid.Column="0" Padding="6" ToolTip="Description"/><TextBox x:Name="FinanceLineQuantity" Grid.Column="1" Padding="6" Margin="4,0" Text="1" ToolTip="Quantité"/><TextBox x:Name="FinanceLinePrice" Grid.Column="2" Padding="6" ToolTip="Prix unitaire HT"/></Grid>
+                            <Button Content="Ajouter une ligne" Click="OnAddFinanceLine" Padding="10,6" Margin="0,5,0,5" HorizontalAlignment="Left"/>
+                            <DataGrid x:Name="FinanceLinesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" Height="95"><DataGrid.Columns><DataGridTextColumn Header="Désignation" Binding="{Binding Description}" Width="*"/><DataGridTextColumn Header="Qté" Binding="{Binding Quantity}" Width="55"/><DataGridTextColumn Header="PU HT" Binding="{Binding UnitPriceHt}" Width="80"/><DataGridTextColumn Header="Total HT" Binding="{Binding LineTotalHt}" Width="85"/></DataGrid.Columns></DataGrid>
+                            <TextBlock Text="Paiements partiels" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="FinancePaymentAmount" Grid.Column="0" Padding="6" ToolTip="Montant du paiement"/><TextBox x:Name="FinancePaymentMethod" Grid.Column="1" Padding="6" Margin="5,0,0,0" ToolTip="Mode de paiement"/></Grid>
+                            <Button Content="Enregistrer le paiement" Click="OnAddFinancePayment" Padding="10,6" Margin="0,5,0,5" HorizontalAlignment="Left"/>
+                            <DataGrid x:Name="FinancePaymentsGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" Height="90"><DataGrid.Columns><DataGridTextColumn Header="Date UTC" Binding="{Binding PaidAtUtc}" Width="*"/><DataGridTextColumn Header="Montant" Binding="{Binding Amount}" Width="100"/><DataGridTextColumn Header="Mode" Binding="{Binding Method}" Width="100"/></DataGrid.Columns></DataGrid>
+                            <TextBlock Text="Paramètres fiscaux algériens" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="FinanceDefaultTva" Grid.Column="0" Padding="7"/><Button Grid.Column="1" Content="Enregistrer TVA" Click="OnSaveFinanceTax" Padding="10,6" Margin="6,0,0,0"/></Grid>
+                            <TextBlock Text="Taux standard initial : 19 %. Modifiez-le selon le régime fiscal applicable ; le taux est enregistré localement." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,8"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Parc &amp; matériel">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.3*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8"><ComboBox x:Name="FleetTypeFilter" SelectedIndex="0" Padding="5" Margin="0,0,0,6"><ComboBoxItem Content="Tous les actifs" Tag=""/><ComboBoxItem Content="Véhicules" Tag="vehicle"/><ComboBoxItem Content="Équipements" Tag="equipment"/></ComboBox><TextBox x:Name="FleetSearch" Padding="7" Margin="0,0,0,6"/><Button Content="Rechercher / Actualiser" Click="OnSearchFleet" Padding="10,5" HorizontalAlignment="Left"/></StackPanel>
+                        <DataGrid x:Name="FleetGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnFleetSelected" CanUserSortColumns="True"><DataGrid.Columns><DataGridTextColumn Header="Type" Binding="{Binding AssetType}" Width="80"/><DataGridTextColumn Header="Nom" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Immatriculation" Binding="{Binding Registration}" Width="110"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/></DataGrid.Columns></DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Fiche véhicule / équipement" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Type"/><ComboBox x:Name="FleetType" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Véhicule" Tag="vehicle"/><ComboBoxItem Content="Équipement" Tag="equipment"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Nom / Désignation *"/><TextBox x:Name="FleetName" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Immatriculation"/><TextBox x:Name="FleetRegistration" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="N° de série"/><TextBox x:Name="FleetSerial" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Marque"/><TextBox x:Name="FleetMake" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Modèle"/><TextBox x:Name="FleetModel" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Propriété"/><ComboBox x:Name="FleetOwnership" SelectedIndex="0" Padding="5"><ComboBoxItem Content="Entreprise" Tag="company"/><ComboBoxItem Content="Leasing" Tag="leased"/><ComboBoxItem Content="Personnel" Tag="personal"/></ComboBox></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Propriétaire"/><TextBox x:Name="FleetOwner" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="ID Employé affecté"/><TextBox x:Name="FleetEmployee" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="ID Projet"/><TextBox x:Name="FleetProject" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Statut"/><ComboBox x:Name="FleetStatus" SelectedIndex="0" Padding="5" Margin="0,3,0,8"><ComboBoxItem Content="Disponible" Tag="available"/><ComboBoxItem Content="En service" Tag="in_use"/><ComboBoxItem Content="Maintenance" Tag="maintenance"/><ComboBoxItem Content="Retiré" Tag="retired"/></ComboBox>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Prochaine maintenance (AAAA-MM-JJ)"/><TextBox x:Name="FleetMaintenance" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Fin assurance (AAAA-MM-JJ)"/><TextBox x:Name="FleetInsurance" Padding="7"/></StackPanel></Grid>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Fin contrôle technique (AAAA-MM-JJ)"/><TextBox x:Name="FleetInspection" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Date achat (AAAA-MM-JJ)"/><TextBox x:Name="FleetPurchaseDate" Padding="7"/></StackPanel></Grid>
+                            <TextBlock Text="Valeur d'achat (DZD)"/><TextBox x:Name="FleetPurchaseValue" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Notes"/><TextBox x:Name="FleetNotes" Padding="7" Height="48" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,8"/>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewFleet" Padding="11,7"/><Button Content="Enregistrer" Click="OnSaveFleet" Padding="11,7" Margin="5,0,0,0"/><Button Content="Archiver" Click="OnArchiveFleet" Padding="11,7" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Dépenses" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="FleetExpenseAmount" Grid.Column="0" Padding="6" ToolTip="Montant DZD"/><TextBox x:Name="FleetExpenseCategory" Grid.Column="1" Padding="6" Margin="5,0,0,0" ToolTip="Catégorie (carburant, entretien...)"/></Grid>
+                            <Button Content="Ajouter une dépense" Click="OnAddFleetExpense" Padding="10,6" Margin="0,5,0,5" HorizontalAlignment="Left"/>
+                            <DataGrid x:Name="FleetExpensesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" Height="85"><DataGrid.Columns><DataGridTextColumn Header="Date UTC" Binding="{Binding ExpenseDateUtc}" Width="*"/><DataGridTextColumn Header="Catégorie" Binding="{Binding Category}" Width="*"/><DataGridTextColumn Header="Montant" Binding="{Binding Amount}" Width="100"/></DataGrid.Columns></DataGrid>
+                            <TextBlock Text="Documents sécurisés" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,14,0,5"/>
+                            <ListBox x:Name="FleetAttachments" DisplayMemberPath="Name" Height="70" Margin="0,4,0,6"/>
+                            <WrapPanel><Button Content="Ajouter" Click="OnAddFleetAttachment" Padding="10,5"/><Button Content="Ouvrir" Click="OnOpenFleetAttachment" Padding="10,5" Margin="5,0,0,0"/><Button Content="Télécharger" Click="OnDownloadFleetAttachment" Padding="10,5" Margin="5,0,0,0"/><Button Content="Supprimer" Click="OnDeleteFleetAttachment" Padding="10,5" Margin="5,0,0,0"/></WrapPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Agenda &amp; rappels">
+                <Grid Margin="10"><Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="1.1*"/></Grid.ColumnDefinitions>
+                    <DockPanel Grid.Column="0" Margin="0,0,12,0">
+                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <TextBlock Text="Agenda — période affichée" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                            <Grid Margin="0,5,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><TextBox x:Name="CalendarFrom" Grid.Column="0" Padding="7"/><TextBox x:Name="CalendarTo" Grid.Column="1" Padding="7" Margin="6,0,0,0"/></Grid>
+                            <Button Content="Actualiser l'agenda et les échéances" Click="OnRefreshCalendar" Padding="10,6" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                        <DataGrid x:Name="CalendarGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnCalendarSelected" CanUserSortColumns="True">
+                            <DataGrid.Columns><DataGridTextColumn Header="Échéance UTC" Binding="{Binding DueAtUtc}" Width="*"/><DataGridTextColumn Header="Événement" Binding="{Binding Title}" Width="2*"/><DataGridTextColumn Header="Statut" Binding="{Binding Status}" Width="90"/><DataGridTextColumn Header="Type" Binding="{Binding EventType}" Width="90"/></DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                    <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <TextBlock Text="Rappel manuel" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Titre *"/><TextBox x:Name="CalendarTitle" Padding="7" Margin="0,3,0,8"/>
+                            <TextBlock Text="Description"/><TextBox x:Name="CalendarDescription" Padding="7" Height="60" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,3,0,8"/>
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Grid.Column="0" Margin="0,0,8,8"><TextBlock Text="Début (AAAA-MM-JJ)"/><TextBox x:Name="CalendarStart" Padding="7"/></StackPanel><StackPanel Grid.Column="1" Margin="8,0,0,8"><TextBlock Text="Fin (AAAA-MM-JJ)"/><TextBox x:Name="CalendarEnd" Padding="7"/></StackPanel></Grid>
+                            <WrapPanel><Button Content="Nouveau" Click="OnNewCalendarReminder" Padding="11,7"/><Button Content="Enregistrer" Click="OnSaveCalendarReminder" Padding="11,7" Margin="5,0,0,0"/><Button Content="Archiver" Click="OnArchiveCalendarReminder" Padding="11,7" Margin="5,0,0,0"/></WrapPanel>
+                            <WrapPanel Margin="0,8,0,0"><Button Content="Terminer l'échéance sélectionnée" Click="OnCompleteCalendar" Padding="10,6"/><Button Content="Reporter de 24 h" Click="OnSnoozeCalendar" Padding="10,6" Margin="5,0,0,0"/></WrapPanel>
+                            <TextBlock Text="Notifications persistantes" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,16,0,6"/>
+                            <DataGrid x:Name="NotificationsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionChanged="OnNotificationSelected" CanUserSortColumns="True" Height="170">
+                                <DataGrid.Columns><DataGridTextColumn Header="Date UTC" Binding="{Binding DueAtUtc}" Width="*"/><DataGridTextColumn Header="Notification" Binding="{Binding Title}" Width="2*"/><DataGridTextColumn Header="État" Binding="{Binding Status}" Width="75"/></DataGrid.Columns>
+                            </DataGrid>
+                            <Button Content="Marquer comme lue" Click="OnMarkNotificationRead" Padding="10,6" Margin="0,6,0,0" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <TextBlock x:Name="BusinessFeedback" Grid.Row="2" Foreground="{StaticResource MutedBrush}" Margin="2,10,0,0" Text="Prêt."/>
+    </Grid>
+</Window>
