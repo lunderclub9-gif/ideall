@@ -7,15 +7,24 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="250"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <DockPanel Grid.Row="0">
-            <StackPanel DockPanel.Dock="Left">
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
                 <TextBlock Text="IDEAL" FontSize="30" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
-                <TextBlock Text="Gestion documentaire et suivi d’activité" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
+                <TextBlock Text="Rappels, tâches et documents" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0"/>
             </StackPanel>
-            <Button Content="Appairer Android" Click="OnOpenPairing" DockPanel.Dock="Right" Margin="0,0,10,0" Padding="12,7"/>
-            <Button Content="Gestion complète" Click="OnOpenBusinessManagement" DockPanel.Dock="Right" Margin="0,0,18,0" Padding="12,7"/>
-            <TextBlock x:Name="ServerStateText" DockPanel.Dock="Right" Text="Connexion…" FontSize="15" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-        </DockPanel>
+            <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Content="Tableau de bord" Click="OnDashboard" Padding="8,6" Margin="2"/>
+                <Button Content="Rappels" Click="OnOpenReminders" Padding="8,6" Margin="2"/>
+                <Button Content="Calendrier" Click="OnOpenCalendar" Padding="8,6" Margin="2"/>
+                <Button Content="Tâches" Click="OnOpenTasks" Padding="8,6" Margin="2"/>
+                <Button Content="Documents" Click="OnOpenDocuments" Padding="8,6" Margin="2"/>
+                <Button Content="Appareils" Click="OnOpenPairing" Padding="8,6" Margin="2"/>
+                <Button Content="Paramètres" Click="OnOpenSettings" Padding="8,6" Margin="2"/>
+                <Button Content="Sauvegardes" Click="OnBackupClick" Padding="8,6" Margin="2"/>
+            </WrapPanel>
+            <TextBlock x:Name="ServerStateText" Grid.Column="1" Text="Connexion…" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,0,-18"/>
+        </Grid>
         <Border Grid.Row="1" Background="{StaticResource CardBrush}" CornerRadius="10" Padding="16" Margin="0,18,0,16">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -49,7 +58,35 @@
                 </StackPanel>
             </Border>
         </Grid>
-        <Border Grid.Row="3" Background="{StaticResource CardBrush}" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{StaticResource CardBrush}" CornerRadius="10" Padding="12" Margin="0,0,8,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,5">
+                        <TextBlock Text="Rappels du jour" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <ListBox x:Name="TodayRemindersList" Height="72" Margin="0,4,0,0" DisplayMemberPath="Title"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Margin="0,5,0,0">
+                        <TextBlock Text="Rappels en retard" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <ListBox x:Name="OverdueRemindersList" Height="72" Margin="0,4,0,0" DisplayMemberPath="Title"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Grid.Column="1" Background="{StaticResource CardBrush}" CornerRadius="10" Padding="12" Margin="8,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Margin="0,0,0,5">
+                        <TextBlock Text="Rappels à venir" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <ListBox x:Name="UpcomingRemindersList" Height="72" Margin="0,4,0,0" DisplayMemberPath="Title"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Margin="0,5,0,0">
+                        <TextBlock Text="Tâches en attente" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                        <ListBox x:Name="PendingTasksList" Height="72" Margin="0,4,0,0" DisplayMemberPath="Title"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+                    <Border Visibility="Collapsed" Background="{StaticResource CardBrush}" CornerRadius="10" Padding="12" Margin="0,12,0,0">
             <TabControl>
                 <TabItem Header="Clients et fournisseurs"><Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
@@ -61,6 +98,7 @@
                 <TabItem Header="Projets et chantiers"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="250"/></Grid.ColumnDefinitions><ListBox x:Name="ProjectsList" DisplayMemberPath="Name" Margin="4"/><StackPanel Grid.Column="1" Margin="8"><TextBlock Text="Nouveau projet" Foreground="{StaticResource MutedBrush}"/><TextBox x:Name="ProjectNameInput" Margin="0,5,0,8" Padding="6"/><Button Content="Créer le projet" Click="OnCreateProjectClick" Padding="8,5"/><Button Content="Actualiser les projets" Click="OnRefreshProjectsClick" Margin="0,8,0,0" Padding="8,5"/></StackPanel></Grid></TabItem>
             </TabControl>
         </Border>
+        </Grid>
         <DockPanel Grid.Row="4" Margin="0,16,0,0">
             <TextBlock x:Name="FeedbackText" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
             <Button DockPanel.Dock="Right" Content="Créer une sauvegarde" Click="OnBackupClick" Padding="16,8"/>
