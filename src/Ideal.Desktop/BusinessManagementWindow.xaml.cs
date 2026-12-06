@@ -35,6 +35,7 @@ public partial class BusinessManagementWindow : Window
     private string? _calendarRuleId;
     private string? _calendarOccurrenceId;
     private string? _calendarNotificationId;
+    private string? _taskId;
     private List<EmployeeDto> _employees = new();
     private readonly ObservableCollection<TeamMemberEditorRow> _teamRows = new();
 
@@ -65,6 +66,7 @@ public partial class BusinessManagementWindow : Window
             await LoadFinanceTaxAsync(client);
             await LoadFleetAsync(client);
             await LoadCalendarAsync(client);
+            await LoadTasksAsync(client);
             BusinessFeedback.Text = "Donn\u00E9es actualis\u00E9es depuis la base locale.";
         }
         catch (Exception ex) { BusinessFeedback.Text = "Connexion impossible : " + ex.Message; }
@@ -146,11 +148,167 @@ public partial class BusinessManagementWindow : Window
         try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.occurrence.snooze",new JsonObject{["id"]=_calendarOccurrenceId,["untilUtc"]=DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeMilliseconds()});await LoadCalendarAsync(c);BusinessFeedback.Text="\u00C9ch\u00E9ance report\u00E9e de 24 heures.";}
         catch(Exception ex){BusinessFeedback.Text=ex.Message;}
     }
+    private async void OnDismissCalendar(object s,RoutedEventArgs e)
+    {
+        if(_calendarOccurrenceId is null){BusinessFeedback.Text="Sélectionnez une échéance.";return;}
+        try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.occurrence.dismiss",new JsonObject{["id"]=_calendarOccurrenceId});await LoadCalendarAsync(c);BusinessFeedback.Text="Échéance ignorée.";}
+        catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
     private async void OnMarkNotificationRead(object s,RoutedEventArgs e)
     {
         if(_calendarNotificationId is null){BusinessFeedback.Text="S\u00E9lectionnez une notification.";return;}
         try{using var c=await ConnectAsync();await c.CallAsync<object>("calendar.notification.read",new JsonObject{["id"]=_calendarNotificationId});await LoadCalendarAsync(c);BusinessFeedback.Text="Notification marqu\u00E9e comme lue.";}
         catch(Exception ex){BusinessFeedback.Text=ex.Message;}
+    }
+
+    private async Task LoadTasksAsync(IpcClient client)
+    {
+        TasksGrid.ItemsSource = await client.CallAsync<List<TaskDto>>("task.list", new JsonObject
+        {
+            ["includeArchived"] = TaskShowArchived.IsChecked == true
+        }) ?? new();
+    }
+
+    private async void OnReloadTasks(object s, RoutedEventArgs e)
+    {
+        try { using var c = await ConnectAsync(); await LoadTasksAsync(c); }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
+    }
+
+    private async void OnTaskFilterChanged(object s, RoutedEventArgs e)
+    {
+        try { using var c = await ConnectAsync(); await LoadTasksAsync(c); }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
+    }
+
+    private void OnNewTask(object s, RoutedEventArgs e)
+    {
+        _taskId = null;
+        TasksGrid.SelectedItem = null;
+        TaskTitle.Clear();
+        TaskDescription.Clear();
+        TaskDue.Clear();
+        TaskPriority.SelectedIndex = 0;
+        TaskCategory.Clear();
+        TaskReminderId.Clear();
+        BusinessFeedback.Text = "Nouvelle tâche.";
+    }
+
+    private void OnTaskSelected(object s, SelectionChangedEventArgs e)
+    {
+        if (TasksGrid.SelectedItem is not TaskDto item) return;
+        _taskId = item.Id;
+        TaskTitle.Text = item.Title;
+        TaskDescription.Text = item.Description ?? "";
+        TaskDue.Text = item.DueAtUtc.HasValue
+            ? DateTimeOffset.FromUnixTimeMilliseconds(item.DueAtUtc.Value).ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+            : "";
+        SelectTag(TaskPriority, item.Priority);
+        TaskCategory.Text = item.Category ?? "";
+        TaskReminderId.Text = item.ReminderId ?? "";
+    }
+
+    private JsonObject BuildTaskArgs()
+    {
+        long? due = null;
+        if (!string.IsNullOrWhiteSpace(TaskDue.Text))
+        {
+            if (!DateTime.TryParseExact(TaskDue.Text.Trim(), "yyyy-MM-dd HH:mm",
+                    CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var localDue))
+                throw new ArgumentException("Échéance invalide. Format attendu : AAAA-MM-JJ HH:mm.");
+            due = new DateTimeOffset(localDue).ToUnixTimeMilliseconds();
+        }
+        return new JsonObject
+        {
+            ["title"] = TaskTitle.Text.Trim(),
+            ["description"] = NullIfEmpty(TaskDescription.Text),
+            ["dueAtUtc"] = due.HasValue ? JsonValue.Create(due.Value) : null,
+            ["priority"] = SelectedTag(TaskPriority, "normal"),
+            ["category"] = NullIfEmpty(TaskCategory.Text),
+            ["reminderId"] = NullIfEmpty(TaskReminderId.Text)
+        };
+    }
+
+    private async void OnSaveTask(object s, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(TaskTitle.Text))
+        {
+            BusinessFeedback.Text = "Le titre de la tâche est obligatoire.";
+            return;
+        }
+        try
+        {
+            using var c = await ConnectAsync();
+            var args = BuildTaskArgs();
+            if (_taskId is null)
+            {
+                var created = await c.CallAsync<TaskDto>("task.create", args);
+                _taskId = created?.Id;
+            }
+            else
+            {
+                args["id"] = _taskId;
+                await c.CallAsync<TaskDto>("task.update", args);
+            }
+            await LoadTasksAsync(c);
+            BusinessFeedback.Text = "Tâche enregistrée.";
+        }
+        catch (Exception ex) { BusinessFeedback.Text = "Enregistrement impossible : " + ex.Message; }
+    }
+
+    private async void OnCompleteTask(object s, RoutedEventArgs e)
+    {
+        if (_taskId is null) { BusinessFeedback.Text = "Sélectionnez une tâche."; return; }
+        try
+        {
+            using var c = await ConnectAsync();
+            await c.CallAsync<object>("task.complete", new JsonObject { ["id"] = _taskId });
+            await LoadTasksAsync(c);
+            BusinessFeedback.Text = "Tâche terminée.";
+        }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
+    }
+
+    private async void OnArchiveTask(object s, RoutedEventArgs e)
+    {
+        if (_taskId is null) { BusinessFeedback.Text = "Sélectionnez une tâche."; return; }
+        try
+        {
+            using var c = await ConnectAsync();
+            await c.CallAsync<object>("task.archive", new JsonObject { ["id"] = _taskId });
+            await LoadTasksAsync(c);
+            BusinessFeedback.Text = "Tâche archivée.";
+        }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
+    }
+
+    private async void OnRestoreTask(object s, RoutedEventArgs e)
+    {
+        if (_taskId is null) { BusinessFeedback.Text = "Sélectionnez une tâche archivée."; return; }
+        try
+        {
+            using var c = await ConnectAsync();
+            await c.CallAsync<object>("task.restore", new JsonObject { ["id"] = _taskId });
+            await LoadTasksAsync(c);
+            BusinessFeedback.Text = "Tâche restaurée.";
+        }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
+    }
+
+    private async void OnDeleteTask(object s, RoutedEventArgs e)
+    {
+        if (_taskId is null) { BusinessFeedback.Text = "Sélectionnez une tâche."; return; }
+        if (MessageBox.Show("Supprimer cette tâche ? Elle restera récupérable.", "IDEAL",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            using var c = await ConnectAsync();
+            await c.CallAsync<object>("task.delete", new JsonObject { ["id"] = _taskId });
+            _taskId = null;
+            await LoadTasksAsync(c);
+            BusinessFeedback.Text = "Tâche supprimée.";
+        }
+        catch (Exception ex) { BusinessFeedback.Text = ex.Message; }
     }
 
     private async Task LoadFleetAsync(IpcClient client)
