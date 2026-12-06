@@ -149,7 +149,7 @@ The task UI is currently a tab in the legacy business window, not yet the final 
 
 ## 10. Latest platform foundation integrated from audit-and-foundation
 
-The V1 branch now includes the latest audited platform commits (two-parent merge commit `19fa8fc8a6a5497243492ed1ebff18e81fc0d482` and installer follow-up merge `f63ea398215541c4c11599a01731fff34ea79079`) and conflict-resolution commits.
+The V1 branch now includes the latest audited platform commits (two-parent merge commit `19fa8fc8a6a5497243492ed1ebff18e81fc0d482` and installer follow-up merges `f63ea398215541c4c11599a01731fff34ea79079` and `82bcf67075945026cf9a19a94e957cdfafeadeaa`) and conflict-resolution commits.
 
 - Android: French Compose companion document UI; Room/SQLCipher local database; Android Keystore-backed pairing storage; TLS-pinned pairing claim; mTLS sync client; WorkManager periodic sync. It is not yet a reminder/task companion and has no Android notification channel/permission/action implementation.
 - Windows pairing: server claim endpoint, one-time pairing session, server fingerprint and CA certificate exchange, desktop pairing dialog and Android pairing flow. Physical multi-device and revocation tests remain.
@@ -168,3 +168,6 @@ CI evidence: [GitHub Actions run 47585698950](https://github.com/lunderclub9-gif
 The WPF shell now presents Tableau de bord, Rappels, Calendrier, Tâches, Documents, Appareils, Paramètres and Sauvegardes actions. The dashboard reads real calendar events and open tasks from IPC, showing today's reminders, overdue reminders, upcoming reminders and pending tasks alongside document/device/sync/backup status. Legacy ERP tabs are hidden in the desktop UI while their code and data remain preserved. The old operational window now exposes only the V1 agenda/reminder and task tabs.
 
 Known UI limitations: Rappels and Calendrier currently open the same agenda/list view rather than distinct reminder and month/week/day calendar experiences; Appareils opens the pairing flow but does not yet provide a device list/revocation console; Sauvegardes creates a backup but does not yet provide a full restore/verification manager; Paramètres currently controls only tray auto-start. Documents CRUD exists, but reminder/task attachment pickers, full previews and print/export UI remain incomplete.
+
+
+Latest installer follow-up: the MSI now uses an all-users Start Menu shortcut under ProgramData, the build/release workflows agree on the x64 MSI output path, and the finance service supplies a DZD fallback for nullable persisted currency. The MSI release workflow remains manual and signing secrets/public-key repository configuration are not verified.
