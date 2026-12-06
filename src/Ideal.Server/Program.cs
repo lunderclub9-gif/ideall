@@ -285,6 +285,7 @@ public static class Program
         var finance = new InvoiceFinancialService(bootstrap.Factory);
         var fleet = new FleetAssetService(bootstrap.Factory);
         var calendar = new CalendarService(bootstrap.Factory);
+        var tasks = new TaskService(bootstrap.Factory);
         var state = new ServerState
         {
             ServerId = bootstrap.ServerId,
@@ -404,15 +405,19 @@ public static class Program
             contracts,
             finance,
             fleet,
-            calendar);
+            calendar,
+            tasks);
 
         var backupScheduler = new BackupScheduler(backups, state, bootstrap, options.BackupRetention,
             app.Services.GetRequiredService<ILogger<BackupScheduler>>());
+        var reminderScheduler = new ReminderScheduler(calendar,
+            app.Services.GetRequiredService<ILogger<ReminderScheduler>>());
 
         var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
 
         var ipcTask = ipc.RunAsync(lifetime.ApplicationStopping);
         backupScheduler.Start();
+        reminderScheduler.Start();
 
         Log.Information("IDEAL Server {Version} — serveur {ServerId} sur le port {Port}, donnees {Data}",
             "0.1.0", bootstrap.ServerId, options.Port, bootstrap.DataDirectory);
@@ -432,6 +437,7 @@ public static class Program
 
         await app.WaitForShutdownAsync().ConfigureAwait(false);
         await backupScheduler.StopAsync().ConfigureAwait(false);
+        await reminderScheduler.StopAsync().ConfigureAwait(false);
         try { await ipcTask.ConfigureAwait(false); } catch (OperationCanceledException) { }
         return 0;
     }
