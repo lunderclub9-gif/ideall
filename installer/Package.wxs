@@ -113,8 +113,16 @@
 
     <!-- ===== shortcuts and install registry ===== -->
 
-    <StandardDirectory Id="CommonProgramsFolder">
-      <Directory Id="AppMenuFolder" Name="IDEAL" />
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="CommonMicrosoftFolder" Name="Microsoft">
+        <Directory Id="CommonWindowsFolder" Name="Windows">
+          <Directory Id="CommonStartMenuFolder" Name="Start Menu">
+            <Directory Id="CommonProgramsFolder" Name="Programs">
+              <Directory Id="AppMenuFolder" Name="IDEAL" />
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
     </StandardDirectory>
 
     <Component Id="StartMenuShortcut" Directory="AppMenuFolder"
